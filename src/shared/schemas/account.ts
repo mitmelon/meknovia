@@ -1,0 +1,67 @@
+import { z } from "zod";
+import { isoDateSchema } from "./common.js";
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1),
+    newPassword: z.string().min(10, "Use at least 10 characters").max(200),
+  })
+  .strict();
+
+export const totpCodeSchema = z.object({ code: z.string().regex(/^\d{6}$|^[a-z0-9]{4}-[a-z0-9]{4}$/i, "Enter the 6-digit code or a recovery code") }).strict();
+
+/** Second login step after a correct password when 2FA is on. */
+export const loginMfaSchema = z
+  .object({ mfaToken: z.string().min(20), code: z.string().min(6).max(12) })
+  .strict();
+
+export const disableTotpSchema = z.object({ password: z.string().min(1), code: z.string().min(6).max(12) }).strict();
+
+export const securityStatusSchema = z.object({
+  totpEnabled: z.boolean(),
+  recoveryCodesRemaining: z.number().int(),
+  passwordChangedAt: isoDateSchema.nullable(),
+  activeSessions: z.number().int(),
+});
+export type SecurityStatus = z.infer<typeof securityStatusSchema>;
+
+// ---------------------------------------------------------------------------
+// Personal API keys (bring your own key)
+// ---------------------------------------------------------------------------
+
+export const CREDENTIAL_PROVIDERS = ["google", "meta", "openai", "anthropic", "bedrock", "mouser"] as const;
+export type CredentialProvider = (typeof CREDENTIAL_PROVIDERS)[number];
+
+export const CREDENTIAL_LABELS: Record<CredentialProvider, string> = {
+  google: "Google Gemini",
+  meta: "Meta Model API (Muse)",
+  openai: "OpenAI-compatible",
+  anthropic: "Anthropic",
+  bedrock: "Amazon Bedrock",
+  mouser: "Mouser parts search",
+};
+
+export const saveCredentialSchema = z
+  .object({
+    provider: z.enum(CREDENTIAL_PROVIDERS),
+    apiKey: z.string().min(8).max(4000),
+    model: z.string().max(120).optional(),
+    fastModel: z.string().max(120).optional(),
+    baseUrl: z.string().url().max(300).optional(),
+    region: z.string().regex(/^[a-z]{2}(-[a-z]+)+-\d$/, "AWS region like us-east-1").optional(),
+  })
+  .strict();
+export type SaveCredentialInput = z.infer<typeof saveCredentialSchema>;
+
+/** What the client may see about a stored key. Never the key itself. */
+export const credentialSummarySchema = z.object({
+  provider: z.enum(CREDENTIAL_PROVIDERS),
+  last4: z.string(),
+  model: z.string().nullable(),
+  fastModel: z.string().nullable(),
+  baseUrl: z.string().nullable(),
+  region: z.string().nullable(),
+  createdAt: isoDateSchema,
+  lastUsedAt: isoDateSchema.nullable(),
+});
+export type CredentialSummary = z.infer<typeof credentialSummarySchema>;

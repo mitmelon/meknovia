@@ -1,0 +1,89 @@
+# MEKNOVIA — Implementation Tasks
+
+Status: `[x]` done and verified · `[~]` built, not fully verified · `[ ]` not started.
+Details and evidence: `PROJECT_STATUS.md`.
+
+## Phase 0 — Single-application foundation
+
+- [x] 0.1 Consolidate the `apps/api` + `packages/shared` scaffold into
+      `src/server` + `src/shared`. Remove workspace config and nested manifests.
+- [x] 0.2 One root `package.json` with all dependencies; one `node_modules/`.
+- [x] 0.3 Root TypeScript config with `@meknovia/shared` path alias (TS 7).
+- [x] 0.4 Vite config (client at `src/client`, `/api` proxy, build to `dist/client`).
+- [x] 0.5 `buildApp()` (`src/server/app.ts`) + process entry (`server.ts`).
+- [x] 0.6 `GET /api/v1/health` with MongoDB/Redis checks.
+- [x] 0.7 Fastify serves `dist/client` in production with SPA fallback; JSON 404s for `/api/*`.
+- [x] 0.8 Worker entry using the same root install (`npm run worker`).
+- [x] 0.9 Vitest setup with isolated test database and queue prefix.
+- [x] 0.10 README, PROJECT_STATUS.md, TECHNICAL_DECISIONS.md.
+- [x] 0.11 Switch to npm with exact pinned versions (TD-12).
+- [x] 0.12 Initialize git and commit the lockfile.
+
+## Phase 1 — Functional platform foundation
+
+- [x] 1.1 Auth: register, login, logout, me, onboarding, profile (tests).
+- [x] 1.2 Projects: CRUD, search, timeline, cascade delete (tests).
+- [x] 1.3 Authorization on project resources (tests).
+- [x] 1.4 Research as a background job (tests).
+- [x] 1.5 AI provider abstraction + `GET /ai/status` (reflects the user's own keys).
+- [x] 1.6 Dark IDE-style client, verified in real Chrome.
+- [x] 1.7 Client auth guard + session restore on refresh.
+- [x] 1.8 Uploads incl. video.
+- [x] 1.9 SSE progress stream for tasks (refreshes files/builds when jobs finish).
+- [x] 1.10 IDE shell: tabs, panels, bottom panel, status bar.
+- [x] 1.11 Command palette and keyboard shortcuts.
+- [x] 1.12 Per-project assistant with compact context.
+- [~] 1.13 Responsive/mobile layout (not browser-tested at phone sizes).
+- [ ] 1.14 Password recovery + email verification.
+- [~] 1.15 Security baseline: login/2FA rate limiting done; secure headers, CSRF, other rate limits not started.
+- [x] 1.16 Browser E2E test (now 11 steps).
+- [~] 1.17 AI providers: Gemini, Meta Muse (real-key smoke test pending).
+- [x] 1.18 Hardware connections via Web Serial.
+- [x] 1.19 Concept image generation (Muse Image).
+
+## Phase 2 — Engineering workspace
+
+- [x] 2.0 Project files: tree, tabs, Monaco editor, revisions + restore,
+      optimistic concurrency, structured-file validation, verification ladder (R-PF).
+- [x] 2.1 Generate files (spec, price list, circuit, assembly, firmware) as a
+      validated background job; honest templates without AI.
+- [x] 2.2 Price list: editable BOM with owned/user price/supplier choice/buy links/totals.
+- [~] 2.2a Parts sourcing via Mouser Search API, cheapest in-stock offer (mocked tests; real key untested).
+- [ ] 2.3 Component alternatives + substitution impact warnings.
+- [ ] 2.4 Buildability assessment.
+- [ ] 2.5 Build studio: stages, steps, progress persistence, per-step photo evidence.
+- [x] 2.6 Project revisions (per-file history + restore).
+- [x] 2.7 Export: project ZIP (files, uploads, research, dossier).
+- [x] 2.8 BYO API keys per user (encrypted, override server defaults) (R-KEYS).
+- [~] 2.9 Amazon Bedrock provider (mocked tests; real key untested) (R-KEYS).
+
+## Phase 3 — Firmware, build tools and interactive building
+
+- [x] 3.1 Monaco editor + firmware file tree.
+- [~] 3.2 Firmware generation (AI path untested with a real provider) + revisions.
+- [x] 3.3 Source ZIP download (part of export).
+- [x] 3.4 Hardware target registry with honest support status.
+- [x] 3.5 Sandboxed compilation (Docker arduino-cli, AVR). Verified with a real compile.
+- [ ] 3.5a ESP32 / ESP8266 / RP2040 / STM32 cores in the compiler image.
+- [~] 3.6 Flashing: instructions + `.hex` download done; browser flashing not started.
+- [x] 3.7 Test records (pass/fail/inconclusive, measurements, simulation source).
+- [x] 3.8 Troubleshooting issues with diagnosis checklist.
+- [x] 3.9 Account security: password change, TOTP 2FA, recovery codes (R-SEC).
+- [~] 3.10 Camera-assisted building: snapshots, clips, frame-per-message (built; not browser-tested) (R-LIVE).
+- [~] 3.11 Voice conversation with barge-in and resume (built; helpers unit-tested; mic flow not browser-tested) (R-LIVE).
+- [x] 3.12 Assistant file proposals with confirmed "Save to file" and open-file context.
+
+## Phase 4 — Advanced engineering
+
+- [x] 4.1 Circuit view (React Flow over the circuit schema). Editing is via JSON for now.
+- [x] 4.2 3D assembly viewer + parametric component library + printable enclosure STL.
+- [x] 4.3 Simulation: illustrative flow animation + real AVR firmware emulation (avr8js).
+- [~] 4.4 Procurement integrations: Mouser only; manual entry always available.
+- [ ] 4.5 Hardware bridge / local USB access beyond Web Serial.
+
+## Phase 5 — Knowledge network
+
+- [ ] 5.1 Permissions + licensing, then publishing.
+- [ ] 5.2 Forking with attribution and lineage.
+- [ ] 5.3 Verification evidence levels (no auto-escalation).
+- [ ] 5.4 Community discussions; discovery catalogue.

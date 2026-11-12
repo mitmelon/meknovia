@@ -1,0 +1,307 @@
+# MEKNOVIA — Technical Decisions
+
+Records the architecture decisions that shape the codebase. Newest decisions
+are added at the end. Each entry states the decision, why, and its trade-offs.
+
+## TD-01 · One application, one dependency root
+
+**Decision.** MEKNOVIA is a single full-stack application with one root
+`package.json`, one lockfile, one `node_modules/`, and one TypeScript config.
+Frontend (`src/client`), backend (`src/server`), and shared code (`src/shared`)
+are directories inside one source tree, not packages.
+
+**Why.** The spec requires one installable, buildable, deployable product. An
+earlier scaffold used `apps/api` and `packages/shared` as pnpm workspace
+packages. That was migrated: the source moved unchanged into `src/server` and
+`src/shared`, and the workspace config and nested manifests were removed.
+
+**Trade-off.** All dependencies share one version set. Frontend-only packages
+are installed on the server too. That's acceptable at this size.
+
+## TD-02 · Shared code via a TypeScript path alias
+
+**Decision.** `@meknovia/shared` is a path alias (`tsconfig.base.json`
+`paths`, mirrored in `vite.config.ts` and `vitest.config.ts`) pointing to
+`src/shared/index.ts`. It is not an installed package.
+
+**Why.** It keeps imports readable without creating a separate package, as the
+spec requires. TypeScript 7 removed `baseUrl`, so `paths` resolve relative to
+the config file.
+
+## TD-03 · Production runs TypeScript through `tsx`
+
+**Decision.** `npm start` and `npm run worker` run `tsx src/server/...` directly.
+`npm run build` type-checks the whole project and bundles the client with Vite to
+`dist/client`. There's no separate server emit.
+
+**Why.** Plain `node` can't resolve the `@meknovia/shared` alias in emitted
+JavaScript. A `tsc` emit would need an extra alias-rewriting step or a server
+bundler. `tsx` reads `tsconfig` paths natively and is already used for
+development, so dev and prod run the same code path. `tsx` is therefore a
+runtime dependency.
+
+**Trade-off.** There's a small startup transpile cost and no precompiled
+server artifact. Revisit (e.g. bundle the server with Vite/rolldown) if cold
+start or a minimal production image matters.
+
+## TD-04 · Fastify serves the client in production
+
+**Decision.** In production, `buildApp()` registers `@fastify/static` on
+`dist/client`. The not-found handler returns `index.html` only for unknown
+**GET** requests outside `/api/`. Unknown `/api/*` routes and non-GET requests
+always get the JSON error envelope.
+
+**Why.** It's one deployable process, and client routes survive a browser
+refresh. API clients never receive HTML by mistake. Verified with real
+requests (see PROJECT_STATUS.md).
+
+During development, Vite serves the client with HMR on :5173 and proxies `/api`
+to Fastify. `scripts/dev.mjs` runs both and stops them together.
+
+## TD-05 · `buildApp()` separate from the process entry point
+
+**Decision.** `src/server/app.ts` builds the Fastify instance.
+`src/server/server.ts` only listens and handles shutdown.
+
+**Why.** Integration tests boot the real app with `app.inject()` without
+binding a port.
+
+## TD-06 · Cross-cutting plugins are not encapsulated
+
+**Decision.** The error handler and session hook are applied directly to the
+root instance (`await errorHandlerPlugin(app)`), not through `app.register()`.
+
+**Why.** Fastify encapsulates registered plugins. Registered normally, the
+session hook never ran for `/api/v1` routes: every authenticated request got
+401, and errors fell back to Fastify's default shape. Applying them directly
+fixed both.
+
+## TD-07 · Route guards are async
+
+**Decision.** `authGuard` (in `plugins/auth.ts`) is an `async` preHandler that
+throws `HttpError 401`.
+
+**Why.** A non-async Fastify hook must call `done`. A sync guard that never
+called it made every protected request hang.
+
+## TD-08 · Sessions are server-side; the cookie is opaque
+
+**Decision.** argon2id password hashing. A random session token is stored in
+`sessions` (30-day TTL index). The browser gets only an HTTP-only, SameSite=Lax
+cookie (`Secure` in production). Nothing auth-related goes in localStorage.
+
+## TD-09 · Background jobs: a separate process of the same app
+
+**Decision.** BullMQ workers live in `src/server/workers` and run with
+`npm run worker`. They use the same source, config, root dependencies, and
+services as the HTTP server. Long-running work is never done in a request
+handler.
+
+**Job contract.** Job id = `ai_tasks` record id, so duplicate enqueues are
+ignored. 3 attempts with exponential backoff (5 s base). Failed jobs are
+retained (`removeOnFail: 500`) as the dead-letter record. Each task's report
+is reused across retries, so jobs are idempotent per task. A missing AI
+provider is a permanent failure and isn't retried. A failed job marks only its
+own report failed; the project is never modified.
+
+`QUEUE_PREFIX` namespaces Redis keys, so test jobs never reach a running worker.
+
+## TD-10 · Honest AI unavailability
+
+**Decision.** All AI calls go through `AiRegistry`, which selects a provider by
+capability. With no provider configured, research writes an explicit "manual
+research required" scaffold with empty sources and null historical fields. It
+never fabricates content. `GET /api/v1/ai/status` reports exactly what is
+configured.
+
+## TD-11 · Production refuses to start without `SESSION_SECRET`
+
+**Decision.** In development a placeholder secret is used. In production,
+invalid configuration throws at startup.
+
+## TD-12 · npm, exact versions
+
+**Context.** pnpm 12 kept its project settings in `pnpm-workspace.yaml` and
+regenerated it on every install, which conflicted with the single-application
+rule (no workspace files).
+
+**Decision.** Use npm: `package-lock.json`, one flat `node_modules/`, no
+settings file. Every dependency is pinned to an exact version, and `.npmrc`
+sets `save-exact=true` (new installs are pinned too) and `engine-strict=true`.
+The versions were copied from the previous pnpm install, so the switch didn't
+change any library version.
+
+## TD-13 · AI providers and model routing
+
+**Decision.** Adapters exist for Google Gemini, the Meta Model API, any
+OpenAI-compatible endpoint, and Anthropic. Each declares capabilities
+(`vision`, `video`, `reasoning`, `coding`, `fast`, `image_generation`, …) and
+picks its own model per capability:
+
+| Provider | Primary | Fast | Image |
+| --- | --- | --- | --- |
+| Google | `gemini-3.8-flash` | `gemini-3.5-flash-lite` | — |
+| Meta | `muse-spark-1.3` | `muse-ember-1.0` | `muse-image-1.0` |
+
+Defaults are overridable through env vars. OpenAI-compatible and Anthropic
+require an explicit model, because a guessed default could silently point at
+a retired model. Attachments narrow routing: video goes only to providers that
+declare `video`.
+
+**Why.** Model IDs and endpoints were checked against Google's and Meta's
+documentation (November 2026). Errors are typed (`AiProviderError.retryable`),
+so jobs retry only on 408/429/5xx and timeouts. The Gemini key is sent as a
+header, never in the URL, so it can't leak into logs.
+
+**Kiro.** Not integrated. There is no official inference API; Kiro API keys
+are documented for Kiro CLI headless use only.
+
+## TD-14 · Uploads: sniff content, stream to storage, keep originals immutable
+
+The extension decides the allowed kind and size limit. The first 8 KB of
+content must then match that kind (magic bytes, or UTF-8 for text), or the
+file is deleted. Files stream straight to storage while a meter counts bytes
+and computes SHA-256. MongoDB stores metadata and a server-generated key only.
+Storage keys are validated so they can't escape the storage root. SVG is
+served with a sandbox CSP. AI-generated files have `kind: "generated"` and
+never count as evidence.
+
+`LocalDiskStorage.put` creates directories synchronously so the pipeline
+attaches to the source stream in the same tick. Otherwise a size-limit error
+emitted while waiting on `mkdir` went unhandled (a test caught this).
+
+## TD-15 · Hardware via Web Serial in the browser
+
+A browser can't reach USB from the server, so the serial connection lives in
+the user's tab (Web Serial; Chromium browsers on desktop only). The server
+stores device records, so the project and its assistant remember the hardware.
+Board identity is derived from the USB vendor ID and always labelled "likely":
+a vendor ID identifies the USB chip, not the board. Flashing is deliberately
+not offered until a real toolchain runs in a sandbox (Phase 3).
+
+## TD-16 · Assistant stores only real turns
+
+The assistant call is synchronous (with a timeout), because chat replies are
+short. It is still tracked in `ai_tasks`. User and assistant messages are
+written only after a real reply, so history never contains placeholder turns.
+Context is a compact structured pack, not the event log.
+
+## TD-17 · Live progress over SSE with server-side polling
+
+`/projects/:id/tasks/stream` reads `ai_tasks` every 1.5 s and pushes only on
+change. MongoDB change streams would be push-based, but they need a replica
+set, which local development usually lacks. Revisit when deployment runs one.
+
+## TD-18 · Never set NODE_ENV in `.env`
+
+Vite reads `.env`. `NODE_ENV=development` there made `npm run build` emit a
+development React bundle (585 kB vs 387 kB). The browser test exposed it. Scripts set
+`NODE_ENV` themselves.
+
+## TD-19 · Project files live in MongoDB with revisions; binaries don't
+
+Text project files (spec, JSON, firmware) are small and edited often, so
+they're stored in `project_files`, with full-content revisions in
+`project_file_revisions` (newest 50 kept). Saves send `baseRevision`, and a
+stale save gets 409 `REVISION_CONFLICT` instead of silently overwriting.
+Structured paths (`bom/price-list.json`, `hardware/circuit.json`,
+`cad/assembly.json`, `firmware/build.json`) are validated with the shared Zod
+schemas on every write, from users and agents alike. Compiled `.hex` files and
+uploads go to file storage with a reference.
+
+## TD-20 · Verification is a ladder, and edits knock it down
+
+Each file carries `draft | generated | compiled | simulated | user_verified`.
+Only the system that did the work can raise it: the compiler sets `compiled`,
+the emulator `simulated`. Any user save resets the file to `draft`, because
+the edited file is no longer the thing that was checked.
+
+## TD-21 · The assistant proposes files; the user writes them
+
+Model output never writes project files directly. Replies mark proposals with
+a first line `// file: <path>`. The client shows **Save to file**, asks for
+confirmation, re-reads the current revision, and saves with `baseRevision`.
+Paths with `..` or a leading `/` are ignored client-side and rejected
+server-side.
+
+## TD-22 · Bring-your-own keys: encrypted, server-side only, per user
+
+User keys are encrypted with AES-256-GCM (`ENCRYPTION_KEY`, or a scrypt key
+derived from `SESSION_SECRET`) and stored in `user_credentials`. The API
+returns only the last 4 characters. A per-request registry ranks the user's
+adapters first, then server defaults. Changing the encryption key makes saved
+keys unreadable. This is logged, and users re-enter their keys.
+
+## TD-23 · Bedrock with API keys over plain HTTPS
+
+Bedrock API keys are bearer tokens for the Converse endpoint, so no AWS SDK
+or SigV4 signing is needed. Defaults are cross-region `global.` inference
+profiles. Video isn't declared as a Bedrock capability, so video attachments
+route to Gemini.
+
+## TD-24 · Real supplier data only (Mouser)
+
+Prices come from the Mouser Search API: price breaks at the needed quantity,
+in-stock first, cheapest selected, top 3 offers kept with provenance
+`verified_listing` and a timestamp. Prices in model output are stripped.
+Without a key the endpoint returns 503 `SUPPLIER_UNAVAILABLE`, and the user
+can still enter prices. Other suppliers can be added behind the same offer
+schema.
+
+## TD-25 · Firmware compiles in a locked-down container
+
+`arduino-cli` 1.6 with the AVR core, baked into `meknovia/arduino-cli:1.6.0-avr`.
+Each build runs with `--network none --read-only` (tmpfs work dir),
+1 GB RAM, 1 CPU, 256 pids, `--cap-drop ALL` and `no-new-privileges`, under a
+timeout. Arguments are passed as an array, never through a shell. The build
+records the exact file revisions it compiled. Targets whose cores aren't in
+the image say "not supported yet" instead of pretending.
+
+## TD-26 · Two simulations, labelled differently
+
+*Flow* is an animation of nets (React Flow animated edges). It shows topology,
+not electrical behaviour, and says so. *Run firmware* executes the real
+compiled `.hex` in avr8js (ATmega328P: GPIO, USART, timers). It's real
+instruction-level emulation, but there are no analog or physical models, so
+recorded results are `source: simulation`, outcome `inconclusive`.
+
+## TD-27 · 3D: parametric models and a CSG-free printable enclosure
+
+Components are built from three.js primitives with real dimensions where
+known, and labelled representative. The enclosure is built from extruded
+plates whose `Shape` paths contain the holes, so STL export is watertight
+without a CSG dependency (three-bvh-csg was rejected).
+
+## TD-28 · Monaco bundled locally, slimmed
+
+Monaco loads from the bundle (no CDN), so no code goes to a third-party host
+just to open the editor. It imports `editor.api` plus the editor features and
+only the languages project files use. The full entry pulled in the
+TypeScript/CSS/HTML language services (~9 MB of workers) and pointed the
+TypeScript worker at the wrong worker. Heavy panels are `React.lazy`.
+
+## TD-29 · TOTP 2FA without a dependency
+
+RFC 6238 (SHA-1, 6 digits, 30 s) on Node `crypto`. Secrets are encrypted at
+rest, enrolment activates only after a confirmed code, and the last accepted
+time step is stored to prevent replay. Recovery codes are SHA-256 hashed and
+single-use. Login with 2FA issues a short-lived `mfaToken` (TTL collection)
+and no session until the code is verified. Failures are counted in Redis
+(10 per 15 min → 429).
+
+## TD-30 · Voice and camera stay in the browser
+
+Camera frames and clips are captured only on demand (button, or one frame per
+message when the user opts in) and uploaded as ordinary project evidence.
+Nothing streams continuously, so no AI calls are spent on idle video. Voice
+uses the Web Speech API. Replies are spoken sentence by sentence so speech
+can stop on barge-in (two or more recognised words) and resume on
+"continue". Chrome sends recognition audio to Google's speech service, and
+the UI says so. A server-side STT provider would be needed to avoid that.
+
+## TD-31 · API client sends Content-Type only with a body
+
+Fastify rejects `Content-Type: application/json` with an empty body. The
+client set the header on every request, which broke bodyless POST/DELETE
+calls (generate files, 2FA setup, delete key, and silently, logout). The
+e2e test caught it. The header is now set only when a body is present.

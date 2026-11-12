@@ -1,0 +1,47 @@
+import { lazy, Suspense } from "react";
+import { Routes, Route } from "react-router-dom";
+import { Spinner } from "./components/ui.js";
+import { AppLayout } from "./layouts/AppLayout.js";
+
+// Route-level code splitting: each page loads on demand.
+const named = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) =>
+  lazy(() => load().then((m) => ({ default: m[name] })));
+
+const Landing = named(() => import("./pages/Landing.js"), "Landing");
+const Login = named(() => import("./pages/auth/Login.js"), "Login");
+const Register = named(() => import("./pages/auth/Register.js"), "Register");
+const Onboarding = named(() => import("./pages/auth/Onboarding.js"), "Onboarding");
+const Dashboard = named(() => import("./pages/Dashboard.js"), "Dashboard");
+const ProjectList = named(() => import("./pages/ProjectList.js"), "ProjectList");
+const NewProject = named(() => import("./pages/NewProject.js"), "NewProject");
+const ProjectWorkspace = named(() => import("./features/workspace/ProjectWorkspace.js"), "ProjectWorkspace");
+const Discover = named(() => import("./pages/Discover.js"), "Discover");
+const Library = named(() => import("./pages/Library.js"), "Library");
+const ComponentsPage = named(() => import("./pages/Components.js"), "ComponentsPage");
+const Community = named(() => import("./pages/Community.js"), "Community");
+const Settings = named(() => import("./pages/Settings.js"), "Settings");
+
+export default function App() {
+  return (
+    <Suspense fallback={<div className="flex h-full items-center justify-center bg-bg-main"><Spinner /></div>}>
+      <Routes>
+        <Route path="/" element={<Landing />} />
+        <Route path="/login" element={<Login />} />
+        <Route path="/register" element={<Register />} />
+        <Route path="/onboarding" element={<Onboarding />} />
+
+        <Route path="/app" element={<AppLayout />}>
+          <Route index element={<Dashboard />} />
+          <Route path="projects" element={<ProjectList />} />
+          <Route path="projects/new" element={<NewProject />} />
+          <Route path="projects/:projectId" element={<ProjectWorkspace />} />
+          <Route path="discover" element={<Discover />} />
+          <Route path="library" element={<Library />} />
+          <Route path="components" element={<ComponentsPage />} />
+          <Route path="community" element={<Community />} />
+          <Route path="settings" element={<Settings />} />
+        </Route>
+      </Routes>
+    </Suspense>
+  );
+}
