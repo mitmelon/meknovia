@@ -50,6 +50,7 @@ export const userSchema = z.object({
     .nullable(),
   avatarUrl: z.string().nullable(),
   onboarded: z.boolean(),
+  emailVerified: z.boolean(),
   createdAt: z.string(),
   updatedAt: z.string(),
 });

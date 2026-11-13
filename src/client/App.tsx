@@ -10,6 +10,9 @@ const named = <K extends string>(load: () => Promise<Record<K, React.ComponentTy
 
 const Landing = named(() => import("./pages/Landing.js"), "Landing");
 const Login = named(() => import("./pages/auth/Login.js"), "Login");
+const ForgotPassword = named(() => import("./pages/auth/Recovery.js"), "ForgotPassword");
+const ResetPassword = named(() => import("./pages/auth/Recovery.js"), "ResetPassword");
+const VerifyEmail = named(() => import("./pages/auth/Recovery.js"), "VerifyEmail");
 const Register = named(() => import("./pages/auth/Register.js"), "Register");
 const Onboarding = named(() => import("./pages/auth/Onboarding.js"), "Onboarding");
 const Dashboard = named(() => import("./pages/Dashboard.js"), "Dashboard");
@@ -30,6 +33,9 @@ export default function App() {
         <Route path="/" element={<Landing />} />
         <Route path="/login" element={<Login />} />
         <Route path="/register" element={<Register />} />
+        <Route path="/forgot-password" element={<ForgotPassword />} />
+        <Route path="/reset-password" element={<ResetPassword />} />
+        <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/onboarding" element={<Onboarding />} />
 
         <Route path="/app" element={<AppLayout />}>

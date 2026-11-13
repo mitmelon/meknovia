@@ -22,6 +22,7 @@ export function toUserPublic(doc: UserDoc): User {
     explanationLevel: doc.explanationLevel,
     avatarUrl: doc.avatarUrl,
     onboarded: doc.onboarded,
+    emailVerified: !!doc.emailVerifiedAt,
     createdAt: doc.createdAt.toISOString(),
     updatedAt: doc.updatedAt.toISOString(),
   };

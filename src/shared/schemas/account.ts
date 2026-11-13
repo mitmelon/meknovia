@@ -82,6 +82,9 @@ export const AUDIT_EVENT_LABELS = {
   login: "Signed in",
   login_failed: "Failed sign-in attempt",
   password_changed: "Password changed",
+  password_reset_requested: "Password reset requested",
+  password_reset: "Password reset by email link",
+  email_verified: "Email confirmed",
   two_factor_enabled: "Two-factor turned on",
   two_factor_disabled: "Two-factor turned off",
   recovery_codes_regenerated: "New recovery codes generated",
@@ -101,3 +104,17 @@ export const auditEventSchema = z.object({
   at: isoDateSchema,
 });
 export type AuditEvent = z.infer<typeof auditEventSchema>;
+
+// ---------------------------------------------------------------------------
+// Account recovery
+// ---------------------------------------------------------------------------
+
+export const forgotPasswordSchema = z.object({ email: z.string().trim().toLowerCase().email().max(254) }).strict();
+export const resetPasswordSchema = z
+  .object({ token: z.string().min(20).max(200), newPassword: z.string().min(10, "Use at least 10 characters").max(200) })
+  .strict();
+export const verifyEmailSchema = z.object({ token: z.string().min(20).max(200) }).strict();
+
+/** What this server can do, so the sign-in page only offers what works. */
+export const authConfigSchema = z.object({ passwordReset: z.boolean(), emailVerification: z.boolean() });
+export type AuthConfig = z.infer<typeof authConfigSchema>;

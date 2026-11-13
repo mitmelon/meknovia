@@ -91,6 +91,8 @@ async function ensureIndexes(db: Db): Promise<void> {
       { projectId: 1, stepId: 1 },
       { unique: true },
     ),
+    db.collection("auth_tokens").createIndex({ tokenHash: 1 }, { unique: true }),
+    db.collection("auth_tokens").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 7 * 24 * 3600 }),
     db.collection("audit_log").createIndex({ userId: 1, at: -1 }),
     db.collection("audit_log").createIndex({ at: 1 }, { expireAfterSeconds: 400 * 24 * 3600 }),
     db.collection("firmware_projects").createIndex({ projectId: 1 }),
@@ -142,4 +144,5 @@ export const COLLECTIONS = {
   projectFileRevisions: "project_file_revisions",
   firmwareBuilds: "firmware_builds",
   auditLog: "audit_log",
+  authTokens: "auth_tokens",
 } as const;

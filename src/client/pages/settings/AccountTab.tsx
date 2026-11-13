@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import type { AuthConfig } from "@meknovia/shared";
 import { EXPERIENCE_LEVELS, EXPERIENCE_LEVEL_LABELS, type ExperienceLevel, type User } from "@meknovia/shared";
 import { api } from "../../lib/api.js";
 import { Button } from "../../components/ui.js";
@@ -45,6 +46,8 @@ export function AccountTab() {
     },
   });
 
+  const cfg = useQuery({ queryKey: ["auth-config"], queryFn: () => api.get<AuthConfig>("/auth/config"), staleTime: 60_000 });
+  const resend = useMutation({ mutationFn: () => api.post("/auth/email/resend") });
   const set = <K extends keyof typeof form>(k: K, v: (typeof form)[K]) => setForm((f) => ({ ...f, [k]: v }));
   const initials = (user?.displayName ?? user?.email ?? "?").slice(0, 2).toUpperCase();
   const valid = form.displayName.trim().length >= 2 && /^[A-Za-z]{2}$/.test(form.country.trim()) && /^[A-Za-z]{3}$/.test(form.currency.trim());
@@ -68,7 +71,26 @@ export function AccountTab() {
       >
         <Group title="Profile">
           <Row label="Name"><input aria-label="Display name" className="input w-64" value={form.displayName} onChange={(e) => set("displayName", e.target.value)} maxLength={80} /></Row>
-          <Row label="Email" hint="Used to sign in. Changing it isn't available yet."><span className="text-sm text-text-secondary">{user?.email}</span></Row>
+          <Row
+            label="Email"
+            hint={
+              user?.emailVerified
+                ? "Confirmed. Used to sign in; changing it isn't available yet."
+                : cfg.data?.emailVerification
+                  ? "Not confirmed yet. We sent a link when you signed up."
+                  : "Used to sign in. Email confirmation isn't set up on this server."
+            }
+          >
+            <div className="flex items-center gap-3">
+              <span className="text-sm text-text-secondary">{user?.email}</span>
+              {!user?.emailVerified && cfg.data?.emailVerification && (
+                <Button type="button" variant="secondary" disabled={resend.isPending || resend.isSuccess} onClick={() => resend.mutate()}>
+                  {resend.isSuccess ? "Sent" : "Send confirmation link"}
+                </Button>
+              )}
+            </div>
+            <Note error={resend.error} />
+          </Row>
           <Row label="Country" hint="Two-letter code, e.g. NG, GB, US. Used for supplier and shipping hints."><input aria-label="Country" className="input w-24 uppercase" value={form.country} onChange={(e) => set("country", e.target.value)} maxLength={2} /></Row>
           <Row label="Currency" hint="Three-letter code. Prices are shown in it."><input aria-label="Currency" className="input w-24 uppercase" value={form.currency} onChange={(e) => set("currency", e.target.value)} maxLength={3} /></Row>
         </Group>

@@ -34,7 +34,7 @@ export const DEFAULT_LIMITS: LimitTable = {
 
 const rules: [RegExp, Bucket][] = [
   [/^\/api\/v1\/auth\/register$/, "register"],
-  [/^\/api\/v1\/auth\/login(\/mfa)?$/, "auth"],
+  [/^\/api\/v1\/auth\/(login(\/mfa)?|password\/(forgot|reset)|email\/verify)$/, "auth"],
   [/^\/api\/v1\/voice\/test$/, "voice"],
   [/^\/api\/v1\/projects\/[^/]+\/voice\/(transcribe|speak)$/, "voice"],
   [/^\/api\/v1\/projects\/[^/]+\/firmware\/(build|verify)$/, "build"],

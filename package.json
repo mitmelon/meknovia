@@ -2,7 +2,7 @@
   "name": "meknovia",
   "version": "0.1.0",
   "private": true,
-  "description": "MEKNOVIA \u2014 Build what the world forgot. Invent what it hasn't seen.",
+  "description": "MEKNOVIA — Build what the world forgot. Invent what it hasn't seen.",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {
@@ -42,6 +42,7 @@
     "lucide-react": "1.72.0",
     "monaco-editor": "0.57.0",
     "mongodb": "7.8.0",
+    "nodemailer": "10.5.0",
     "qrcode": "1.5.4",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -54,6 +55,7 @@
   "devDependencies": {
     "@tailwindcss/vite": "4.3.5",
     "@types/node": "26.6.6",
+    "@types/nodemailer": "8.0.2",
     "@types/qrcode": "1.5.6",
     "@types/react": "19.3.0",
     "@types/react-dom": "19.3.0",

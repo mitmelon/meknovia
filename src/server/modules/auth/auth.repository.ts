@@ -22,6 +22,7 @@ export interface UserDoc {
   createdAt: Date;
   updatedAt: Date;
   passwordChangedAt?: Date;
+  emailVerifiedAt?: Date;
   /** Active TOTP 2FA. secretEnc is AES-GCM encrypted; recoveryCodes are SHA-256 hashes. */
   totp?: { secretEnc: string; enabled: boolean; lastStep: number; recoveryCodes: string[]; enabledAt: Date };
   /** Enrollment in progress (not active until confirmed). */

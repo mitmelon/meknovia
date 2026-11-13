@@ -32,6 +32,7 @@ export default defineConfig({
       AI_PROVIDER_API_KEY: "",
       BEDROCK_API_KEY: "",
       RATE_LIMITS: "off",
+      MAIL_TRANSPORT: "memory",
       MOUSER_API_KEY: "",
     },
   },

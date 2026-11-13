@@ -86,6 +86,14 @@ const envSchema = z.object({
   OPENAI_STT_MODEL: z.string().optional(),
   OPENAI_TTS_MODEL: z.string().optional(),
   OPENAI_TTS_VOICE: z.string().default("marin"),
+  /**
+   * Email (password reset, address confirmation). "auto" = SMTP if SMTP_URL is set, otherwise off.
+   * "console" prints messages in the server log (development only). "memory" is for tests.
+   */
+  MAIL_TRANSPORT: z.enum(["auto", "smtp", "console", "memory", "none"]).default("auto"),
+  /** e.g. smtps://user:pass@smtp.example.com:465 */
+  SMTP_URL: z.string().optional(),
+  MAIL_FROM: z.string().default("MEKNOVIA <no-reply@localhost>"),
   /** Request rate limits (AI, builds, uploads, voice, sign-in). Turn off only for tests. */
   RATE_LIMITS: z.enum(["on", "off"]).default("on"),
   /** Trust X-Forwarded-For from a reverse proxy, so limits and the audit log see real client addresses. */

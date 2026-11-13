@@ -1,6 +1,9 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ShieldCheck } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import type { AuthConfig } from "@meknovia/shared";
+import { api } from "../../lib/api.js";
 import { Button, Panel, Spinner } from "../../components/ui.js";
 import { useAuthStore } from "../../state/auth.js";
 
@@ -12,6 +15,8 @@ export function Login() {
   const [mfaToken, setMfaToken] = useState<string | null>(null);
   const [code, setCode] = useState("");
   const [useRecovery, setUseRecovery] = useState(false);
+  // Only offer "Forgot password?" when the server can really send email.
+  const cfg = useQuery({ queryKey: ["auth-config"], queryFn: () => api.get<AuthConfig>("/auth/config"), staleTime: 60_000 });
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -90,6 +95,9 @@ export function Login() {
               </Field>
               <Field label="Password">
                 <input type="password" required value={password} onChange={(e) => setPassword(e.target.value)} className="input" autoComplete="current-password" />
+                {cfg.data?.passwordReset && (
+                  <Link to="/forgot-password" className="mt-1.5 inline-block text-xs text-accent-text hover:underline">Forgot password?</Link>
+                )}
               </Field>
               {error && <p role="alert" className="text-sm text-error">{error}</p>}
               <Button type="submit" className="w-full" disabled={loading}>

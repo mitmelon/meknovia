@@ -1,11 +1,12 @@
 import type { FastifyRequest, FastifyReply } from "fastify";
-import type { Db } from "mongodb";
+import { ObjectId, type Db } from "mongodb";
 import { AuthService, toUserPublic } from "./auth.service.js";
 import { SecurityService } from "./security.service.js";
 import { SESSION_COOKIE, createSession, destroySession, requireAuth } from "../../plugins/auth.js";
 import { FailureLimiter, clientIp } from "../../plugins/rate-limit.js";
 import { HttpError } from "../../utils/index.js";
 import { AuditService } from "../audit/audit.service.js";
+import { RecoveryService } from "./recovery.service.js";
 
 // 10 failed logins per IP+email per 15 min; 10 failed 2FA codes per IP per 15 min.
 const loginLimiter = new FailureLimiter("login", 10, 15 * 60);
@@ -14,9 +15,36 @@ const mfaLimiter = new FailureLimiter("mfa", 10, 15 * 60);
 export class AuthController {
   private security: SecurityService;
   private audit: AuditService;
+  private recovery: RecoveryService;
   constructor(private service: AuthService, db: Db) {
     this.security = new SecurityService(db);
     this.audit = new AuditService(db);
+    this.recovery = new RecoveryService(db);
+  }
+
+  /** Public: tells the sign-in page which email features actually work here. */
+  async config(_req: FastifyRequest, reply: FastifyReply) {
+    return reply.send({ ok: true, data: this.recovery.config() });
+  }
+  async forgotPassword(req: FastifyRequest, reply: FastifyReply) {
+    const { userId } = await this.recovery.requestPasswordReset(req.body, clientIp(req));
+    await this.audit.record(userId, "password_reset_requested", req);
+    return reply.send({ ok: true, data: { requested: true } });
+  }
+  async resetPassword(req: FastifyRequest, reply: FastifyReply) {
+    const userId = await this.recovery.resetPassword(req.body);
+    await this.audit.record(userId, "password_reset", req);
+    return reply.send({ ok: true, data: { reset: true } });
+  }
+  async verifyEmail(req: FastifyRequest, reply: FastifyReply) {
+    const userId = await this.recovery.verifyEmail(req.body);
+    await this.audit.record(userId, "email_verified", req);
+    return reply.send({ ok: true, data: { verified: true } });
+  }
+  async resendVerification(req: FastifyRequest, reply: FastifyReply) {
+    const u = requireAuth(req);
+    await this.recovery.resendVerification(u.userId);
+    return reply.send({ ok: true, data: { sent: true } });
   }
 
   async activity(req: FastifyRequest, reply: FastifyReply) {
@@ -28,6 +56,8 @@ export class AuthController {
     const user = await this.service.register(req.body);
     await createSession(reply, user.id);
     await this.audit.record(user.id, "account_created", req);
+    // Best effort and not awaited for the answer: sign-up never depends on the mail server.
+    void this.recovery.sendVerification({ _id: new ObjectId(user.id), email: user.email });
     return reply.status(201).send({ ok: true, data: user });
   }
 

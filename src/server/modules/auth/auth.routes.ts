@@ -8,6 +8,11 @@ export async function authRoutes(app: FastifyInstance, db: Db): Promise<void> {
   const c = new AuthController(new AuthService(db), db);
   const auth = { preHandler: [authGuard] };
 
+  app.get("/config", (req, reply) => c.config(req, reply));
+  app.post("/password/forgot", (req, reply) => c.forgotPassword(req, reply));
+  app.post("/password/reset", (req, reply) => c.resetPassword(req, reply));
+  app.post("/email/verify", (req, reply) => c.verifyEmail(req, reply));
+  app.post("/email/resend", auth, (req, reply) => c.resendVerification(req, reply));
   app.post("/register", (req, reply) => c.register(req, reply));
   app.post("/login", (req, reply) => c.login(req, reply));
   app.post("/login/mfa", (req, reply) => c.loginMfa(req, reply));
