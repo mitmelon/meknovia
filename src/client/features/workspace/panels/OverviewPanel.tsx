@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, FolderOpen, LayoutDashboard, Loader2, Pencil, Search, ShieldAlert, Usb } from "lucide-react";
+import { Check, FolderOpen, GitFork, LayoutDashboard, Loader2, Pencil, Search, ShieldAlert, Usb } from "lucide-react";
 import {
   BUILDABILITY_LABELS,
   PROJECT_STATUSES,
@@ -16,6 +17,7 @@ import { useWorkspace } from "../../../state/workspace.js";
 import { Badge, Button, PanelHeader } from "../../../components/ui.js";
 import { Tooltip } from "../../../components/Tooltip.js";
 import { useAssets, useDevices, useResearch } from "../useProjectData.js";
+import { LevelBadge } from "../../community/bits.js";
 
 /** Editable project overview. Saves only what changed, with a visible save state. */
 export function OverviewPanel({ project }: { project: Project }) {
@@ -76,9 +78,7 @@ export function OverviewPanel({ project }: { project: Project }) {
           </select>
         </Stat>
         <Stat label="Verification">
-          <Tooltip label="Raised only by real evidence: simulation results, build photos, recorded tests.">
-            <span tabIndex={0} className="focus-ring text-[15px] font-medium capitalize">{project.verification.level}</span>
-          </Tooltip>
+          <span className="inline-flex"><LevelBadge level={project.verification.level} /></span>
         </Stat>
         <Stat label="Version"><span className="text-[15px] font-medium">Revision {project.currentRevision}</span></Stat>
         <Stat label="Buildability">
@@ -88,6 +88,17 @@ export function OverviewPanel({ project }: { project: Project }) {
         </Stat>
       </div>
 
+      {project.forkedFrom && (
+        <div className="mb-6 flex items-start gap-3 rounded-lg border border-border-subtle bg-bg-panel p-4 text-sm">
+          <GitFork size={16} className="mt-0.5 shrink-0 text-accent-text" />
+          <div>
+            Forked from{" "}
+            <Link to={`/app/discover/${project.forkedFrom.slug}`} className="font-medium text-accent-text hover:underline">{project.forkedFrom.title}</Link>{" "}
+            by {project.forkedFrom.authorName}, version {project.forkedFrom.version}, under {project.forkedFrom.license}.
+            <div className="mt-1 text-xs text-text-muted">Nothing was inherited as tested or verified. Keep the attribution (docs/ATTRIBUTION.md) if you share your changes.</div>
+          </div>
+        </div>
+      )}
       {score && (
         <div className="mb-6 rounded-lg border border-border-subtle bg-bg-panel p-4">
           <div className="mb-3 flex items-baseline justify-between">

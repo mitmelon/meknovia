@@ -37,6 +37,7 @@ export function toProject(doc: ProjectDoc): Project {
         assessedAt: doc.buildability.assessedAt.toISOString(),
       }
       : null,
+    forkedFrom: doc.forkedFrom ?? null,
     verification: doc.verification,
     safetyHazards: doc.safetyHazards,
     coverImage: doc.coverImage,
@@ -64,7 +65,7 @@ export class ProjectService {
     this.repo = new ProjectRepository(db);
   }
 
-  /** Assert the user owns (or can access) the project. Returns the doc. */
+  /** Assert the user owns the project. Returns the doc. */
   async assertReadable(
     projectId: string,
     userId: string,
@@ -73,7 +74,9 @@ export class ProjectService {
     if (!ObjectId.isValid(projectId)) throw notFound("Project not found");
     const doc = await this.repo.findById(projectId);
     if (!doc) throw notFound("Project not found");
-    if (doc.visibility === "private" && oid(doc.ownerId) !== userId) {
+    // A live project is only ever the owner's. Sharing happens through a published
+    // snapshot (community module), never by opening up the working project.
+    if (oid(doc.ownerId) !== userId) {
       throw forbidden("You do not have access to this project");
     }
     return doc;
@@ -146,6 +149,11 @@ export class ProjectService {
   /** Recent timeline events across all of a user's projects (dashboard feed). */
   async recentActivity(userId: string, limit = 20) {
     return this.repo.recentActivityForOwner(new ObjectId(userId), limit);
+  }
+
+  /** Has this user made a fork of that publication? (Used to accept reproduction reports.) */
+  async hasForkOf(userId: string, publicationId: string): Promise<boolean> {
+    return this.repo.userHasFork(new ObjectId(userId), publicationId);
   }
 
   async getTimeline(projectId: string, userId: string, opts: { page: number; limit: number }) {

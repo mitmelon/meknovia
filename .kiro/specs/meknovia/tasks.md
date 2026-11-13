@@ -86,7 +86,7 @@ Details and evidence: `PROJECT_STATUS.md`.
 
 ## Phase 5 — Knowledge network
 
-- [ ] 5.1 Permissions + licensing, then publishing.
-- [ ] 5.2 Forking with attribution and lineage.
-- [ ] 5.3 Verification evidence levels (no auto-escalation).
-- [ ] 5.4 Community discussions; discovery catalogue.
+- [x] 5.1 Permissions + licensing, then publishing.
+- [x] 5.2 Forking with attribution and lineage.
+- [x] 5.3 Verification evidence levels (no auto-escalation).
+- [x] 5.4 Community discussions; discovery catalogue.

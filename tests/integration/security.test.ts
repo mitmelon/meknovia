@@ -101,6 +101,10 @@ describe("request limits", () => {
     expect(classify("PATCH", "/api/v1/projects/abc")).toBe("write");
     expect(classify("POST", "/api/v1/auth/register")).toBe("register");
     expect(classify("POST", "/api/v1/auth/login")).toBe("auth");
+    expect(classify("POST", "/api/v1/community/publications/my-lamp-ab12c/comments")).toBe("social");
+    expect(classify("POST", "/api/v1/community/publications/my-lamp-ab12c/fork")).toBe("social");
+    expect(classify("POST", "/api/v1/projects/abc/publish")).toBe("social");
+    expect(classify("GET", "/api/v1/community/publications")).toBe("read");
     expect(classify("POST", "/api/v1/auth/login/mfa")).toBe("auth");
     expect(classify("POST", "/api/v1/projects/abc/assistant/messages")).toBe("ai");
     expect(classify("POST", "/api/v1/projects/abc/generate-files")).toBe("ai");

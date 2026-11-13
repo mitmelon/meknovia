@@ -77,6 +77,13 @@ export class AuthService {
     return toUserPublic(updated);
   }
 
+  /** Public names only (never emails). Missing names become a neutral label. */
+  async publicNames(ids: string[]): Promise<Map<string, string>> {
+    const unique = [...new Set(ids)].filter((i) => ObjectId.isValid(i)).map((i) => new ObjectId(i));
+    const raw = await this.repo.displayNames(unique);
+    return new Map(unique.map((id) => [id.toString(), raw.get(id.toString()) || "A MEKNOVIA member"]));
+  }
+
   async getProfile(userId: string): Promise<User> {
     const user = await this.repo.findById(userId);
     if (!user) throw notFound("User not found");

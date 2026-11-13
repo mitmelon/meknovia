@@ -100,13 +100,22 @@ async function ensureIndexes(db: Db): Promise<void> {
     db.collection("troubleshooting_issues").createIndex({ projectId: 1 }),
     db.collection("ai_tasks").createIndex({ projectId: 1, createdAt: -1 }),
     db.collection("ai_tasks").createIndex({ status: 1 }),
-    db.collection("public_projects").createIndex({ publishedAt: -1 }),
-    db.collection("project_forks").createIndex({ sourceProjectId: 1 }),
+    db.collection("publications").createIndex({ slug: 1 }, { unique: true }),
+    db.collection("publications").createIndex({ sourceProjectId: 1 }, { unique: true }),
+    db.collection("publications").createIndex({ status: 1, updatedAt: -1 }),
+    db.collection("publication_versions").createIndex({ publicationId: 1, version: -1 }, { unique: true }),
+    db.collection("publication_comments").createIndex({ publicationId: 1, createdAt: 1 }),
+    db.collection("publication_reproductions").createIndex({ publicationId: 1, authorId: 1 }, { unique: true }),
+    db.collection("projects").createIndex({ "forkedFrom.publicationId": 1 }, { sparse: true }),
   ]);
 }
 
 /** Collection name constants, kept in one place. */
 export const COLLECTIONS = {
+  publications: "publications",
+  publicationVersions: "publication_versions",
+  publicationComments: "publication_comments",
+  publicationReproductions: "publication_reproductions",
   users: "users",
   sessions: "sessions",
   projects: "projects",

@@ -167,15 +167,15 @@ current implementation status:
 
 ## 16. Knowledge network & community
 
-- [ ] FR16.1 Private projects by default; explicit publication to public.
-- [ ] FR16.2 Verification levels: proposed / simulated / built / tested /
+- [x] FR16.1 Private projects by default; explicit publication to public.
+- [x] FR16.2 Verification levels: proposed / simulated / built / tested /
   independently reproduced — never auto-escalated without evidence.
-- [ ] FR16.3 Forking preserves attribution, parent identity, and original version.
+- [x] FR16.3 Forking preserves attribution, parent identity, and original version.
 
 ## 17. Discovery
 
-- [ ] FR17.1 Discover forgotten inventions/technologies by category.
-- [ ] FR17.2 Sample records visibly labelled as sample data; no fabricated history.
+- [x] FR17.1 Discover forgotten inventions/technologies by category.
+- [x] FR17.2 Sample records visibly labelled as sample data; no fabricated history.
 
 ## 18. Security
 

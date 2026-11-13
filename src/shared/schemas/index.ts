@@ -12,3 +12,4 @@ export * from "./hardware.js";
 export * from "./project-files.js";
 export * from "./account.js";
 export * from "./alternatives.js";
+export * from "./community.js";

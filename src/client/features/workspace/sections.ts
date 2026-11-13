@@ -9,6 +9,7 @@ import {
   History,
   LayoutDashboard,
   Search,
+  Share2,
   ShieldCheck,
   Stethoscope,
   Usb,
@@ -49,6 +50,7 @@ export const SECTIONS: SectionDef[] = [
   { id: "testing", label: "Testing", icon: ShieldCheck },
   { id: "troubleshooting", label: "Troubleshooting", icon: Stethoscope },
   { id: "documentation", label: "Export", icon: BookOpen },
+  { id: "share", label: "Verify & share", icon: Share2 },
   { id: "history", label: "Project history", icon: History },
 ];
 

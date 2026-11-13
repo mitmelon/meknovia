@@ -469,3 +469,30 @@ time. `emulatorFor` (shared) picks the engine from the chip and the build file;
   inventing a memory map would produce results that look real but aren't.
 - Circuit files must spell controller pins the way the chip's documentation does
   (D13, GP15, P1.0); the planner prompt now says so. GPIO15 is accepted for GP15.
+
+## TD-39 · Sharing is a snapshot, not an open project
+Project visibility (private/unlisted/public) was a trap: every module authorises
+through `assertReadable`, so marking a project public would have let any member
+read its assistant chats, uploads and files. Live projects are now owner-only and
+`visibility` can't be patched. Sharing creates a *publication*: an immutable
+copy of the project's text files, build score, hazards and verification level at
+the moment the owner chose, kept in its own collections. Uploads, conversations,
+test measurements, history, keys and email never enter it. Consequences:
+- Updating is explicit (a new version); older versions stay readable and forkable.
+- Withdrawing hides it from everyone but the author; forks keep their copy.
+- Publishing needs a display name (never the email), a rights statement, a
+  README, and an acknowledgement of any flagged hazard; hazards stay on the page.
+- Forks arrive as drafts with origin "forked", a lineage record that can't be
+  edited, and `docs/ATTRIBUTION.md` in the project so attribution travels with
+  exports. View-only licences can't be forked.
+- Comments are stored and shown as plain text. The author of a comment or of the
+  publication can remove it. A tighter "social" rate limit covers comments,
+  reports, forks and publishing.
+## TD-40 · Verification is evidence-gated and never automatic
+`VerificationService.assess` reads the project's own records: simulation runs in
+Testing (simulated), a finished build plan with evidence attached (built), plus a
+hands-on passing test (tested). The owner may record any level up to that, and
+the level never moves by itself. At publish time the level is clamped to what the
+records support then. "Reproduced" is impossible for the author: it needs a
+report from a different member who forked that publication; any "failed" reports
+stay visible beside it. This is a transparency feature, not certification.

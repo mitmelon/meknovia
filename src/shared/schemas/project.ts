@@ -21,6 +21,17 @@ export const buildabilitySchema = z.object({
 
 export type Buildability = z.infer<typeof buildabilitySchema>;
 
+/** Where a forked project came from. Set when the fork is made and never edited. */
+export const forkLineageSchema = z.object({
+  publicationId: z.string(),
+  slug: z.string(),
+  version: z.number().int().min(1),
+  title: z.string(),
+  authorName: z.string(),
+  license: z.string(),
+});
+export type ForkLineage = z.infer<typeof forkLineageSchema>;
+
 /** Core project record. */
 export const projectSchema = z.object({
   id: z.string(),
@@ -38,6 +49,7 @@ export const projectSchema = z.object({
   currentStage: z.string().nullable(),
   currentRevision: z.number().int().min(1),
   buildability: buildabilitySchema.nullable(),
+  forkedFrom: forkLineageSchema.nullable(),
   verification: z.object({
     level: z.enum(VERIFICATION_LEVELS),
   }),
@@ -72,7 +84,6 @@ export const updateProjectSchema = z
     title: z.string().min(1).max(200).optional(),
     description: z.string().min(1).max(20000).optional(),
     status: z.enum(PROJECT_STATUSES).optional(),
-    visibility: z.enum(PROJECT_VISIBILITY).optional(),
     experienceLevel: z.enum(EXPERIENCE_LEVELS).optional(),
     country: z.string().max(2).optional(),
     currency: z.string().max(3).optional(),

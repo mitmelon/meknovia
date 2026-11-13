@@ -14,7 +14,7 @@ export const PROJECT_FILE_KINDS = ["spec", "doc", "bom", "circuit", "assembly", 
 export type ProjectFileKind = (typeof PROJECT_FILE_KINDS)[number];
 
 /** Who wrote the current revision. */
-export const FILE_ORIGINS = ["user", "agent", "template"] as const;
+export const FILE_ORIGINS = ["user", "agent", "template", "forked"] as const;
 export type FileOrigin = (typeof FILE_ORIGINS)[number];
 
 /** Honest status ladder: generated ≠ compiled ≠ simulated ≠ verified on hardware. */

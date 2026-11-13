@@ -32,7 +32,7 @@ src/
     workers/index.ts          worker process entry (research, image-generation,
                               engineering-generation, procurement-search, firmware-build,
                               firmware-planning, build-planning)
-    modules/{auth,projects,research,ai,uploads,assistant,hardware,tasks,
+    modules/{community,auth,projects,research,ai,uploads,assistant,hardware,tasks,
              credentials,files,engineering,procurement,firmware,testing,export,voice,build}/
     plugins/rate-limit.ts     Redis FailureLimiter (login, 2FA)
     utils/crypto.ts           AES-256-GCM secrets, TOTP, recovery codes
@@ -111,6 +111,8 @@ scripts/dev.mjs               runs server + client dev processes together
   `PATCH /projects/:id/troubleshooting/:issueId`
 - `GET /projects/:id/build`, `POST /projects/:id/build/plan`, `PATCH /projects/:id/build/steps/:stepId`
 - `GET /projects/:id/export` (ZIP)
+- `GET|PUT /projects/:id/verification`, `GET /projects/:id/publication`, `POST /projects/:id/{publish,unpublish}`
+- `GET /community/{mine,publications}`, `GET /community/publications/:slug[/file]`, `POST .../fork`, `GET|POST .../comments`, `DELETE .../comments/:id`, `GET|PUT .../reports`
 - `GET /projects/:id/buildability`, `POST /projects/:id/bom/:itemId/{alternatives,swap}`
 - `GET /auth/config`, `POST /auth/password/{forgot,reset}`, `POST /auth/email/{verify,resend}`
 - `GET /voice/status`, `POST /projects/:id/voice/transcribe` (WAV in), `POST /projects/:id/voice/speak` (audio out)
@@ -136,6 +138,6 @@ Jobs are idempotent per task. `QUEUE_PREFIX` namespaces Redis keys (tests use
 
 ## Not implemented yet
 
-Browser flashing for probe/DFU boards, emulators other than AVR 328P/RP2040/8051, suppliers other than Mouser,
+Community moderation, Library/Components pages, browser flashing for probe/DFU boards, emulators other than AVR 328P/RP2040/8051, suppliers other than Mouser,
 S3 storage, Gemini Files API, password recovery, CSRF/secure headers and
 non-auth rate limits, Phase 5. See `PROJECT_STATUS.md`.

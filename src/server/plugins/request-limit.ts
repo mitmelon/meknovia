@@ -14,7 +14,7 @@ export interface Limit {
   max: number;
   windowSec: number;
 }
-export type Bucket = "ai" | "voice" | "build" | "upload" | "auth" | "register" | "write" | "read";
+export type Bucket = "ai" | "voice" | "build" | "upload" | "auth" | "register" | "social" | "write" | "read";
 
 export type LimitTable = Record<Bucket, Limit[]>;
 
@@ -28,6 +28,8 @@ export const DEFAULT_LIMITS: LimitTable = {
   upload: [{ max: 40, windowSec: 60 }],
   auth: [{ max: 30, windowSec: 60 }],
   register: [{ max: 10, windowSec: 3600 }],
+  // Things other people see: comments, reports, forks, publishing.
+  social: [{ max: 20, windowSec: 60 }, { max: 150, windowSec: 3600 }],
   write: [{ max: 300, windowSec: 60 }],
   read: [{ max: 1500, windowSec: 60 }],
 };
@@ -36,6 +38,8 @@ const rules: [RegExp, Bucket][] = [
   [/^\/api\/v1\/auth\/register$/, "register"],
   [/^\/api\/v1\/auth\/(login(\/mfa)?|password\/(forgot|reset)|email\/verify)$/, "auth"],
   [/^\/api\/v1\/voice\/test$/, "voice"],
+  [/^\/api\/v1\/community\/publications\/[^/]+\/(comments|fork|reports)$/, "social"],
+  [/^\/api\/v1\/projects\/[^/]+\/(publish|unpublish)$/, "social"],
   [/^\/api\/v1\/projects\/[^/]+\/voice\/(transcribe|speak)$/, "voice"],
   [/^\/api\/v1\/projects\/[^/]+\/firmware\/(build|verify)$/, "build"],
   [/^\/api\/v1\/projects\/[^/]+\/assets$/, "upload"],

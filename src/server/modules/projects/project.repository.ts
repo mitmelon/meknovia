@@ -31,6 +31,7 @@ export interface ProjectDoc {
     blockers: string[];
     assessedAt: Date;
   } | null;
+  forkedFrom?: { publicationId: string; slug: string; version: number; title: string; authorName: string; license: string } | null;
   verification: { level: VerificationLevel };
   safetyHazards: SafetyHazard[];
   coverImage: string | null;
@@ -69,6 +70,8 @@ export class ProjectRepository {
     currency?: string;
     budget?: number;
     tags?: string[];
+    safetyHazards?: SafetyHazard[];
+    forkedFrom?: ProjectDoc["forkedFrom"];
   }): Promise<ProjectDoc> {
     const now = new Date();
     const existingSlugs = new Set(
@@ -95,7 +98,8 @@ export class ProjectRepository {
       currentRevision: 1,
       buildability: null,
       verification: { level: "proposed" },
-      safetyHazards: [],
+      safetyHazards: input.safetyHazards ?? [],
+      forkedFrom: input.forkedFrom ?? null,
       coverImage: null,
       tags: input.tags ?? [],
       createdAt: now,
@@ -138,22 +142,9 @@ export class ProjectRepository {
     return { items, total };
   }
 
-  async listPublic(opts: { page: number; limit: number; category?: string }) {
-    const filter: Filter<ProjectDoc> = { visibility: "public" };
-    if (opts.category) filter.type = opts.category as ProjectType;
-    const skip = (opts.page - 1) * opts.limit;
-    const [items, total] = await Promise.all([
-      this.col()
-        .find(filter)
-        .sort({ updatedAt: -1 })
-        .skip(skip)
-        .limit(opts.limit)
-        .toArray(),
-      this.col().countDocuments(filter),
-    ]);
-    return { items, total };
+  async userHasFork(ownerId: ObjectId, publicationId: string): Promise<boolean> {
+    return (await this.col().countDocuments({ ownerId, "forkedFrom.publicationId": publicationId }, { limit: 1 })) > 0;
   }
-
   async update(id: ObjectId, input: Partial<ProjectDoc>): Promise<ProjectDoc | null> {
     const update = { ...input, updatedAt: new Date() };
     await this.col().updateOne({ _id: id }, { $set: update });

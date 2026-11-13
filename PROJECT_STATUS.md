@@ -68,7 +68,11 @@ real-browser steps in Chrome, including camera, voice and the build studio) or a
 
 - Emulators: ATmega328P family (avr8js), **RP2040** (rp2040js: runs real arduino-pico firmware including USB serial, through the vendored boot ROM) and **8051/8052** (own core: full instruction set, ports, timers 0-2, UART, interrupts). The 8051 core ran sdcc-compiled code (8/16/32-bit math, library routines, UART) correctly; the RP2040 ran a real arduino-pico sketch built by the app's own pipeline. Neither has been compared with real chips.
 
+- **Knowledge network (Phase 5):** publish a snapshot (licence, category, hazards acknowledged, versions), Discover catalogue with search/filters, fork with attribution and lineage (nothing inherits verified status), comments, independent "I built it" reports, and evidence-based verification levels (proposed, simulated, built, tested; "reproduced" only from someone else's report). Live projects are now owner-only: the old per-project `visibility` setting (which would have exposed every resource of a "public" project) is gone.
+
 ## Not implemented
+- Community moderation tools (report abuse, admin review), following creators, notifications, and anonymous (signed-out) browsing of shared work. Today only signed-in members can read the catalogue.
+- Library and Components pages (still planned placeholders).
 
 - Browser upload for boards that need a debug probe (ST-Link/SWD/JTAG), STM32 USB-DFU, ESP8266, RP2350, nRF and retro hardware. These keep the written steps.
 - Emulating other chips: ESP32 (no usable in-browser emulator), STM32, ATmega2560/32U4 and other AVRs beyond the 328P family, Z80, 6502, PIC. These get the flow view, not a firmware run.

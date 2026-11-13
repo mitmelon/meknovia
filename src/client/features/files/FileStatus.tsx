@@ -24,6 +24,7 @@ export function FileStatus({ verification, origin, compact }: { verification: Fi
     <span className="flex items-center gap-1.5">
       <Tooltip label={v.tip}><span tabIndex={0}><Badge tone={v.tone}>{v.label}</Badge></span></Tooltip>
       {origin === "template" && <Badge>template</Badge>}
+      {origin === "forked" && <Badge>forked</Badge>}
     </span>
   );
 }

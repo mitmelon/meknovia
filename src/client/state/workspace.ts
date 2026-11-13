@@ -4,7 +4,7 @@ import { persist } from "zustand/middleware";
 export type SectionId =
   | "overview" | "files" | "research" | "engineering" | "components" | "build"
   | "hardware" | "software" | "simulation" | "testing" | "troubleshooting"
-  | "documentation" | "history";
+  | "documentation" | "share" | "history";
 
 export type BottomTab = "serial" | "activity" | "logs" | "terminal" | "build" | "tests" | "diagnostics";
 

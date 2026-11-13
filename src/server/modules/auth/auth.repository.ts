@@ -52,6 +52,11 @@ export class AuthRepository {
     return this.users().findOne({ _id: new ObjectId(id) });
   }
 
+  async displayNames(ids: ObjectId[]): Promise<Map<string, string | null>> {
+    const docs = await this.users().find({ _id: { $in: ids } }, { projection: { displayName: 1 } }).toArray();
+    return new Map(docs.map((d) => [d._id.toString(), d.displayName ?? null]));
+  }
+
   async createUser(input: {
     email: string;
     passwordHash: string;

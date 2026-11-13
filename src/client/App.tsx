@@ -20,6 +20,7 @@ const ProjectList = named(() => import("./pages/ProjectList.js"), "ProjectList")
 const NewProject = named(() => import("./pages/NewProject.js"), "NewProject");
 const ProjectWorkspace = named(() => import("./features/workspace/ProjectWorkspace.js"), "ProjectWorkspace");
 const Discover = named(() => import("./pages/Discover.js"), "Discover");
+const Publication = named(() => import("./pages/Publication.js"), "Publication");
 const Library = named(() => import("./pages/Library.js"), "Library");
 const ComponentsPage = named(() => import("./pages/Components.js"), "ComponentsPage");
 const Community = named(() => import("./pages/Community.js"), "Community");
@@ -44,6 +45,7 @@ export default function App() {
           <Route path="projects/new" element={<NewProject />} />
           <Route path="projects/:projectId" element={<ProjectWorkspace />} />
           <Route path="discover" element={<Discover />} />
+          <Route path="discover/:slug" element={<Publication />} />
           <Route path="library" element={<Library />} />
           <Route path="components" element={<ComponentsPage />} />
           <Route path="community" element={<Community />} />
