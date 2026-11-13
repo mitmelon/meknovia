@@ -10,7 +10,10 @@ import type { AiAdapter } from "../../src/server/ai/types.js";
 import { KitService } from "../../src/server/modules/engineering/kit.service.js";
 import { SourcingService } from "../../src/server/modules/procurement/sourcing.service.js";
 import { FirmwareService } from "../../src/server/modules/firmware/firmware.service.js";
-import { compilerAvailable } from "../../src/server/modules/firmware/compiler.js";
+import { toolchainUnavailable } from "../../src/server/modules/firmware/compiler.js";
+import { planFirmware } from "../../src/server/modules/firmware/firmware.planner.js";
+import { ProjectRepository } from "../../src/server/modules/projects/project.repository.js";
+import { firmwareBuildConfigSchema } from "../../src/shared/index.js";
 
 let app: FastifyInstance;
 let owner: Awaited<ReturnType<typeof registerUser>>;
@@ -45,18 +48,34 @@ const KIT = {
     format: "meknovia.assembly/1", units: "mm", enclosure: { width: 80, depth: 60, height: 30, wall: 2, lidHeight: 3, holes: [{ face: "top", u: 0, v: 0, diameter: 5, label: "LED" }] },
     parts: [{ id: "mcu", model: "arduino-uno", label: "Arduino Uno", position: [0, 3, 0], rotation: [0, 0, 0], params: {} }]
   },
-  firmware: { target: "arduino-uno", code: BLINK, libraries: [] },
   tests: "1. LED blinks at 1 Hz.",
 };
 
-function fakeRegistry(content: string): AiRegistry {
+const UNO_CONFIG = {
+  format: "meknovia.firmware/2",
+  hardware: { name: "Arduino Uno R3", mcu: "ATmega328P", architecture: "AVR 8-bit", clockHz: 16_000_000, identification: "From the brief" },
+  sourceDir: "firmware/main",
+  toolchain: { kind: "arduino-cli", platform: "arduino:avr", platformVersion: null, fqbn: "arduino:avr:uno", boardManagerUrls: [], libraries: [] },
+  flashing: { method: "USB bootloader", steps: ["Connect USB", "arduino-cli upload -p <port> --fqbn arduino:avr:uno"] },
+};
+const PLAN = { config: UNO_CONFIG, files: { "main.ino": BLINK }, notes: "Uno from the brief" };
+
+/** Fake provider: answers the kit generator and the hardware planner differently, like a real model would. */
+function fakeRegistry(reply: string | ((system: string, calls: number) => string), seen: string[][] = []): AiRegistry {
+  let calls = 0;
   const adapter: AiAdapter = {
     meta: () => ({ provider: "google", models: { primary: "fake", fast: "fake", image: null }, capabilities: ["coding", "reasoning", "fast", "vision"], configured: true, available: true, source: "server" }),
     modelFor: () => "fake",
-    chat: async () => ({ content, model: "fake", provider: "google", tokensIn: 1, tokensOut: 1, costUsd: null }),
+    chat: async (req) => {
+      seen.push(req.messages.map((m) => m.content));
+      const system = req.messages[0]?.content ?? "";
+      const content = typeof reply === "string" ? reply : reply(system, calls++);
+      return { content, model: "fake", provider: "google", tokensIn: 1, tokensOut: 1, costUsd: null };
+    },
   };
   return new AiRegistry([adapter]);
 }
+const kitAndPlan = (system: string) => (system.includes("hardware engineer") ? JSON.stringify(PLAN) : JSON.stringify(KIT));
 
 beforeAll(async () => {
   app = await setupApp();
@@ -115,7 +134,7 @@ describe("agent file generation", () => {
   });
 
   it("writes validated files and strips any model-invented prices", async () => {
-    await new KitService(await getDb(), fakeRegistry(JSON.stringify(KIT))).run({ projectId, userId: owner.userId, taskId: new ObjectId().toString() });
+    await new KitService(await getDb(), fakeRegistry(kitAndPlan)).run({ projectId, userId: owner.userId, taskId: new ObjectId().toString() });
     const files = (await api("GET", `/projects/${projectId}/files`)).json().data as { path: string; origin: string; verification: string; id: string }[];
     const paths = files.map((f) => f.path);
     expect(paths).toEqual(expect.arrayContaining(["README.md", "bom/price-list.json", "hardware/circuit.json", "cad/assembly.json", "firmware/main/main.ino", "firmware/build.json", "docs/test-plan.md"]));
@@ -125,16 +144,20 @@ describe("agent file generation", () => {
     const content = JSON.parse((await api("GET", `/projects/${projectId}/files/${pl.id}`)).json().data.content);
     expect(content.items[0].offers).toEqual([]);
     expect(content.items[0].selectedOffer).toBeNull();
-  });
+
+    // The firmware step went through the hardware planner and was verified by the real toolchain.
+    const cfg = files.find((f) => f.path === "firmware/build.json")!;
+    expect(JSON.parse((await api("GET", `/projects/${projectId}/files/${cfg.id}`)).json().data.content)).toMatchObject({ format: "meknovia.firmware/2", hardware: { mcu: "ATmega328P" } });
+  }, 900_000);
 
   it("rejects a circuit whose connections reference missing pins", async () => {
     const pid = await createProject(app, owner.cookie, "Bad circuit");
     const broken = { ...KIT, circuit: { ...KIT.circuit, nets: [{ id: "n1", name: "x", kind: "signal", mcuPin: null, connections: [{ component: "mcu", pin: "D99" }, { component: "ghost", pin: "1" }] }] } };
-    await new KitService(await getDb(), fakeRegistry(JSON.stringify(broken))).run({ projectId: pid, userId: owner.userId, taskId: new ObjectId().toString() });
+    await new KitService(await getDb(), fakeRegistry((sys) => (sys.includes("hardware engineer") ? JSON.stringify(PLAN) : JSON.stringify(broken)))).run({ projectId: pid, userId: owner.userId, taskId: new ObjectId().toString() });
     const paths = (await api("GET", `/projects/${pid}/files`)).json().data.map((f: { path: string }) => f.path);
     expect(paths).not.toContain("hardware/circuit.json");
     expect(paths).toContain("README.md");
-  });
+  }, 900_000);
 });
 
 describe("parts sourcing", () => {
@@ -178,48 +201,111 @@ describe("parts sourcing", () => {
   });
 });
 
-describe("firmware build in the sandbox", () => {
-  it("compiles real firmware, stores the .hex and marks sources compiled", async () => {
-    const unavailable = await compilerAvailable();
-    if (unavailable) {
-      console.warn("Skipping real compile:", unavailable);
-      return;
-    }
-    const q = await api("POST", `/projects/${projectId}/firmware/build`);
-    expect(q.statusCode).toBe(202);
-    const { taskId, buildId } = q.json().data;
-    await new FirmwareService(await getDb()).run({ projectId, userId: owner.userId, taskId, buildId });
+const buildAndRun = async (pid: string) => {
+  const q = await api("POST", `/projects/${pid}/firmware/build`);
+  expect(q.statusCode, q.body).toBe(202);
+  const { taskId, buildId } = q.json().data;
+  await new FirmwareService(await getDb()).run({ projectId: pid, userId: owner.userId, taskId, buildId });
+  return { buildId, build: (await api("GET", `/projects/${pid}/firmware/builds`)).json().data[0] };
+};
+const projectWith = async (title: string, files: Record<string, unknown>) => {
+  const pid = await createProject(app, owner.cookie, title);
+  for (const [path, content] of Object.entries(files)) {
+    const r = await api("POST", `/projects/${pid}/files`, { path, content: typeof content === "string" ? content : JSON.stringify(content) });
+    expect(r.statusCode, r.body).toBe(201);
+  }
+  return pid;
+};
 
-    const builds = (await api("GET", `/projects/${projectId}/firmware/builds`)).json().data;
-    expect(builds[0]).toMatchObject({ status: "succeeded", fqbn: "arduino:avr:uno" });
-    expect(builds[0].sizes.flash).toBeGreaterThan(500);
+describe("firmware build config (no board list)", () => {
+  it("accepts any hardware and rejects unsafe toolchain values", () => {
+    const ok = (t: object) => firmwareBuildConfigSchema.safeParse({ ...UNO_CONFIG, toolchain: t }).success;
+    expect(ok({ kind: "platformio", platform: "intel_mcs51", board: "AT89S52" })).toBe(true);
+    expect(ok({ kind: "native", commands: [["cl65", "-t", "c64", "main.c"]], artifacts: ["main"] })).toBe(true);
+    expect(ok({ kind: "none", reason: "Mask-ROM calculator chip" })).toBe(true);
+    // No URLs for PlatformIO platforms (they run Python), no paths or shell tricks for native tools.
+    expect(ok({ kind: "platformio", platform: "https://evil.example/p.zip", board: "x" })).toBe(false);
+    expect(ok({ kind: "platformio", platform: "atmelavr", board: "uno; rm -rf /" })).toBe(false);
+    expect(ok({ kind: "native", commands: [["/bin/sh", "-c", "curl x"]], artifacts: ["a"] })).toBe(false);
+    expect(ok({ kind: "native", commands: [["sdcc", "main.c"]], artifacts: ["../../etc/passwd"] })).toBe(false);
+    expect(ok({ kind: "arduino-cli", platform: "esp32:esp32", fqbn: "esp32:esp32:esp32", boardManagerUrls: ["http://insecure.example/index.json"] })).toBe(false);
+  });
+
+  it("explains hardware with no automated build instead of faking one", async () => {
+    const pid = await projectWith("Relay logic", {
+      "firmware/main/README.md": "No code",
+      "firmware/build.json": { ...UNO_CONFIG, hardware: { name: "Relay sequencer", mcu: "none" }, toolchain: { kind: "none", reason: "Discrete relay logic, nothing to program" } },
+    });
+    const q = await api("POST", `/projects/${pid}/firmware/build`);
+    expect(q.statusCode).toBe(422);
+    expect(q.json().error.code).toBe("NO_TOOLCHAIN");
+  });
+});
+
+describe("firmware build in the sandbox", () => {
+  it("compiles real firmware, stores the artifact and marks sources compiled", async () => {
+    const unavailable = await toolchainUnavailable("arduino-cli");
+    if (unavailable) return console.warn("Skipping real compile:", unavailable);
+    const { buildId, build } = await buildAndRun(projectId);
+    expect(build).toMatchObject({ status: "succeeded", hardware: "Arduino Uno R3", mcu: "ATmega328P", toolchainKind: "arduino-cli", artifactName: "main.ino.hex" });
+    expect(build.sizes.flash).toBeGreaterThan(500);
     const hex = await api("GET", `/projects/${projectId}/firmware/builds/${buildId}/artifact`);
     expect(hex.statusCode).toBe(200);
     expect(hex.body.startsWith(":10000000")).toBe(true);
 
     const files = (await api("GET", `/projects/${projectId}/files`)).json().data as { path: string; verification: string }[];
     expect(files.find((f) => f.path === "firmware/main/main.ino")!.verification).toBe("compiled");
-  }, 120_000);
+  }, 900_000);
 
   it("fails honestly with a real error log for broken code", async () => {
-    if (await compilerAvailable()) return;
-    const pid = await createProject(app, owner.cookie, "Broken firmware");
-    await api("POST", `/projects/${pid}/files`, { path: "firmware/main/main.ino", content: "void setup() { undefinedThing(); }\nvoid loop() {}\n" });
-    await api("POST", `/projects/${pid}/files`, { path: "firmware/build.json", content: JSON.stringify({ format: "meknovia.firmware/1", target: "arduino-uno", sketchDir: "firmware/main", libraries: [] }) });
-    const q = await api("POST", `/projects/${pid}/firmware/build`);
-    await new FirmwareService(await getDb()).run({ projectId: pid, userId: owner.userId, ...q.json().data });
-    const b = (await api("GET", `/projects/${pid}/firmware/builds`)).json().data[0];
-    expect(b.status).toBe("failed");
-    expect(b.log).toMatch(/undefinedThing/);
+    if (await toolchainUnavailable("arduino-cli")) return;
+    const pid = await projectWith("Broken firmware", { "firmware/main/main.ino": "void setup() { undefinedThing(); }\nvoid loop() {}\n", "firmware/build.json": UNO_CONFIG });
+    const { build } = await buildAndRun(pid);
+    expect(build.status).toBe("failed");
+    expect(build.log).toMatch(/undefinedThing/);
+  }, 900_000);
+
+  it("builds for old hardware: an 8051 with SDCC (native toolchain)", async () => {
+    if (await toolchainUnavailable("native")) return;
+    const pid = await projectWith("8051 trainer", {
+      "firmware/main/main.c": "#include <8051.h>\nvoid main(void) { while (1) { P1 = ~P1; } }\n",
+      "firmware/build.json": { ...UNO_CONFIG, hardware: { name: "8052 trainer board", mcu: "AT89S52" }, toolchain: { kind: "native", commands: [["sdcc", "-mmcs51", "main.c"], ["packihx", "main.ihx"]], artifacts: ["main.ihx"] } },
+    });
+    const { build } = await buildAndRun(pid);
+    expect(build).toMatchObject({ status: "succeeded", toolchainKind: "native", artifactName: "main.ihx", mcu: "AT89S52" });
   }, 120_000);
 
-  it("refuses targets without a toolchain instead of faking a build", async () => {
-    const pid = await createProject(app, owner.cookie, "ESP project");
-    await api("POST", `/projects/${pid}/files`, { path: "firmware/main/main.ino", content: BLINK });
-    await api("POST", `/projects/${pid}/files`, { path: "firmware/build.json", content: JSON.stringify({ format: "meknovia.firmware/1", target: "esp32", sketchDir: "firmware/main", libraries: [] }) });
-    const q = await api("POST", `/projects/${pid}/firmware/build`);
-    expect(q.statusCode).toBe(503);
-    expect(q.json().error.code).toBe("TOOLCHAIN_UNAVAILABLE");
+  it("builds for a Commodore 64 (6502) with cc65", async () => {
+    if (await toolchainUnavailable("native")) return;
+    const pid = await projectWith("C64 controller", {
+      "firmware/main/main.c": "#include <stdio.h>\nint main(void) { puts(\"HELLO\"); return 0; }\n",
+      "firmware/build.json": { ...UNO_CONFIG, hardware: { name: "Commodore 64", mcu: "MOS 6510" }, toolchain: { kind: "native", commands: [["cl65", "-t", "c64", "-o", "main.prg", "main.c"]], artifacts: ["main.prg"] } },
+    });
+    const { build } = await buildAndRun(pid);
+    expect(build).toMatchObject({ status: "succeeded", artifactName: "main.prg" });
+  }, 120_000);
+});
+
+describe("agent hardware planning", () => {
+  it("feeds real registry errors back to the model until the config verifies", async () => {
+    if (await toolchainUnavailable("arduino-cli")) return;
+    const seen: string[][] = [];
+    const wrong = { ...PLAN, config: { ...UNO_CONFIG, toolchain: { ...UNO_CONFIG.toolchain, fqbn: "arduino:avr:arduino_uno" } } };
+    const registry = fakeRegistry((_s, n) => JSON.stringify(n === 0 ? wrong : PLAN), seen);
+    const project = (await new ProjectRepository(await getDb()).findById(projectId))!;
+    const plan = await planFirmware({ db: await getDb(), registry, project, taskId: new ObjectId().toString() });
+    expect(plan.verification.ok).toBe(true);
+    expect(plan.attempts).toBe(2);
+    // The correction prompt contained the real board list from the installed core.
+    const correction = seen[1]!.at(-1)!;
+    expect(correction).toMatch(/doesn't exist in core arduino:avr/);
+    expect(correction).toContain("arduino:avr:uno");
+  }, 900_000);
+
+  it("needs an AI provider to identify hardware, and says so", async () => {
+    const r = await api("POST", `/projects/${projectId}/firmware/plan`, {});
+    expect(r.statusCode).toBe(503);
+    expect(r.json().error.code).toBe("AI_UNAVAILABLE");
   });
 });
 

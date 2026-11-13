@@ -7,7 +7,7 @@ import type { Assembly } from "@meknovia/shared";
 import { cn } from "../../lib/cn.js";
 import { Badge, Button, IconButton } from "../../components/ui.js";
 import { Tooltip } from "../../components/Tooltip.js";
-import { LIBRARY, buildPart } from "./library.js";
+import { LIBRARY, PART_SOURCE_LABELS, buildPart, partSource } from "./library.js";
 import { buildEnclosure } from "./enclosure.js";
 
 const DEG = Math.PI / 180;
@@ -29,8 +29,8 @@ export function ModelViewer({
   title = "assembly",
 }: {
   assembly?: Assembly | null;
-  /** Show one library component (component inspector). */
-  single?: { model: string; label?: string };
+  /** Show one part on its own (component inspector), with whatever geometry it has. */
+  single?: Assembly["parts"][number];
   litParts?: Set<string>;
   className?: string;
   title?: string;
@@ -48,7 +48,7 @@ export function ModelViewer({
   const [webgl, setWebgl] = useState(true);
 
   const parts = useMemo(
-    () => (single ? [{ id: "part", model: single.model, label: single.label ?? LIBRARY[single.model]?.name ?? single.model, position: [0, 0, 0] as [number, number, number], rotation: [0, 0, 0] as [number, number, number], params: {} }] : assembly?.parts ?? []),
+    () => (single ? [{ ...single, position: [0, 0, 0] as [number, number, number], rotation: [0, 0, 0] as [number, number, number] }] : assembly?.parts ?? []),
     [assembly, single],
   );
   const enclosure = single ? null : assembly?.enclosure ?? null;
@@ -99,10 +99,10 @@ export function ModelViewer({
 
     const partMap = new Map<string, THREE.Group>();
     for (const p of parts) {
-      const { group, known } = buildPart(p.model, p.params);
+      const { group, source } = buildPart(p);
       group.position.set(...p.position);
       group.rotation.set(p.rotation[0] * DEG, p.rotation[1] * DEG, p.rotation[2] * DEG);
-      group.userData = { ...group.userData, partId: p.id, home: group.position.clone(), known };
+      group.userData = { ...group.userData, partId: p.id, home: group.position.clone(), source };
       scene.add(group);
       partMap.set(p.id, group);
     }
@@ -257,7 +257,8 @@ export function ModelViewer({
   }
 
   const sel = parts.find((p) => p.id === selected);
-  const selKnown = sel ? !!LIBRARY[sel.model] : false;
+  const selSource = sel ? partSource(sel) : null;
+  const selLib = sel?.model ? LIBRARY[sel.model] : undefined;
 
   if (!webgl) {
     return <div className="flex h-full items-center justify-center text-sm text-text-muted">3D view needs WebGL, which isn't available in this browser.</div>;
@@ -305,7 +306,8 @@ export function ModelViewer({
                 <li key={p.id} className={cn("flex items-center gap-1 rounded px-1 text-xs", selected === p.id ? "bg-accent-primary/10" : "hover:bg-bg-elevated")}>
                   <button type="button" onClick={() => setSelected(p.id)} className="focus-ring min-w-0 flex-1 truncate py-1 text-left">
                     {p.label}
-                    {!LIBRARY[p.model] && <span className="ml-1 text-[10px] text-warning">(no model)</span>}
+                    {partSource(p) === "unknown" && <span className="ml-1 text-[10px] text-warning">(no geometry)</span>}
+                    {partSource(p) === "size" && <span className="ml-1 text-[10px] text-text-muted">(size only)</span>}
                   </button>
                   <IconButton
                     icon={hidden.has(p.id) ? EyeOff : Eye}
@@ -329,13 +331,15 @@ export function ModelViewer({
       {sel && (
         <div className="anim-rise absolute bottom-8 left-3 max-w-xs rounded-lg border border-border-subtle bg-bg-panel/95 p-3 text-xs shadow-xl backdrop-blur-sm">
           <div className="flex items-center gap-2 font-medium"><Info size={13} className="text-accent-primary" /> {sel.label}</div>
-          <div className="mt-1 font-mono text-[11px] text-text-muted">{sel.model} · id {sel.id}</div>
-          {selKnown ? (
-            <div className="mt-1 text-text-secondary">{LIBRARY[sel.model]!.name} · {LIBRARY[sel.model]!.size}</div>
-          ) : (
-            <Badge tone="warning" className="mt-1">No 3D model in the library; shown as a placeholder box</Badge>
-          )}
-          <p className="mt-2 text-[10px] text-text-muted">Representative model for layout, not manufacturer CAD.</p>
+          <div className="mt-1 font-mono text-[11px] text-text-muted">id {sel.id}{sel.model ? ` · ${sel.model}` : ""}</div>
+          {selSource === "library" && selLib && <div className="mt-1 text-text-secondary">{selLib.name} · {selLib.size}</div>}
+          {selSource === "shapes" && <div className="mt-1 text-text-secondary">{sel.shapes.length} shape(s){sel.size ? ` · ${sel.size.join(" × ")} mm` : ""}</div>}
+          {selSource === "size" && sel.size && <div className="mt-1 text-text-secondary">{sel.size.join(" × ")} mm</div>}
+          <div className="mt-1.5 flex flex-wrap gap-1">
+            <Badge tone={selSource === "unknown" ? "warning" : "neutral"}>{PART_SOURCE_LABELS[selSource!]}</Badge>
+            {selSource !== "library" && selSource !== "unknown" && <Badge tone={sel.dimensionsSource === "estimated" ? "warning" : "success"}>dimensions: {sel.dimensionsSource}</Badge>}
+          </div>
+          <p className="mt-2 text-[10px] text-text-muted">Model for layout and fit, not manufacturer CAD.</p>
         </div>
       )}
     </div>

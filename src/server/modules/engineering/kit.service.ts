@@ -1,6 +1,5 @@
 import type { Db } from "mongodb";
 import {
-  TARGET_BY_ID,
   assemblySchema,
   circuitSchema,
   priceListSchema,
@@ -16,6 +15,7 @@ import { createTaskRecord, getQueue, updateTaskProgress } from "../../queues/ind
 import { HttpError } from "../../utils/index.js";
 import type { AiRegistry } from "../../ai/registry.js";
 import { kitSystemPrompt, kitUserPrompt } from "./kit.prompt.js";
+import { planFirmware, writePlan } from "../firmware/firmware.planner.js";
 
 const pretty = (v: unknown) => `${JSON.stringify(v, null, 2)}\n`;
 
@@ -35,7 +35,8 @@ export function circuitProblems(c: Circuit): string[] {
       else if (!set.has(conn.pin)) problems.push(`net ${n.id}: ${conn.component} has no pin "${conn.pin}"`);
     }
   }
-  if (c.board && !TARGET_BY_ID[c.board]) problems.push(`unknown board "${c.board}"`);
+  // "board" names the controller's component type; it must exist in this circuit (any hardware).
+  if (c.board && !c.components.some((x) => x.type === c.board)) problems.push(`board "${c.board}" isn't the type of any component`);
   return problems;
 }
 
@@ -102,7 +103,7 @@ export class KitService {
       new UploadService(this.db).list(projectId, userId, { kind: "original_upload" }),
     ]);
 
-    await updateTaskProgress(taskId, { progress: 20, message: "Designing circuit, parts list, enclosure and firmware" });
+    await updateTaskProgress(taskId, { progress: 20, message: "Designing circuit, parts list and enclosure" });
     const res = await registry.chat({
       capability: "coding",
       messages: [
@@ -143,13 +144,19 @@ export class KitService {
     if (assembly.success) await write("cad/assembly.json", pretty(assembly.data));
     else rejected.push(`cad/assembly.json (${assembly.error.issues[0]?.message})`);
 
-    const fw = out.firmware as { target?: string; code?: string; libraries?: string[] } | undefined;
-    if (fw?.code && fw.target && TARGET_BY_ID[fw.target]) {
-      await write("firmware/main/main.ino", fw.code);
-      await write("firmware/build.json", pretty({ format: "meknovia.firmware/1", target: fw.target, sketchDir: "firmware/main", libraries: fw.libraries ?? [] }));
-    } else rejected.push("firmware (missing code or unknown target)");
-
     if (typeof out.tests === "string" && out.tests.trim()) await write("docs/test-plan.md", out.tests);
+
+    // Firmware: the agent identifies the hardware (from the files just written,
+    // photos and datasheets) and configures a real toolchain, verified for real.
+    await updateTaskProgress(taskId, { progress: 80, message: "Identifying the hardware and configuring the firmware build" });
+    try {
+      const plan = await planFirmware({ db: this.db, registry, project, taskId });
+      written.push(...(await writePlan(this.db, pid, plan, taskId, res.model)));
+      if (!plan.verification.ok) rejected.push(`firmware build not verified (${plan.verification.problem})`);
+    } catch (err) {
+      console.error("[kit] firmware planning failed:", err);
+      rejected.push(`firmware (${err instanceof Error ? err.message : "planning failed"})`);
+    }
 
     const summary = `Wrote ${written.length} file(s)${rejected.length ? `; rejected ${rejected.length}: ${rejected.join(", ")}` : ""}`;
     await updateTaskProgress(taskId, {

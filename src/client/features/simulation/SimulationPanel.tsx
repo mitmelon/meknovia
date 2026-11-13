@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Activity, Box, CircuitBoard, ClipboardCheck, FlaskConical, Pause, Play, RotateCcw, Waves } from "lucide-react";
-import { TARGET_BY_ID, assemblySchema, circuitSchema, firmwareBuildConfigSchema, type Assembly, type Circuit } from "@meknovia/shared";
+import { assemblySchema, circuitSchema, emulatorFor, type Assembly, type Circuit } from "@meknovia/shared";
 import { api } from "../../lib/api.js";
 import { cn } from "../../lib/cn.js";
 import { Badge, Button, EmptyState, IconButton, Spinner } from "../../components/ui.js";
@@ -9,8 +9,8 @@ import { Tooltip } from "../../components/Tooltip.js";
 import { CircuitView, drivenBy } from "../circuit/CircuitView.js";
 import { ModelViewer } from "../cad/ModelViewer.js";
 import { useFileByPath } from "../files/useFiles.js";
-import { useBuilds } from "../firmware/FirmwarePanel.js";
-import { AvrRunner, type PinSnapshot } from "./avr-runner.js";
+import { useBuildConfig, useBuilds } from "../firmware/FirmwarePanel.js";
+import { AvrRunner, UNO_PINS, type PinSnapshot } from "./avr-runner.js";
 
 function parse<T>(content: string | undefined, schema: { safeParse: (v: unknown) => { success: boolean; data?: T } }): T | null {
   if (!content) return null;
@@ -32,14 +32,14 @@ export function SimulationPanel({ projectId }: { projectId: string }) {
   const qc = useQueryClient();
   const circuitF = useFileByPath(projectId, "hardware/circuit.json");
   const assemblyF = useFileByPath(projectId, "cad/assembly.json");
-  const cfgF = useFileByPath(projectId, "firmware/build.json");
+  const { cfg } = useBuildConfig(projectId);
   const builds = useBuilds(projectId);
 
   const circuit = useMemo(() => parse<Circuit>(circuitF.file.data?.content, circuitSchema), [circuitF.file.data]);
   const assembly = useMemo(() => parse<Assembly>(assemblyF.file.data?.content, assemblySchema), [assemblyF.file.data]);
-  const cfg = useMemo(() => parse<{ target: string }>(cfgF.file.data?.content, firmwareBuildConfigSchema), [cfgF.file.data]);
-  const target = cfg ? TARGET_BY_ID[cfg.target] : undefined;
   const build = builds.data?.find((b) => b.status === "succeeded");
+  // Which emulator fits is decided from the identified chip and the built file, not a board list.
+  const emulator = cfg && build ? emulatorFor(build.mcu || cfg.hardware.mcu, build.artifactName) : null;
 
   const [mode, setMode] = useState<"flow" | "firmware">("flow");
   const [view, setView] = useState<"circuit" | "3d">("circuit");
@@ -106,7 +106,7 @@ export function SimulationPanel({ projectId }: { projectId: string }) {
       const active = Object.entries(toggles).filter(([, n]) => n > 0);
       return api.post(`/projects/${projectId}/tests`, {
         testName: "Firmware simulation run",
-        procedure: `Ran build ${build?.id.slice(-6)} (${build?.fqbn}) in the avr8js ATmega328P emulator for ${simTime.toFixed(1)} s of simulated time.`,
+        procedure: `Ran build ${build?.id.slice(-6)} (${build?.artifactName}, ${build?.target}) for ${build?.hardware} in the ${emulator?.engine} emulator (${build?.mcu}) for ${simTime.toFixed(1)} s of simulated time.`,
         actualResult: `${active.length ? `Pins toggled: ${active.map(([p, n]) => `${p}×${n}`).join(", ")}.` : "No digital output pin changed state."} Serial lines: ${serial.length}${serial.length ? ` (last: "${serial.at(-1)}")` : ""}.`,
         outcome: "inconclusive",
         userNotes: "Recorded from the emulator: digital GPIO and Serial only. Confirm on real hardware before marking this as passed.",
@@ -121,7 +121,7 @@ export function SimulationPanel({ projectId }: { projectId: string }) {
     return <EmptyState icon={FlaskConical} title="Nothing to simulate yet" className="pt-16">Generate project files (or create <code className="font-mono">hardware/circuit.json</code>) to see how the parts connect and run the firmware.</EmptyState>;
   }
 
-  const canRun = !!target?.simulate.supported && !!build;
+  const canRun = !!emulator && !!build;
   const pinCount = pins ? Object.values(pins).filter((v) => v === "high").length : 0;
 
   return (
@@ -156,14 +156,20 @@ export function SimulationPanel({ projectId }: { projectId: string }) {
               </select>
             </label>
             <span className="font-mono text-[11px] text-text-muted">t = {simTime.toFixed(2)} s · {pinCount} pin(s) high</span>
-            <Badge tone="info">Emulated {target?.mcu} running build {build!.id.slice(-6)}</Badge>
+            <Tooltip label={emulator!.note}>
+              <span tabIndex={0}><Badge tone="info">Emulated {build!.mcu} running build {build!.id.slice(-6)}</Badge></span>
+            </Tooltip>
             <Tooltip label="Save what the emulator showed as a test record (marked as simulation, outcome inconclusive)">
               <span><Button size="xs" variant="secondary" disabled={!runner.current || record.isPending} onClick={() => record.mutate()}><ClipboardCheck size={12} /> {record.isSuccess ? "Recorded" : "Record result"}</Button></span>
             </Tooltip>
           </>
         ) : (
           <Badge tone="warning">
-            {!target ? "No firmware target set" : !target.simulate.supported ? `${target.name}: ${target.simulate.note ?? "simulation not available yet"}` : "Compile the firmware first (Software → Compile)"}
+            {!cfg
+              ? "Hardware not identified yet (Firmware → Identify hardware)"
+              : !build
+                ? "Build the firmware first (Firmware → Build)"
+                : `No emulator for ${build.mcu} (${build.artifactName ?? "no artifact"}) yet. Flow view still works; test on the real hardware.`}
           </Badge>
         )}
       </div>
@@ -181,7 +187,7 @@ export function SimulationPanel({ projectId }: { projectId: string }) {
           <aside className="flex w-72 shrink-0 flex-col border-l border-border-subtle bg-bg-sidebar" aria-label="Simulator output">
             <div className="px-3 py-2 text-[10.5px] font-semibold uppercase tracking-wider text-text-muted">Pins</div>
             <div className="grid grid-cols-5 gap-1 px-3 pb-3 font-mono text-[10px]">
-              {(target?.pins ?? []).map((p) => (
+              {UNO_PINS.map((p) => (
                 <span key={p} className={cn("rounded px-1 py-0.5 text-center transition-colors duration-100", pins?.[p] === "high" ? "bg-success/20 text-success" : pins?.[p] === "low" ? "bg-bg-elevated text-text-secondary" : "text-text-muted")}>{p}</span>
               ))}
             </div>

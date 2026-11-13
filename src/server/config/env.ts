@@ -71,9 +71,13 @@ const envSchema = z.object({
   // Parts sourcing
   MOUSER_API_KEY: z.string().optional(),
 
-  // Sandboxed firmware compiler
-  FIRMWARE_COMPILER_IMAGE: z.string().default("meknovia/arduino-cli:1.6.0-avr"),
-  FIRMWARE_COMPILE_TIMEOUT_MS: z.coerce.number().int().min(10_000).default(180_000),
+  // Sandboxed firmware toolchains (see infrastructure/docker/*)
+  FIRMWARE_ARDUINO_IMAGE: z.string().default("meknovia/arduino-cli:1.6.0"),
+  FIRMWARE_PLATFORMIO_IMAGE: z.string().default("meknovia/platformio:6.2.0"),
+  FIRMWARE_NATIVE_IMAGE: z.string().default("meknovia/native-toolchains:1"),
+  FIRMWARE_COMPILE_TIMEOUT_MS: z.coerce.number().int().min(10_000).default(300_000),
+  /** Installing a core/platform the first time (downloads can be large, e.g. ESP32). */
+  FIRMWARE_SETUP_TIMEOUT_MS: z.coerce.number().int().min(60_000).default(1_800_000),
   /** Hard timeout for a single provider request. */
   AI_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(5_000).default(90_000),
 

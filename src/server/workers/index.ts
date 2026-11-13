@@ -76,6 +76,14 @@ const handlers: Record<string, (job: Job) => Promise<void>> = {
     // FirmwareService records compile failures itself; only infrastructure errors throw.
     await new FirmwareService(await getDb()).run(job.data as BaseJob & { buildId: string });
   },
+  "firmware-planning": async (job) => {
+    // Hardware identification (agent) or a plain toolchain check; records its own outcome.
+    try {
+      await new FirmwareService(await getDb()).runPlan(job.data as BaseJob & { mode: "plan" | "verify"; instruction?: string; buildLog?: string });
+    } catch (err) {
+      asUnrecoverable(err);
+    }
+  },
 };
 
 async function startWorkers() {

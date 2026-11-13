@@ -215,7 +215,13 @@ describe("user journey (real browser)", () => {
       ],
     });
     await put("firmware/main/main.ino", 'void setup() {\n  pinMode(13, OUTPUT);\n  Serial.begin(9600);\n  Serial.println("ready");\n}\n\nvoid loop() {\n  digitalWrite(13, HIGH);\n  delay(200);\n  digitalWrite(13, LOW);\n  delay(200);\n}\n');
-    await put("firmware/build.json", { format: "meknovia.firmware/1", target: "arduino-uno", sketchDir: "firmware/main", libraries: [] });
+    await put("firmware/build.json", {
+      format: "meknovia.firmware/2",
+      hardware: { name: "Arduino Uno R3", mcu: "ATmega328P", architecture: "AVR 8-bit", clockHz: 16000000, identification: "e2e" },
+      sourceDir: "firmware/main",
+      toolchain: { kind: "arduino-cli", platform: "arduino:avr", fqbn: "arduino:avr:uno" },
+      flashing: { method: "USB bootloader", steps: ["Connect the board", "arduino-cli upload"] },
+    });
 
     await page.reload();
     const tree = page.getByRole("tree", { name: "Project files" });
@@ -241,7 +247,8 @@ describe("user journey (real browser)", () => {
   it("compiles the firmware in the sandbox and runs it in the emulator", async () => {
     const sections = page.getByRole("tree", { name: "Workspace sections" });
     await sections.getByRole("button", { name: "Firmware", exact: true }).click();
-    await page.getByRole("button", { name: /Compile/ }).click();
+    await page.getByText("Arduino Uno R3").first().waitFor();
+    await page.getByRole("button", { name: "Build firmware" }).click();
     // Real compile (docker) or an honest "unavailable" when the compiler image is missing.
     const done = page.getByText(/^(Succeeded|Failed|Unavailable)$/i).first();
     await done.waitFor({ timeout: 90_000 });

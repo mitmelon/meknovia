@@ -184,6 +184,22 @@ export type Circuit = z.infer<typeof circuitSchema>;
 
 export const vec3 = z.tuple([z.number(), z.number(), z.number()]);
 
+/** One geometric primitive of a part (mm). Enough to describe boards, chips, tubes, relays, knobs, cases… */
+export const partShapeSchema = z.object({
+  kind: z.enum(["box", "cylinder", "sphere", "cone", "torus"]),
+  /** box: [w, h, d]; cylinder/cone: [radius, height, radiusTop?]; sphere: [radius]; torus: [radius, tube]. */
+  dims: z.array(z.number().positive().max(2000)).min(1).max(3),
+  position: vec3.default([0, 0, 0]),
+  rotation: vec3.default([0, 0, 0]),
+  color: z.string().max(20).default("#8a94a6"),
+  /** 0 = matte plastic, 1 = metal. */
+  metalness: z.number().min(0).max(1).default(0.1),
+  opacity: z.number().min(0.05).max(1).default(1),
+  /** Optional label for inspection ("pin 1", "heatsink"). */
+  label: z.string().max(60).default(""),
+});
+export type PartShape = z.infer<typeof partShapeSchema>;
+
 export const assemblySchema = z.object({
   format: z.literal("meknovia.assembly/1"),
   units: z.literal("mm"),
@@ -214,27 +230,129 @@ export const assemblySchema = z.object({
     .array(
       z.object({
         id: z.string().min(1).max(40),
-        /** Key in the client's parametric component library. */
-        model: z.string().min(1).max(40),
+        /**
+         * Optional shortcut to a built-in parametric model. Any part, old or
+         * new, can instead be described by `shapes` (from its datasheet or
+         * measurements), which take precedence when present.
+         */
+        model: z.string().min(1).max(40).nullable().default(null),
         label: z.string().max(80),
         position: vec3.default([0, 0, 0]),
         rotation: vec3.default([0, 0, 0]),
         color: z.string().max(20).optional(),
         params: z.record(z.string(), z.union([z.string(), z.number()])).default({}),
+        /** Overall size in mm [width, height, depth]: rendered as a labelled box if nothing else is known. */
+        size: vec3.nullable().default(null),
+        /** Geometry from primitives, positioned relative to the part origin (mm, degrees). */
+        shapes: z.array(partShapeSchema).max(60).default([]),
+        /** Where the dimensions came from: "datasheet", "measured", "estimated". */
+        dimensionsSource: z.enum(["datasheet", "measured", "estimated"]).default("estimated"),
       }),
     )
-    .max(80),
+    .max(120),
 });
 export type Assembly = z.infer<typeof assemblySchema>;
 
+// ---------------------------------------------------------------------------
+// Firmware build configuration (firmware/build.json)
+//
+// MEKNOVIA doesn't keep a list of supported boards. The hardware is whatever
+// the project uses, often old or obscure. The agent (or the user) identifies
+// it from the brief, photos and datasheets and picks one of the real
+// toolchains MEKNOVIA can run, configured for that hardware.
+// ---------------------------------------------------------------------------
+
+/** No whitespace or control characters; used for values passed to toolchains as argv. */
+const token = (max: number) => z.string().min(1).max(max).regex(/^[^\s\0-\x1f'"`$\\;|&<>]+$/, "No spaces or shell characters");
+
+export const TOOLCHAIN_KINDS = ["arduino-cli", "platformio", "native", "none"] as const;
+export type ToolchainKind = (typeof TOOLCHAIN_KINDS)[number];
+
+export const TOOLCHAIN_LABELS: Record<ToolchainKind, string> = {
+  "arduino-cli": "Arduino CLI (any board-manager core)",
+  platformio: "PlatformIO (any registry platform)",
+  native: "Native cross-toolchain (SDCC, cc65, gputils, avr-gcc, arm-none-eabi, …)",
+  none: "No automated build",
+};
+
+const arduinoToolchain = z.object({
+  kind: z.literal("arduino-cli"),
+  /** Core to install, e.g. "esp32:esp32", "MiniCore:avr", "arduino:avr". */
+  platform: z.string().regex(/^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+$/, "Core like vendor:arch"),
+  platformVersion: z.string().regex(/^[0-9A-Za-z.+-]+$/).max(40).nullable().default(null),
+  /** Fully qualified board name, with options if needed: "MiniCore:avr:8:clock=8MHz_internal". */
+  fqbn: z.string().regex(/^[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+:[A-Za-z0-9_.-]+(:[A-Za-z0-9_.=,-]+)?$/, "FQBN like vendor:arch:board[:options]"),
+  /** Third-party board-manager index URLs (https only). */
+  boardManagerUrls: z.array(z.string().url().max(400).refine((u) => u.startsWith("https://"), "https only")).max(5).default([]),
+  /** Library names, optionally with @version: "Adafruit SSD1306@2.5.13". */
+  libraries: z.array(z.string().min(1).max(100).regex(/^[A-Za-z0-9 _.+-]+(@[0-9A-Za-z.+-]+)?$/)).max(30).default([]),
+});
+
+const platformioToolchain = z.object({
+  kind: z.literal("platformio"),
+  /** Registry platform, optionally pinned: "intelmcs51", "ststm8@2.1.0". URLs are not allowed. */
+  platform: z.string().regex(/^[a-z0-9_-]+(@[0-9A-Za-z.^~=<>+-]+)?$/, "Registry platform name, no URLs"),
+  board: token(80),
+  framework: token(60).nullable().default(null),
+  /** Registry libraries: "bblanchon/ArduinoJson@^7.4.0". URLs are not allowed. */
+  libDeps: z.array(z.string().max(120).regex(/^[A-Za-z0-9_.-]+(\/[A-Za-z0-9_. -]+)?(@[0-9A-Za-z.^~=<>+-]+)?$/, "owner/name@version, no URLs")).max(30).default([]),
+  buildFlags: z.array(token(120)).max(30).default([]),
+});
+
+const nativeToolchain = z.object({
+  kind: z.literal("native"),
+  /** Each command is an argv list run in the build directory, never through a shell. */
+  commands: z.array(z.array(z.string().min(1).max(300).regex(/^[^\0\n\r]+$/)).min(1).max(60)).min(1).max(20),
+  /** Files the build produces, relative to the build directory, e.g. "main.ihx". */
+  artifacts: z.array(filePathSchema).min(1).max(5),
+}).refine((t) => t.commands.every((c) => /^[A-Za-z0-9_.+-]+$/.test(c[0]!)), "The program must be a tool name, not a path");
+
+const noToolchain = z.object({
+  kind: z.literal("none"),
+  /** Why MEKNOVIA can't build it (proprietary IDE, discrete logic, mask ROM, …). */
+  reason: z.string().min(1).max(1000),
+});
+
+export const firmwareToolchainSchema = z.union([arduinoToolchain, platformioToolchain, nativeToolchain, noToolchain]);
+export type FirmwareToolchain = z.infer<typeof firmwareToolchainSchema>;
+
 export const firmwareBuildConfigSchema = z.object({
-  format: z.literal("meknovia.firmware/1"),
-  target: z.string(),
-  /** Sketch directory, e.g. firmware/main (must contain <dir-name>.ino). */
-  sketchDir: filePathSchema,
-  libraries: z.array(z.string().max(80)).max(20).default([]),
+  format: z.literal("meknovia.firmware/2"),
+  hardware: z.object({
+    /** What the user has, in their words or from the board marking: "Arduino Uno R3", "8052 trainer board". */
+    name: z.string().min(1).max(120),
+    /** Microcontroller / CPU: "ATmega328P", "AT89S52", "MOS 6502", "PIC16F84A". */
+    mcu: z.string().min(1).max(80),
+    architecture: z.string().max(80).default(""),
+    clockHz: z.number().positive().nullable().default(null),
+    /** How it was identified and how sure that is ("from the chip marking in photo 2"). */
+    identification: z.string().max(1000).default(""),
+  }),
+  /** Directory with the source files, e.g. firmware/main. */
+  sourceDir: filePathSchema,
+  toolchain: firmwareToolchainSchema,
+  /** How the built file gets onto this hardware. Written for this hardware, not generic. */
+  flashing: z.object({
+    method: z.string().max(200).default(""),
+    steps: z.array(z.string().max(500)).max(20).default([]),
+  }).default({ method: "", steps: [] }),
 });
 export type FirmwareBuildConfig = z.infer<typeof firmwareBuildConfigSchema>;
+
+/** Arduino requires <dir>/<dir>.ino. */
+export const sketchNameOf = (cfg: FirmwareBuildConfig) => cfg.sourceDir.split("/").pop()!;
+
+/**
+ * Which emulator can run a built artifact, if any. Decided from the MCU the
+ * agent identified and the artifact format, not from a board list.
+ */
+export function emulatorFor(mcu: string, artifactName: string | null): { engine: string; note: string } | null {
+  const m = mcu.toLowerCase().replace(/[\s_-]/g, "");
+  if (artifactName?.toLowerCase().endsWith(".hex") && /^atmega(328p?|168p?|88p?|48p?)/.test(m)) {
+    return { engine: "avr8js", note: "Instruction-level ATmega328P-family emulation: GPIO, USART and timers. No analog or physical models." };
+  }
+  return null;
+}
 
 /** Which schema validates which path. */
 export const STRUCTURED_FILES: { match: (path: string) => boolean; schema: z.ZodTypeAny; kind: ProjectFileKind }[] = [
@@ -270,9 +388,16 @@ export function languageForPath(path: string): string {
 export const firmwareBuildSchema = z.object({
   id: z.string(),
   projectId: z.string(),
+  /** Hardware and toolchain as configured when the build was queued. */
+  hardware: z.string(),
+  mcu: z.string(),
+  toolchainKind: z.enum(TOOLCHAIN_KINDS),
+  /** Human summary, e.g. "arduino-cli esp32:esp32:esp32" or "native: sdcc -mmcs51". */
   target: z.string(),
-  fqbn: z.string(),
   status: z.enum(["queued", "running", "succeeded", "failed", "unavailable"]),
+  /** Which build phase is running: installing the toolchain or compiling. */
+  phase: z.enum(["setup", "compile"]).nullable(),
+  artifactName: z.string().nullable(),
   /** Revisions of the source files that were compiled. */
   sources: z.array(z.object({ path: z.string(), revision: z.number().int() })),
   toolchain: z.string().nullable(),

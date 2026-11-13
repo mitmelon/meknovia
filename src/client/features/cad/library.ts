@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import type { Assembly, PartShape } from "@meknovia/shared";
 
 /**
  * Parametric component models (mm, +Y up, origin at the part's base center).
@@ -272,11 +273,79 @@ function breadboard(w: number, d: number): THREE.Group {
   return g;
 }
 
-export function buildPart(model: string, params: Record<string, string | number> = {}): { group: THREE.Group; known: boolean } {
-  const entry = LIBRARY[model];
-  if (entry) return { group: entry.build(params), known: true };
-  // Unknown model: a labelled placeholder box, never silently wrong geometry.
+const DEG = Math.PI / 180;
+
+/** Geometry for one primitive described by the agent (or the user) in mm. */
+function shapeMesh(s: PartShape): THREE.Mesh {
+  const [a = 1, b = 1, c] = s.dims;
+  let geo: THREE.BufferGeometry;
+  switch (s.kind) {
+    case "box":
+      geo = new THREE.BoxGeometry(a, b, c ?? a);
+      break;
+    case "cylinder":
+      geo = new THREE.CylinderGeometry(c ?? a, a, b, 32);
+      break;
+    case "cone":
+      geo = new THREE.ConeGeometry(a, b, 32);
+      break;
+    case "sphere":
+      geo = new THREE.SphereGeometry(a, 32, 16);
+      break;
+    case "torus":
+      geo = new THREE.TorusGeometry(a, b, 16, 48);
+      break;
+  }
+  const m = new THREE.Mesh(
+    geo,
+    new THREE.MeshStandardMaterial({ color: new THREE.Color(s.color), metalness: s.metalness, roughness: 0.9 - s.metalness * 0.6, transparent: s.opacity < 1, opacity: s.opacity }),
+  );
+  m.position.set(...s.position);
+  m.rotation.set(s.rotation[0] * DEG, s.rotation[1] * DEG, s.rotation[2] * DEG);
+  m.castShadow = true;
+  m.receiveShadow = true;
+  if (s.label) m.userData.label = s.label;
+  return m;
+}
+
+export type PartSource = "shapes" | "library" | "size" | "unknown";
+export const PART_SOURCE_LABELS: Record<PartSource, string> = {
+  shapes: "described geometry",
+  library: "built-in model",
+  size: "bounding box (real size, no detail)",
+  unknown: "placeholder: no geometry or size given",
+};
+
+/**
+ * Geometry for any part, old or new. Order: geometry the agent described
+ * from datasheets/measurements, then a built-in model shortcut, then a box
+ * of the part's real size, and only then an unknown-size placeholder.
+ * Never pretends: the source is reported so the UI can label it.
+ */
+type PartLike = Pick<Assembly["parts"][number], "model" | "params" | "shapes" | "size" | "color">;
+
+/** Where a part's geometry will come from, without building it. */
+export function partSource(part: PartLike): PartSource {
+  if (part.shapes.length) return "shapes";
+  if (part.model && LIBRARY[part.model]) return "library";
+  return part.size ? "size" : "unknown";
+}
+
+export function buildPart(part: PartLike): { group: THREE.Group; source: PartSource } {
+  if (part.shapes.length) {
+    const g = new THREE.Group();
+    for (const s of part.shapes) g.add(shapeMesh(s));
+    return { group: g, source: "shapes" };
+  }
+  const entry = part.model ? LIBRARY[part.model] : undefined;
+  if (entry) return { group: entry.build(part.params), source: "library" };
   const g = new THREE.Group();
-  g.add(box(20, 10, 20, mat(0x667085, { transparent: true, opacity: 0.7 })));
-  return { group: g, known: false };
+  if (part.size) {
+    const [w, h, d] = part.size;
+    const m = box(w, h, d, mat(part.color ? new THREE.Color(part.color).getHex() : 0x8a94a6, { transparent: true, opacity: 0.85 }));
+    g.add(m);
+    return { group: g, source: "size" };
+  }
+  g.add(box(20, 10, 20, mat(0x667085, { transparent: true, opacity: 0.6 })));
+  return { group: g, source: "unknown" };
 }

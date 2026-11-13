@@ -10,7 +10,7 @@ import type { TaskRow } from "../../hooks/useTaskStream.js";
 import { FileStatus } from "../files/FileStatus.js";
 import { useFileByPath, useFileList, useQueueTask } from "../files/useFiles.js";
 import { ModelViewer } from "../cad/ModelViewer.js";
-import { LIBRARY } from "../cad/library.js";
+import { LIBRARY, PART_SOURCE_LABELS, partSource } from "../cad/library.js";
 
 const KIT: { path: string; title: string; desc: string; icon: typeof Box; cls: string }[] = [
   { path: "README.md", title: "Project spec", desc: "How it works, wiring, assembly, flashing", icon: FileText, cls: "text-information" },
@@ -103,7 +103,7 @@ function PriceSummary({ projectId }: { projectId: string }) {
 /** Inspect any part of the project in 3D on its own. */
 function ComponentInspector({ projectId }: { projectId: string }) {
   const { file } = useFileByPath(projectId, "cad/assembly.json");
-  const [inspect, setInspect] = useState<{ model: string; label: string } | null>(null);
+  const [inspect, setInspect] = useState<Assembly["parts"][number] | null>(null);
   const assembly = useMemo<Assembly | null>(() => {
     try {
       return assemblySchema.parse(JSON.parse(file.data?.content ?? ""));
@@ -122,10 +122,10 @@ function ComponentInspector({ projectId }: { projectId: string }) {
         <ul className="stagger grid grid-cols-2 gap-2 sm:grid-cols-4">
           {parts.map((p) => (
             <li key={p.id}>
-              <button type="button" onClick={() => setInspect({ model: p.model, label: p.label })} className="focus-ring w-full rounded-lg border border-border-subtle bg-bg-panel p-3 text-left text-xs transition-all hover:-translate-y-0.5 hover:border-accent-primary/40">
+              <button type="button" onClick={() => setInspect(p)} className="focus-ring w-full rounded-lg border border-border-subtle bg-bg-panel p-3 text-left text-xs transition-all hover:-translate-y-0.5 hover:border-accent-primary/40">
                 <Box size={16} className="mb-1.5 text-accent-secondary" />
                 <div className="truncate font-medium">{p.label}</div>
-                <div className="truncate text-[10px] text-text-muted">{LIBRARY[p.model]?.name ?? `${p.model} (no model)`}</div>
+                <div className="truncate text-[10px] text-text-muted">{PART_SOURCE_LABELS[partSource(p)]}</div>
               </button>
             </li>
           ))}
@@ -136,7 +136,9 @@ function ComponentInspector({ projectId }: { projectId: string }) {
           <div className="anim-pop m-auto flex h-[78vh] w-[min(1000px,94vw)] flex-col overflow-hidden rounded-xl border border-border-subtle bg-bg-panel" onMouseDown={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-2 border-b border-border-subtle px-4 py-2 text-sm">
               <Box size={15} className="text-accent-secondary" /> {inspect.label}
-              <Badge className="ml-2">{LIBRARY[inspect.model]?.size ?? "unknown size"}</Badge>
+              <Badge className="ml-2">
+                {inspect.size ? `${inspect.size.join(" × ")} mm` : inspect.model && LIBRARY[inspect.model] ? LIBRARY[inspect.model]!.size : "size unknown"}
+              </Badge>
               <button type="button" aria-label="Close" onClick={() => setInspect(null)} className="focus-ring ml-auto rounded p-1 text-text-muted hover:text-text-primary"><X size={16} /></button>
             </div>
             <div className="min-h-0 flex-1"><ModelViewer single={inspect} title={inspect.label} /></div>

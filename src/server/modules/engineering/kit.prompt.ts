@@ -1,8 +1,12 @@
-import { HARDWARE_TARGETS, type ResearchReport } from "@meknovia/shared";
+import type { ResearchReport } from "@meknovia/shared";
 import type { ProjectDoc } from "../projects/project.repository.js";
 
-/** Component models the client's 3D library can render (keep in sync with src/client/features/cad/library.ts). */
-export const MODEL_KEYS = [
+/**
+ * Optional shortcuts the client renders with detailed built-in models. Any
+ * other part (old, rare, custom) is described with `shapes` from its real
+ * dimensions. Keep in sync with src/client/features/cad/library.ts.
+ */
+export const MODEL_SHORTCUTS = [
   "arduino-uno", "arduino-nano", "esp32-devkit", "rpi-pico", "breadboard-half", "breadboard-full",
   "led-5mm", "resistor", "capacitor-electrolytic", "push-button", "potentiometer", "buzzer",
   "servo-sg90", "dc-motor", "battery-aa-holder", "battery-9v", "lipo-cell", "oled-128x64",
@@ -14,14 +18,14 @@ export function kitSystemPrompt(): string {
 
 Hard rules:
 - Never invent prices, suppliers, stock levels, or test results. The price list contains NO prices: prices come only from real supplier lookups later.
-- Prefer common, cheap, widely available parts. Keep the design low-voltage (≤12 V DC) unless the brief clearly requires otherwise, and call out every hazard.
-- Firmware must be real, complete, compilable Arduino C++ for the chosen board. It will be compiled with arduino-cli; no pseudo-code, no placeholders like "// your code here". Use only the Arduino core (no third-party libraries) unless essential; list any library you use.
-- If something is uncertain (exact part values, dimensions), say so in the README instead of presenting it as fact.
+- Work with the hardware the project actually involves. For reconstructions and restorations that may be old, obsolete or obscure parts (valves, discrete logic, 8051/6502/Z80/PIC systems, relays, mechanical parts). Don't swap them for modern parts unless the brief asks for that, and if you suggest a substitute, say so explicitly.
+- For new inventions prefer common, widely available parts. Keep designs low-voltage (≤12 V DC) unless the brief clearly requires otherwise, and call out every hazard.
+- If something is uncertain (exact part values, dimensions, pinouts), say so in the README instead of presenting it as fact.
+- Firmware is configured in a separate step that verifies the toolchain; do NOT include firmware here.
 - Respond with ONE JSON object only, no prose around it.`;
 }
 
 export function kitUserPrompt(project: ProjectDoc, research: ResearchReport | null, assetNames: string[]): string {
-  const targets = HARDWARE_TARGETS.map((t) => `${t.id} (${t.name}; compile ${t.compile.supported ? "yes" : "no"}, simulate ${t.simulate.supported ? "yes" : "no"})`).join("; ");
   return `Project: ${project.title}
 Type: ${project.type}
 Brief: ${project.description}
@@ -29,17 +33,17 @@ ${project.budget ? `Budget: ${project.budget} ${project.currency ?? ""}` : ""}
 ${research?.whatItIs ? `Research summary: ${research.whatItIs}\nProposed approach: ${research.proposedApproach ?? "n/a"}` : "No research yet."}
 ${assetNames.length ? `User uploaded: ${assetNames.join(", ")}` : ""}
 
-Board targets (choose one; strongly prefer a target with compile=yes and simulate=yes when the project fits it): ${targets}
-
 Return JSON with exactly these keys:
 {
-  "readme": "Markdown project specification: Overview, How it works (for a beginner), Requirements, Safety notes, Bill of materials summary (no prices), Wiring (pin by pin), Assembly steps (numbered), Firmware notes, Flashing instructions for the chosen board, Testing checklist, Known unknowns.",
-  "priceList": { "format": "meknovia.price-list/1", "currency": "USD", "items": [ { "id": "led1", "name": "Red LED 5mm", "category": "component|tool|material", "quantity": 1, "specs": "precise search keywords, e.g. 'LED red 5mm through hole 20mA'", "usedBy": ["led1"], "offers": [], "selectedOffer": null, "userUnitPrice": null, "owned": false, "notes": "" } ], "sourcedAt": null, "sourcingNote": null },
-  "circuit": { "format": "meknovia.circuit/1", "board": "<target id or null>", "components": [ { "id": "mcu", "type": "arduino-uno", "label": "Arduino Uno", "pins": [ { "id": "D13", "name": "D13" }, { "id": "GND", "name": "GND" }, { "id": "5V", "name": "5V" } ], "props": {} } ], "nets": [ { "id": "n1", "name": "LED drive", "kind": "signal|power|ground|data", "mcuPin": "D13 or null", "connections": [ { "component": "mcu", "pin": "D13" }, { "component": "r1", "pin": "1" } ] } ], "notes": "" },
-  "assembly": { "format": "meknovia.assembly/1", "units": "mm", "enclosure": { "width": 90, "depth": 70, "height": 40, "wall": 2, "lidHeight": 3, "holes": [ { "face": "front|back|left|right|top", "u": 0, "v": 0, "diameter": 5, "label": "LED" } ] }, "parts": [ { "id": "mcu", "model": "<one of: ${MODEL_KEYS.join(", ")}>", "label": "Arduino Uno", "position": [0, 0, 0], "rotation": [0, 0, 0], "params": {} } ] },
-  "firmware": { "target": "<target id>", "code": "complete .ino source", "libraries": [] },
-  "tests": "Markdown test plan: numbered tests with procedure, expected result, and what to measure. Mark which ones the simulator can check and which need real hardware."
+  "readme": "Markdown project specification: Overview, How it works (for a beginner), Requirements, Safety notes, Bill of materials summary (no prices), Wiring (pin by pin), Assembly steps (numbered), Testing checklist, Known unknowns.",
+  "priceList": { "format": "meknovia.price-list/1", "currency": "USD", "items": [ { "id": "led1", "name": "Red LED 5mm", "category": "component|tool|material", "quantity": 1, "specs": "precise search keywords incl. manufacturer part number when known", "usedBy": ["led1"], "offers": [], "selectedOffer": null, "userUnitPrice": null, "owned": false, "notes": "" } ], "sourcedAt": null, "sourcingNote": null },
+  "circuit": { "format": "meknovia.circuit/1", "board": "<type of the controlling component, or null if there is none>", "components": [ { "id": "u1", "type": "free text, e.g. 'AT89S52' or 'ECC83 triode'", "label": "…", "pins": [ { "id": "P1.0", "name": "P1.0" } ], "props": {} } ], "nets": [ { "id": "n1", "name": "…", "kind": "signal|power|ground|data", "mcuPin": "controller pin id driving this net, or null", "connections": [ { "component": "u1", "pin": "P1.0" }, { "component": "r1", "pin": "1" } ] } ], "notes": "" },
+  "assembly": { "format": "meknovia.assembly/1", "units": "mm", "enclosure": { "width": 90, "depth": 70, "height": 40, "wall": 2, "lidHeight": 3, "holes": [ { "face": "front|back|left|right|top", "u": 0, "v": 0, "diameter": 5, "label": "LED" } ] } | null,
+    "parts": [ { "id": "u1", "model": null, "label": "AT89S52 on 40-pin DIP socket", "position": [0, 0, 0], "rotation": [0, 0, 0], "size": [52, 6, 15], "dimensionsSource": "datasheet|measured|estimated",
+      "shapes": [ { "kind": "box", "dims": [52, 4, 15], "position": [0, 2, 0], "rotation": [0, 0, 0], "color": "#1b1b1f", "metalness": 0.1, "label": "DIP-40 body" }, { "kind": "cylinder", "dims": [0.25, 3], "position": [-24, -1.5, 7.6], "color": "#c0c4cc", "metalness": 0.9, "label": "pin 1" } ] } ] },
+  "tests": "Markdown test plan: numbered tests with procedure, expected result, and what to measure. Mark which ones need real hardware."
 }
 
-Circuit rules: every net has ≥2 connections; every connection references a declared component id and one of its pin ids; the MCU's component type is the target id; use mcuPin on nets driven by an MCU pin. Assembly: positions in mm, origin at the enclosure floor center, +Y up; part ids should match circuit component ids where they are the same physical part.`;
+Circuit rules: every net has ≥2 connections; every connection references a declared component id and one of its pin ids; use mcuPin on nets driven by a controller pin.
+Assembly rules: positions in mm, origin at the enclosure floor centre, +Y up. Describe EVERY part's geometry with "shapes" (box: [w,h,d]; cylinder/cone: [radius, height, topRadius?]; sphere: [radius]; torus: [radius, tube]) using real dimensions from datasheets when known; mark "dimensionsSource" honestly. You MAY instead set "model" to one of these built-in shortcuts when the part is exactly that: ${MODEL_SHORTCUTS.join(", ")}. Part ids should match circuit component ids for the same physical part.`;
 }
