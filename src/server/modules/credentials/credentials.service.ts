@@ -11,6 +11,7 @@ import { HttpError, badRequest, notFound } from "../../utils/index.js";
 import { AiRegistry, buildAdapters, getAiRegistry, type UserProviderConfigs } from "../../ai/registry.js";
 import { AiProviderError } from "../../ai/types.js";
 import { searchMouser } from "../procurement/mouser.js";
+import { UnsafeUrlError, assertSafeProviderUrl } from "../../utils/safe-url.js";
 
 interface CredentialDoc {
   _id: ObjectId;
@@ -22,6 +23,9 @@ interface CredentialDoc {
   fastModel: string | null;
   baseUrl: string | null;
   region: string | null;
+  sttModel?: string | null;
+  ttsModel?: string | null;
+  ttsVoice?: string | null;
   createdAt: Date;
   lastUsedAt: Date | null;
 }
@@ -33,6 +37,9 @@ const toSummary = (d: CredentialDoc): CredentialSummary => ({
   fastModel: d.fastModel,
   baseUrl: d.baseUrl,
   region: d.region,
+  sttModel: d.sttModel ?? null,
+  ttsModel: d.ttsModel ?? null,
+  ttsVoice: d.ttsVoice ?? null,
   createdAt: d.createdAt.toISOString(),
   lastUsedAt: d.lastUsedAt?.toISOString() ?? null,
 });
@@ -58,6 +65,14 @@ export class CredentialsService {
     if ((p.provider === "openai" || p.provider === "anthropic") && !p.model) {
       throw badRequest(`A model name is required for ${p.provider}`);
     }
+    if (p.baseUrl) {
+      try {
+        await assertSafeProviderUrl(p.baseUrl);
+      } catch (e) {
+        if (e instanceof UnsafeUrlError) throw badRequest(`Base URL: ${e.message}`);
+        throw e;
+      }
+    }
     const key = p.apiKey.trim();
     const now = new Date();
     const doc = await this.col().findOneAndUpdate(
@@ -70,6 +85,9 @@ export class CredentialsService {
           fastModel: p.fastModel ?? null,
           baseUrl: p.baseUrl ?? null,
           region: p.region ?? null,
+          sttModel: p.sttModel ?? null,
+          ttsModel: p.ttsModel ?? null,
+          ttsVoice: p.ttsVoice ?? null,
         },
         $setOnInsert: { _id: new ObjectId(), userId: new ObjectId(userId), provider: p.provider, createdAt: now, lastUsedAt: null },
       },
@@ -101,12 +119,24 @@ export class CredentialsService {
         mouserKey = apiKey;
         continue;
       }
+      // Re-check on every use: DNS can change after the URL was saved.
+      if (d.baseUrl) {
+        try {
+          await assertSafeProviderUrl(d.baseUrl);
+        } catch (err) {
+          console.error(`[credentials] ignoring ${d.provider} settings for user ${userId}: unsafe base URL (${err instanceof Error ? err.message : "invalid"})`);
+          continue;
+        }
+      }
       ai[d.provider] = {
         apiKey,
         model: d.model ?? undefined,
         fastModel: d.fastModel ?? undefined,
         baseUrl: d.baseUrl ?? undefined,
         region: d.region ?? undefined,
+        sttModel: d.sttModel ?? undefined,
+        ttsModel: d.ttsModel ?? undefined,
+        ttsVoice: d.ttsVoice ?? undefined,
       };
     }
     return { ai, mouserKey };

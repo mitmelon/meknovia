@@ -24,6 +24,7 @@ import { credentialRoutes } from "./modules/credentials/credentials.routes.js";
 import { fileRoutes } from "./modules/files/files.routes.js";
 import { engineeringRoutes } from "./modules/engineering/engineering.routes.js";
 import { testingRoutes } from "./modules/testing/testing.routes.js";
+import { voiceRoutes } from "./modules/voice/voice.routes.js";
 import { MAX_FILES_PER_UPLOAD, UPLOAD_LIMITS } from "@meknovia/shared";
 
 export const VERSION = "0.1.0";
@@ -108,6 +109,7 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
       await api.register(async (a) => fileRoutes(a, db));
       await api.register(async (a) => engineeringRoutes(a, db));
       await api.register(async (a) => testingRoutes(a, db));
+      await api.register(async (a) => voiceRoutes(a, db));
     },
     { prefix: "/api/v1" },
   );

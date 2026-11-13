@@ -1,15 +1,16 @@
 # MEKNOVIA — Project Status
 
-_Last updated: 2026-11-12_
+_Last updated: 2026-11-13_
 
 **Current phase:** Phase 1 is complete. The Phase 2/3 engineering workspace is
-built: project files, price list, circuit, 3D/enclosure, firmware compile,
-simulation, tests, troubleshooting, export, BYO keys, Bedrock, 2FA, and camera
-and voice in the assistant. The guided build studio (Phase 2.5) and flashing
-from the browser haven't been started.
+built: project files, price list, circuit, 3D/enclosure, agent-configured
+firmware builds for any hardware, simulation, tests, troubleshooting, export,
+BYO keys (with SSRF protection), Bedrock, 2FA, and camera and voice (browser
+or AI-provider speech) in the assistant. The guided build studio (Phase 2.5)
+and flashing from the browser haven't been started.
 
-"Verified" means checked by automated tests (83 unit/integration tests plus an
-11-step real-browser journey in Chrome) or against the running app.
+"Verified" means checked by automated tests (110 unit/integration tests plus 16
+real-browser steps in Chrome, including camera and voice) or against the running app.
 
 ## Completed and verified
 
@@ -27,14 +28,16 @@ from the browser haven't been started.
 | Uploads | Photos, sketches, PDFs, source, video up to 500 MB, content sniffing, range reads | Tests and browser |
 | Research jobs | BullMQ worker, retries, idempotency, honest no-provider outline | Tests |
 | **Project files** | Editor-style tree and tabs, Monaco editor, revisions (50 kept) with history and restore, optimistic concurrency (409 on stale saves), schema validation of structured files, verification status (draft → generated → compiled → simulated → user verified; any edit resets to draft) | Integration and browser tests |
-| **Generate files** | AI drafts spec, price list, circuit, assembly/enclosure and firmware, each validated before it's written. Without a provider: empty, labelled starter templates, never invented content | Tests; browser test (template path) |
+| **Generate files** | AI drafts spec, price list, circuit and assembly/enclosure, each validated before it's written; then the hardware agent (below) sets up firmware. Without a provider: empty, labelled starter templates, never invented content | Tests; browser test (template path) |
 | **Price list** | Editable table: quantity, owned, your own price, supplier choice, buy links, totals with an "unpriced" count. **Find prices** uses the Mouser Search API: cheapest in-stock offer at your quantity, top 3 offers kept, provenance and timestamp. AI-invented prices are discarded. No key → 503, nothing estimated | Tests (mocked Mouser) |
 | **Circuit view** | React Flow diagram from `hardware/circuit.json` with net colours and labels | Browser test (3 wires drawn) |
 | **3D view and enclosure** | three.js parametric parts (boards, LEDs, resistors, sensors, motors, batteries, displays…; labelled representative), click to inspect, explode slider. Enclosure base/lid with real holes, **STL export** for 3D printing | Browser screenshots |
-| **Firmware compile** | arduino-cli 1.6 in Docker: no network, read-only, 1 GB RAM, 1 CPU, 256 pids, all capabilities dropped, timeout. Compiles the exact file revisions recorded at queue time; the `.hex` is stored as a project artifact. Real error logs on failure | Tests + browser: a blink sketch compiles to 1958 bytes |
-| **Simulation** | _Flow_: illustrative animated wires (labelled as such). _Run firmware_: the compiled `.hex` running on an emulated ATmega328P (avr8js): GPIO, Serial and timers; pins light the circuit and 3D parts. Save as a test record (`simulation`, inconclusive) | Browser test: Serial printed `ready`, D13 toggled, result recorded |
+| **Firmware, any hardware** | No board list. The agent identifies the hardware from the brief, photos and datasheets and writes `firmware/build.json` (hardware, toolchain, sources, flashing steps for that hardware). Toolchains: arduino-cli (any core/board-manager URL), PlatformIO (any registry platform), native cross-tools (SDCC, cc65, gputils, avr-gcc, arm-none-eabi, nasm…), or an honest "no automated build". Cores install on demand into cached volumes; compiles run offline, read-only, resource-limited. Configs are checked against the real registries and the real errors are fed back to the agent (3 attempts) | Real builds in tests: Uno (arduino-cli), ATmega8 via a third-party core, 8051 (SDCC and PlatformIO), Commodore 64 (cc65); planner repair loop; browser test |
+| **Simulation** | _Flow_: illustrative animated wires (labelled as such). _Run firmware_: the built `.hex` on an emulated ATmega328P (avr8js): GPIO, Serial, timers, chosen from the identified chip, not a board list. Other chips: "no emulator yet". Saved as a test record (`simulation`, inconclusive) | Browser test: Serial printed `ready`, D13 toggled, result recorded |
 | **Testing and troubleshooting** | Test records (pass/fail/inconclusive, measurements, source). Issues with an AI diagnosis checklist (honest when unavailable), check status, resolution | Integration tests |
 | **Export** | ZIP of all project files, uploads and the latest research | Integration tests |
+| **Voice (provider speech)** | Speech-to-text: Gemini, OpenAI `gpt-transcribe`, Meta Muse Voice. Text-to-speech: Gemini TTS, OpenAI. Users' own keys first; OpenAI-compatible servers get user-named speech models. Mic capture with voice detection → 16 kHz WAV, replies spoken in chunks with prefetch, barge-in and resume, honest "unavailable" with the reason | Unit tests (formats, WAV, VAD helpers), integration tests, browser test with fake mic + stub provider |
+| **Provider URL safety** | A user's custom base URL must be https and resolve only to public addresses; re-checked whenever saved settings are used | Unit + integration tests |
 | **Assistant** | Per-project chat with brief, research, file list, the open file's content (12 KB), hardware and serial output. Code blocks marked `// file: <path>` get **Save to file**, which needs confirmation and saves as a draft revision | Unit tests (parsing); browser (no-provider state) |
 | IDE interface | Explorer, tabs, panels, command palette, shortcuts, tooltips, status bar | Browser test and screenshots |
 
@@ -43,32 +46,32 @@ from the browser haven't been started.
 - **Real AI, Bedrock and Mouser calls.** No keys are configured here. Request
   formats follow the providers' published docs and are tested against mocked
   responses. Use **Settings → Test** with real keys before relying on them.
-- **Camera in the assistant.** Live preview, frame snapshots, ≤30 s WebM clips,
-  "attach the current frame with each message". It typechecks and builds, but
-  the controls only enable when an AI provider is configured, so the browser
-  test can't reach them yet.
-- **Voice conversation.** Web Speech recognition and synthesis, sentence-by-
-  sentence speech, barge-in (speaking two or more words stops the reply),
-  "continue" to resume. Text helpers are unit tested. The microphone flow
-  hasn't been run in a browser. In Chrome, recognition audio goes to Google's
-  speech service, and Firefox doesn't support it.
+- **Real provider calls** (speech included). Request formats for Gemini, OpenAI
+  and Meta speech follow their published docs and are tested against mocked
+  HTTP and a local stub provider. No real keys were available.
+- **Provider voice with a real microphone, speakers and room echo.** The full
+  loop (VAD → transcription → reply → speech → interruption → resume) runs in
+  real Chrome with a fake microphone and camera, and works. Echo from laptop
+  speakers is mitigated (echo cancellation, a higher threshold while the
+  assistant talks) but not tested; headphones are the safe choice.
+- **Browser speech engine** (Web Speech) in a real browser with a person
+  speaking: the text helpers are unit tested, the engine itself isn't.
 - **Physical hardware.** Web Serial wasn't exercised with a real board.
 - **Large uploads** and **mobile layout**.
 
 ## Not implemented
 
 - Guided build studio: stages, steps, progress (Phase 2.5).
-- Flashing from the browser. Today you download the `.hex` and flash with
-  arduino-cli/avrdude.
-- Compiling for ESP32, ESP8266, RP2040 and STM32 (their cores aren't in the
-  image; the UI says so).
-- Emulating boards other than ATmega328P (Uno/Nano).
+- Flashing from the browser. Today you download the built file and follow the
+  flashing steps written for your hardware.
+- Emulating chips other than the ATmega328P family (8051, Z80, 6502 and ARM emulators are not wired up).
 - Component alternatives and buildability score.
 - Suppliers other than Mouser.
 - Password recovery and email verification.
 - Rate limiting beyond login/2FA, CSRF tokens, secure headers.
 - S3 storage adapter (local disk is used).
 - Publishing, forking, community, discovery (Phase 5).
+- Text-to-speech through Meta (no such model) or Bedrock. Speech through Anthropic or Bedrock.
 - **Kiro models.** There's no public Kiro inference API.
 
 ## Known issues
@@ -79,7 +82,7 @@ from the browser haven't been started.
 ## Required external tools
 
 Node.js ≥ 20, npm ≥ 10, MongoDB 8, Redis 8. Docker plus the compiler image
-(`docker build -t meknovia/arduino-cli:1.6.0-avr infrastructure/docker/arduino-cli`)
+(three images; see the README)
 for firmware builds. Chrome/Edge for Web Serial, voice and the e2e test.
 
 ## Next tasks
@@ -88,7 +91,7 @@ for firmware builds. Chrome/Edge for Web Serial, voice and the e2e test.
    camera and voice in Chrome with a provider configured.
 2. Build studio: stages and steps from the generated spec, progress, photo
    evidence per step from the camera.
-3. Browser flashing for AVR (Web Serial + STK500), then ESP32 cores in the
-   compiler image.
+3. Browser flashing (Web Serial) for common bootloaders, driven by the flashing
+   method the agent writes for each project.
 4. Security baseline beyond auth: rate limits on AI/compile endpoints, secure
    headers, CSRF.

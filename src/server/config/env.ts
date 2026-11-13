@@ -78,6 +78,16 @@ const envSchema = z.object({
   FIRMWARE_COMPILE_TIMEOUT_MS: z.coerce.number().int().min(10_000).default(300_000),
   /** Installing a core/platform the first time (downloads can be large, e.g. ESP32). */
   FIRMWARE_SETUP_TIMEOUT_MS: z.coerce.number().int().min(60_000).default(1_800_000),
+  // Voice models (used when the browser can't do speech, or the user picks AI voices)
+  GOOGLE_TTS_MODEL: z.string().default("gemini-3.8-flash-tts"),
+  GOOGLE_TTS_VOICE: z.string().default("Kore"),
+  META_STT_MODEL: z.string().default("muse-voice-transcribe-1.0"),
+  /** Defaults apply only to api.openai.com; other OpenAI-compatible endpoints must set these. */
+  OPENAI_STT_MODEL: z.string().optional(),
+  OPENAI_TTS_MODEL: z.string().optional(),
+  OPENAI_TTS_VOICE: z.string().default("marin"),
+  /** Let users point providers at private/loopback addresses (e.g. a local model server). Off by default: SSRF risk. */
+  ALLOW_PRIVATE_PROVIDER_URLS: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   /** Hard timeout for a single provider request. */
   AI_REQUEST_TIMEOUT_MS: z.coerce.number().int().min(5_000).default(90_000),
 

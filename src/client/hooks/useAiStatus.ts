@@ -10,6 +10,25 @@ export function useAiStatus() {
   });
 }
 
+export interface VoiceProviderInfo {
+  provider: string;
+  model: string | null;
+  source: "server" | "user";
+}
+export interface VoiceStatus {
+  speechToText: VoiceProviderInfo | null;
+  textToSpeech: VoiceProviderInfo | null;
+}
+
+/** Which AI provider (if any) can transcribe / speak for this user. */
+export function useVoiceStatus() {
+  return useQuery({
+    queryKey: ["voice-status"],
+    queryFn: () => api.get<VoiceStatus>("/voice/status"),
+    staleTime: 60_000,
+  });
+}
+
 export function useHealth() {
   return useQuery({
     queryKey: ["health"],

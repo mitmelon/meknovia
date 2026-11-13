@@ -248,14 +248,38 @@ Without a key the endpoint returns 503 `SUPPLIER_UNAVAILABLE`, and the user
 can still enter prices. Other suppliers can be added behind the same offer
 schema.
 
-## TD-25 · Firmware compiles in a locked-down container
+## TD-25 · No hardware list: the agent configures a real toolchain, and the toolchain checks it
 
-`arduino-cli` 1.6 with the AVR core, baked into `meknovia/arduino-cli:1.6.0-avr`.
-Each build runs with `--network none --read-only` (tmpfs work dir),
-1 GB RAM, 1 CPU, 256 pids, `--cap-drop ALL` and `no-new-privileges`, under a
-timeout. Arguments are passed as an array, never through a shell. The build
-records the exact file revisions it compiled. Targets whose cores aren't in
-the image say "not supported yet" instead of pretending.
+An earlier version kept a table of supported boards and compiled only a few.
+That contradicts the point of the product: reconstructing old and obscure
+hardware, where nobody can enumerate the targets up front. Now
+`firmware/build.json` (v2) says what the hardware is and how to build it:
+`arduino-cli` (any core from any https board-manager index), `platformio`
+(any registry platform), `native` (explicit argv commands over a probed set of
+cross-tools: SDCC, cc65, gputils, avr-gcc, arm-none-eabi, nasm…), or `none`
+with a reason.
+
+The agent proposes the config from the brief, research, circuit, parts list
+and any photos or datasheets. A proposal is never trusted: it is validated
+by schema, then checked against the real thing (core installs, board id
+exists, tools are present). Failures come back with concrete suggestions from
+the registries (verified: a wrong PlatformIO platform name returns the correct
+one, a wrong board id lists the real boards) and the agent retries up to 3
+times. Agent code never overwrites a file the user edited.
+
+Sandbox: toolchains install on demand (network on, package manager only,
+validated arguments, no project code) into one cache volume per distinct spec,
+serialised across workers with a Redis lock. Compiles run with `--network none`,
+read-only root, the cache read-only (cores that write into their own folders get
+a symlinked scratch overlay), CPU/memory/PID limits, all capabilities dropped,
+a timeout, and no environment from the host. Values that reach tools are
+restricted by the schema: PlatformIO platforms and libraries can't be URLs
+(PlatformIO executes Python from them), native commands can't use paths or
+shells, board-manager indexes must be https.
+
+Honesty: a toolchain missing on this server is reported as such and the config
+is still written. Emulation is chosen from the identified chip and artifact,
+not a list (today only the ATmega328P family via avr8js).
 
 ## TD-26 · Two simulations, labelled differently
 
@@ -265,10 +289,13 @@ compiled `.hex` in avr8js (ATmega328P: GPIO, USART, timers). It's real
 instruction-level emulation, but there are no analog or physical models, so
 recorded results are `source: simulation`, outcome `inconclusive`.
 
-## TD-27 · 3D: parametric models and a CSG-free printable enclosure
+## TD-27 · 3D: parts described from real dimensions; CSG-free printable enclosure
 
-Components are built from three.js primitives with real dimensions where
-known, and labelled representative. The enclosure is built from extruded
+Assembly parts carry their own geometry (`shapes`: box, cylinder, cone, sphere,
+torus in mm) or at least a `size`, plus where the dimensions came from
+(datasheet, measured, estimated). The built-in parametric library is only an
+optional shortcut. Geometry resolves in order: described shapes, library
+model, a box of the real size, then a placeholder that is labelled as such. The enclosure is built from extruded
 plates whose `Shape` paths contain the holes, so STL export is watertight
 without a CSG dependency (three-bvh-csg was rejected).
 
@@ -294,7 +321,7 @@ and no session until the code is verified. Failures are counted in Redis
 Camera frames and clips are captured only on demand (button, or one frame per
 message when the user opts in) and uploaded as ordinary project evidence.
 Nothing streams continuously, so no AI calls are spent on idle video. Voice
-uses the Web Speech API. Replies are spoken sentence by sentence so speech
+uses the Web Speech API or the provider's speech models (TD-32). Replies are spoken sentence by sentence so speech
 can stop on barge-in (two or more recognised words) and resume on
 "continue". Chrome sends recognition audio to Google's speech service, and
 the UI says so. A server-side STT provider would be needed to avoid that.
@@ -305,3 +332,42 @@ Fastify rejects `Content-Type: application/json` with an empty body. The
 client set the header on every request, which broke bodyless POST/DELETE
 calls (generate files, 2FA setup, delete key, and silently, logout). The
 e2e test caught it. The header is now set only when a body is present.
+
+## TD-32 · Voice through providers when the browser can't, or the user prefers
+
+Browser speech is free but absent in some browsers and, in Chrome, sends audio
+to a third party. Both directions therefore have two interchangeable engines:
+`browser` and `provider` (the user's own keys first, then server defaults).
+"Automatic" prefers the browser and falls back to the provider.
+
+Provider path: mic → energy-based voice detection with a learned noise floor
+(echo cancellation on, threshold ×2.5 while the assistant talks) → one
+recorded utterance → decoded and resampled to 16 kHz mono 16-bit WAV in the
+browser (the one format all providers accept; Meta requires WAV) → server →
+provider. Replies are spoken in ≤350-character chunks with the next chunk
+prefetched; interrupting pauses the audio element, so "continue" resumes
+mid-sentence. Audio is processed per turn and not stored. Each call is a
+tracked task.
+
+Models (checked against the providers' docs): OpenAI `gpt-transcribe` and
+`gpt-4o-mini-tts` (OpenAI schedules the latter for shutdown on 2027-01-06, so
+it is configurable); Meta `muse-voice-transcribe-1.0` (no TTS model exists);
+Gemini transcribes through the chat model and speaks with `gemini-3.8-flash-tts`
+via the Interactions API. Defaults for OpenAI apply only on api.openai.com,
+because other compatible servers name their models differently. Users set
+them in Settings. Rejected: a Gemini/OpenAI realtime (WebSocket) voice
+agent, which would need a different architecture, a bidirectional audio proxy,
+and would bypass the project-context assistant.
+
+## TD-33 · User-supplied provider URLs are an SSRF vector
+
+Letting users set a base URL means the server fetches addresses they choose.
+That could reach cloud metadata, Redis, MongoDB or the host, and error text
+is echoed back. Base URLs must now be https, free of embedded credentials,
+and every address the host resolves to must be public (v4 and v6, including
+mapped and NAT64 forms). The check runs when saving and again each time saved
+settings are loaded, so a DNS change after saving can't point a public name at
+an internal address. Known gap: a DNS rebinding race inside a single request is
+not closed (that needs pinning the resolved IP in the HTTP client).
+`ALLOW_PRIVATE_PROVIDER_URLS=true` lifts the rule for a trusted local setup.
+Found while building voice, introduced with BYO keys.

@@ -1,6 +1,6 @@
 import { env } from "../config/env.js";
 import type { AiCapability, AiProvider, AiStatus, ProviderCapability } from "@meknovia/shared";
-import type { AiAdapter, ChatRequest, ChatResponse, ImageRequest, ImageResponse } from "./types.js";
+import type { AiAdapter, ChatRequest, ChatResponse, ImageRequest, ImageResponse, SpeakRequest, SpeakResponse, TranscribeRequest, TranscribeResponse } from "./types.js";
 import { GoogleAdapter } from "./providers/google.js";
 import { MetaAdapter } from "./providers/meta.js";
 import { OpenAiAdapter } from "./providers/openai.js";
@@ -94,6 +94,31 @@ export class AiRegistry {
       );
     }
     return adapter.generateImage(req);
+  }
+
+  async transcribe(req: TranscribeRequest): Promise<TranscribeResponse> {
+    const adapter = this.candidates("speech_to_text").find((a) => a.transcribe);
+    if (!adapter?.transcribe) {
+      throw new AiUnavailableError("No speech-to-text provider is configured (Gemini, OpenAI or Meta). Add a key in Settings → Your API keys.");
+    }
+    return adapter.transcribe(req);
+  }
+
+  async speak(req: SpeakRequest): Promise<SpeakResponse> {
+    const adapter = this.candidates("text_to_speech").find((a) => a.speak);
+    if (!adapter?.speak) {
+      throw new AiUnavailableError("No text-to-speech provider is configured (Gemini or OpenAI). Add a key in Settings → Your API keys.");
+    }
+    return adapter.speak(req);
+  }
+
+  /** Which provider/model would serve speech, for the client. */
+  voiceStatus() {
+    const pick = (cap: "speech_to_text" | "text_to_speech") => {
+      const a = this.candidates(cap)[0];
+      return a ? { provider: a.meta().provider, model: a.modelFor(cap), source: a.meta().source } : null;
+    };
+    return { speechToText: pick("speech_to_text"), textToSpeech: pick("text_to_speech") };
   }
 
   /** Status for the client. Never includes keys. */

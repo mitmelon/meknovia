@@ -2,6 +2,7 @@ import type { AiCapability } from "@meknovia/shared";
 import { serverConfig, type ProviderConfig } from "../config.js";
 import { postJson } from "../http.js";
 import { openAiCompatibleChat } from "./openai-chat.js";
+import { metaTranscribe } from "../voice.js";
 import {
   AiProviderError,
   type AiAdapter,
@@ -10,6 +11,8 @@ import {
   type ImageRequest,
   type ImageResponse,
   type ProviderMeta,
+  type TranscribeRequest,
+  type TranscribeResponse,
 } from "../types.js";
 
 const CAPABILITIES: AiCapability[] = [
@@ -51,14 +54,18 @@ export class MetaAdapter implements AiAdapter {
       provider: "meta",
       models: { primary: this.cfg.model ?? null, fast: this.cfg.fastModel ?? null, image: this.cfg.imageModel ?? null },
       source: this.cfg.source,
-      capabilities: CAPABILITIES,
+      capabilities: this.capabilities(),
       configured,
       available: configured,
     };
   }
 
+  private capabilities(): AiCapability[] {
+    return this.cfg.sttModel ? [...CAPABILITIES, "speech_to_text"] : CAPABILITIES;
+  }
   modelFor(capability: AiCapability): string | null {
-    if (!CAPABILITIES.includes(capability)) return null;
+    if (!this.capabilities().includes(capability)) return null;
+    if (capability === "speech_to_text") return this.cfg.sttModel ?? null;
     if (capability === "image_generation") return this.cfg.imageModel ?? null;
     return (capability === "fast" ? this.cfg.fastModel : this.cfg.model) ?? null;
   }
@@ -120,5 +127,10 @@ export class MetaAdapter implements AiAdapter {
       tokensOut: data.usage?.output_tokens ?? null,
       costUsd: null,
     };
+  }
+
+  async transcribe(req: TranscribeRequest): Promise<TranscribeResponse> {
+    if (!this.apiKey || !this.cfg.sttModel) throw new AiProviderError("Meta speech-to-text is not configured", "meta", null, false);
+    return metaTranscribe({ baseUrl: this.base, apiKey: this.apiKey, model: this.cfg.sttModel }, req);
   }
 }

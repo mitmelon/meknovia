@@ -184,6 +184,10 @@ export const AI_CAPABILITIES = [
   "document",
   "fast",
   "image_generation",
+  /** Audio in, transcript out. */
+  "speech_to_text",
+  /** Text in, spoken audio out. */
+  "text_to_speech",
 ] as const;
 export type AiCapability = (typeof AI_CAPABILITIES)[number];
 

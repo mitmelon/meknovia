@@ -92,7 +92,10 @@ Set one or more in `.env` as server defaults. Keys stay on the server.
 | Anthropic | `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` | your choice |
 
 Users can add their own keys in **Settings → Your API keys**. A user's key
-overrides the server default for that user only. Saved keys are encrypted
+overrides the server default for that user only. A custom base URL for
+OpenAI-compatible providers must be https and public: private and loopback
+addresses are refused so the server can't be pointed at internal services
+(`ALLOW_PRIVATE_PROVIDER_URLS=true` lifts this for a trusted local setup). Saved keys are encrypted
 (AES-256-GCM, see `ENCRYPTION_KEY`), used only by the server, and never
 returned to the browser (only the last 4 characters are shown).
 
@@ -113,27 +116,48 @@ Parts pricing uses the Mouser Search API (`MOUSER_API_KEY`, or a user key):
 real listings, cheapest in-stock offer at your quantity, with buy links.
 Without a key, prices stay blank; you can always type your own.
 
-## Firmware compile and simulation
+## Firmware, any hardware
 
-Firmware compiles with arduino-cli in a Docker sandbox (no network, read-only,
-memory/CPU/process limits). Build the image once:
+MEKNOVIA has no list of supported boards. **Firmware → Identify hardware**
+sends the brief, research, circuit, parts list, and any photos or datasheets
+you uploaded to the AI agent. It works out what the hardware is (an Arduino,
+an ESP32, an 8052 trainer, a Commodore 64, a PIC…), then writes
+`firmware/build.json`: the hardware, the toolchain to build it, the source
+files, and flashing steps for that hardware. Before trusting any of it, the
+config is checked against the real toolchain (core exists, board id exists,
+tools installed) and the real error is fed back to the agent until it passes.
+
+Three sandboxed toolchains cover most hardware (build the images once):
 
 ```bash
-docker build -t meknovia/arduino-cli:1.6.0-avr infrastructure/docker/arduino-cli
+docker build -t meknovia/arduino-cli:1.6.0 infrastructure/docker/arduino-cli      # any Arduino core / board-manager URL
+docker build -t meknovia/platformio:6.2.0 infrastructure/docker/platformio        # any PlatformIO registry platform
+docker build -t meknovia/native-toolchains:1 infrastructure/docker/native         # SDCC (8051/Z80/STM8/PIC), cc65 (6502), gputils, avr-gcc, arm-none-eabi, nasm…
 ```
 
-The image includes the AVR core only (Uno, Nano, Mega). ESP32, ESP8266,
-RP2040 and STM32 targets show "compile not supported yet". Without Docker or
-the image, compile reports itself unavailable.
+Cores and platforms install on demand the first time a project needs them
+(ESP32 is about 1 GB) into a cached volume. Compiling runs with no network,
+a read-only root, CPU/memory/process limits and a timeout. If hardware can't
+be built here (proprietary-only toolchains, discrete logic, relays), the
+config says so and explains why, with manual steps. Add tools to the native
+image's Dockerfile to widen what it covers.
+
+If no AI provider is configured, you can still write `firmware/build.json`
+yourself and use **Check toolchain** and **Build**.
 
 **Simulation** has two clearly labelled modes:
 
 - **Flow:** an illustrative animation of how parts connect. It isn't
   electrical simulation.
-- **Run firmware:** runs the compiled `.hex` on an emulated ATmega328P
-  (avr8js; Uno/Nano only) with GPIO, Serial and timers. Results can be saved
-  as test records marked `simulation` / inconclusive until verified on real
-  hardware.
+- **Run firmware:** runs the built `.hex` on an emulator. Today that is the
+  ATmega328P family (avr8js: GPIO, Serial, timers). Other chips show "no
+  emulator yet". Results are saved as test records marked `simulation` /
+  inconclusive until verified on real hardware.
+
+3D parts come from dimensions the agent takes from datasheets (`shapes` /
+`size` in `cad/assembly.json`, marked datasheet, measured or estimated), so
+obscure and obsolete parts can be modelled. A few built-in models exist as
+optional shortcuts.
 
 ## Account security
 
@@ -150,17 +174,30 @@ In the project assistant you can:
 - Talk to the assistant and hear its replies. Speak to interrupt it, and say
   "continue" to resume.
 
-Voice uses the browser's Web Speech API. In Chrome, speech recognition audio
-is processed by Google's speech service, not by MEKNOVIA. Firefox doesn't
-support speech recognition. Camera access needs `localhost` or HTTPS.
+Voice works two ways, chosen in the voice menu (next to the microphone):
+
+- **Browser:** the Web Speech API. Free, but not in every browser (Firefox has
+  no speech recognition), and Chrome sends recognition audio to Google's
+  speech service.
+- **AI provider:** your provider's speech models, through the server. Speech to
+  text: Gemini, OpenAI (`gpt-transcribe`) or Meta (`muse-voice-transcribe-1.0`).
+  Text to speech: Gemini (`gemini-3.8-flash-tts`) or OpenAI. Meta has no
+  text-to-speech model. Each spoken turn is sent to the provider and not
+  stored by MEKNOVIA. Works in any browser that can record audio.
+
+"Automatic" uses the browser when it can and falls back to the provider.
+OpenAI-compatible servers need their speech models named in Settings. Use
+headphones for the smoothest interruptions: the provider path listens for
+your voice over the assistant's, and speakers can feed back into the mic.
+Camera and microphone need `localhost` or HTTPS.
 
 ## Hardware
 
 Projects can connect a USB-serial board (Arduino, ESP32/ESP8266, Pico, STM32,
 USB-UART adapters) from the **Hardware** section through Web Serial. This
 needs Chrome, Edge or Brave on desktop, over `localhost` or HTTPS. Flashing
-the compiled `.hex` from the browser isn't available yet. Download it from
-the build and use arduino-cli or avrdude.
+the built file from the browser isn't available yet. Download it from the
+build and follow the flashing steps written for your hardware.
 
 ## Production
 

@@ -30,17 +30,20 @@ src/
     ai/                       AiAdapter, AiRegistry, openai/anthropic/google adapters
     queues/index.ts           BullMQ queues + ai_tasks lifecycle helpers
     workers/index.ts          worker process entry (research, image-generation,
-                              engineering-generation, procurement-search, firmware-build)
+                              engineering-generation, procurement-search, firmware-build,
+                              firmware-planning)
     modules/{auth,projects,research,ai,uploads,assistant,hardware,tasks,
-             credentials,files,engineering,procurement,firmware,testing,export}/
+             credentials,files,engineering,procurement,firmware,testing,export,voice}/
     plugins/rate-limit.ts     Redis FailureLimiter (login, 2FA)
     utils/crypto.ts           AES-256-GCM secrets, TOTP, recovery codes
+    utils/safe-url.ts         SSRF guard for user-supplied provider URLs
+    ai/voice.ts               speech-to-text / text-to-speech per provider
     storage/                  StorageAdapter + LocalDiskStorage (keys validated)
     ai/providers/             google (Gemini 3.8 Flash / 3.5 Flash-Lite), meta (Muse Spark/Ember/Image),
                               bedrock (Converse, API key), openai (any compatible endpoint),
                               anthropic; ai/http.ts typed errors
     ai/registry.ts            buildAdapters(userConfigs): user keys rank before server defaults
-infrastructure/docker/arduino-cli/  sandboxed firmware compiler image (AVR core)
+infrastructure/docker/{arduino-cli,platformio,native}/  sandboxed firmware toolchain images
     utils/index.ts            HttpError helpers, slugify, oid
   shared/                     @meknovia/shared (path alias): constants + Zod schemas
 tests/                        Vitest integration tests (tests/integration/*.test.ts)
@@ -100,13 +103,14 @@ scripts/dev.mjs               runs server + client dev processes together
 - `GET|POST /projects/:id/files`, `GET|PUT|PATCH|DELETE /projects/:id/files/:fileId`,
   `GET /projects/:id/files/:fileId/revisions[/:rev]`
 - `POST /projects/:id/generate-files`, `POST /projects/:id/bom/source`
-- `GET /firmware/targets`, `POST /projects/:id/firmware/build`,
+- `GET /firmware/toolchains`, `POST /projects/:id/firmware/{build,plan,verify}`,
   `GET /projects/:id/firmware/builds`, `GET /projects/:id/firmware/builds/:buildId/artifact`
 - `GET|POST /projects/:id/tests`, `GET|POST /projects/:id/troubleshooting`,
   `POST /projects/:id/troubleshooting/:issueId/diagnose`,
   `PUT /projects/:id/troubleshooting/:issueId/checks/:checkId`,
   `PATCH /projects/:id/troubleshooting/:issueId`
 - `GET /projects/:id/export` (ZIP)
+- `GET /voice/status`, `POST /projects/:id/voice/transcribe` (WAV in), `POST /projects/:id/voice/speak` (audio out)
 
 ## Client structure
 
@@ -114,7 +118,7 @@ scripts/dev.mjs               runs server + client dev processes together
 panels/*, AssistantPanel, BottomPanel). Feature folders: `files/` (tree,
 Monaco editor, price list, FilePane), `cad/` (three.js library, enclosure,
 ModelViewer), `circuit/` (React Flow), `simulation/` (avr8js runner),
-`firmware/`, `testing/`, `engineering/`, `assistant/` (camera, voice).
+`firmware/`, `testing/`, `engineering/`, `assistant/` (camera, voice engines, mic capture).
 Heavy panels are `React.lazy`. `lib/monaco.ts` bundles a slimmed Monaco
 locally (TD-28). `lib/api.ts` sets Content-Type only when there's a body (TD-31). State lives in `src/client/state`
 (workspace layout persisted, serial connection, command registry, assistant
@@ -129,7 +133,6 @@ Jobs are idempotent per task. `QUEUE_PREFIX` namespaces Redis keys (tests use
 
 ## Not implemented yet
 
-Build studio (stages/steps), browser flashing, non-AVR compile cores and
-emulation, component alternatives, buildability, suppliers other than Mouser,
+Build studio (stages/steps), browser flashing, emulators beyond the ATmega328P family, component alternatives, buildability, suppliers other than Mouser,
 S3 storage, Gemini Files API, password recovery, CSRF/secure headers and
 non-auth rate limits, Phase 5. See `PROJECT_STATUS.md`.

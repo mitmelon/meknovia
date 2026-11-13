@@ -299,16 +299,16 @@ function TwoFactor({ status }: { status: SecurityStatus }) {
 // Bring-your-own API keys
 // ---------------------------------------------------------------------------
 
-type FieldName = "model" | "fastModel" | "baseUrl" | "region";
+type FieldName = "model" | "fastModel" | "baseUrl" | "region" | "sttModel" | "ttsModel" | "ttsVoice";
 const PROVIDER_FIELDS: Record<CredentialProvider, { fields: FieldName[]; required?: FieldName[]; placeholders: Partial<Record<FieldName, string>>; note: string }> = {
-  google: { fields: ["model", "fastModel"], placeholders: { model: "gemini-3.8-flash", fastModel: "gemini-3.5-flash-lite" }, note: "Key from Google AI Studio." },
-  meta: { fields: ["model", "fastModel"], placeholders: { model: "muse-spark-1.3", fastModel: "muse-ember-1.0" }, note: "Meta Model API key. Also enables Muse Image." },
+  google: { fields: ["model", "fastModel", "ttsVoice"], placeholders: { model: "gemini-3.8-flash", fastModel: "gemini-3.5-flash-lite", ttsVoice: "Kore" }, note: "Key from Google AI Studio. Also powers voice (speech-to-text and Gemini TTS)." },
+  meta: { fields: ["model", "fastModel"], placeholders: { model: "muse-spark-1.3", fastModel: "muse-ember-1.0" }, note: "Meta Model API key. Also enables Muse Image and Muse Voice speech-to-text." },
   bedrock: { fields: ["region", "model", "fastModel"], placeholders: { region: "us-east-1", model: "global.anthropic.claude-sonnet-5-5", fastModel: "global.amazon.nova-2-lite-v1:0" }, note: "Amazon Bedrock API key (bearer token). Models must be enabled in your AWS account." },
-  openai: { fields: ["baseUrl", "model", "fastModel"], required: ["model"], placeholders: { baseUrl: "https://api.openai.com/v1", model: "required" }, note: "Any OpenAI-compatible endpoint." },
+  openai: { fields: ["baseUrl", "model", "fastModel", "sttModel", "ttsModel", "ttsVoice"], required: ["model"], placeholders: { baseUrl: "https://api.openai.com/v1", model: "required", sttModel: "default on api.openai.com; required elsewhere", ttsModel: "default on api.openai.com; required elsewhere", ttsVoice: "marin" }, note: "Any OpenAI-compatible endpoint (https, public address). Speech models enable voice." },
   anthropic: { fields: ["model", "fastModel"], required: ["model"], placeholders: { model: "required" }, note: "Anthropic API key." },
   mouser: { fields: [], placeholders: {}, note: "Mouser Search API key. Enables real part prices, stock and buy links." },
 };
-const FIELD_LABELS: Record<FieldName, string> = { model: "Model", fastModel: "Fast model", baseUrl: "Base URL", region: "AWS region" };
+const FIELD_LABELS: Record<FieldName, string> = { model: "Model", fastModel: "Fast model", baseUrl: "Base URL", region: "AWS region", sttModel: "Speech-to-text model", ttsModel: "Text-to-speech model", ttsVoice: "Voice" };
 
 function ApiKeysCard() {
   const list = useQuery({ queryKey: ["credentials"], queryFn: () => api.get<CredentialSummary[]>("/account/credentials") });
@@ -338,6 +338,7 @@ function ProviderKey({ provider, saved }: { provider: CredentialProvider; saved:
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["credentials"] });
     qc.invalidateQueries({ queryKey: ["ai-status"] });
+    qc.invalidateQueries({ queryKey: ["voice-status"] });
   };
 
   const save = useMutation({
@@ -356,7 +357,7 @@ function ProviderKey({ provider, saved }: { provider: CredentialProvider; saved:
   const test = useMutation({ mutationFn: () => api.post<{ ok: true; detail: string }>(`/account/credentials/${provider}/test`) });
 
   function startEdit() {
-    setValues({ model: saved?.model ?? "", fastModel: saved?.fastModel ?? "", baseUrl: saved?.baseUrl ?? "", region: saved?.region ?? "" });
+    setValues({ model: saved?.model ?? "", fastModel: saved?.fastModel ?? "", baseUrl: saved?.baseUrl ?? "", region: saved?.region ?? "", sttModel: saved?.sttModel ?? "", ttsModel: saved?.ttsModel ?? "", ttsVoice: saved?.ttsVoice ?? "" });
     setOpen(true);
   }
 
@@ -370,7 +371,7 @@ function ProviderKey({ provider, saved }: { provider: CredentialProvider; saved:
           </div>
           <p className="mt-0.5 text-xs text-text-muted">
             {saved
-              ? [saved.region, saved.model, saved.fastModel].filter(Boolean).join(" · ") || cfg.note
+              ? [saved.region, saved.model, saved.fastModel, saved.sttModel && `stt ${saved.sttModel}`, saved.ttsModel && `tts ${saved.ttsModel}`].filter(Boolean).join(" · ") || cfg.note
               : cfg.note}
             {saved?.lastUsedAt ? ` · last used ${new Date(saved.lastUsedAt).toLocaleDateString()}` : ""}
           </p>

@@ -52,6 +52,33 @@ export interface ImageResponse extends Usage {
   provider: AiProvider;
 }
 
+export interface TranscribeRequest {
+  /** 16-bit mono PCM WAV (the one format every supported provider accepts). */
+  audio: Buffer;
+  mimeType: "audio/wav";
+  /** BCP-47 hint, e.g. "en-US". */
+  language?: string;
+  /** Words the speaker may use (part names, project terms). */
+  keywords?: string[];
+  timeoutMs?: number;
+}
+export interface TranscribeResponse {
+  text: string;
+  model: string;
+  provider: AiProvider;
+}
+
+export interface SpeakRequest {
+  text: string;
+  timeoutMs?: number;
+}
+export interface SpeakResponse {
+  data: Buffer;
+  mimeType: string;
+  model: string;
+  provider: AiProvider;
+}
+
 /** Capability metadata for a provider. */
 export interface ProviderMeta {
   provider: AiProvider;
@@ -71,6 +98,10 @@ export interface AiAdapter {
   modelFor(capability: AiCapability): string | null;
   chat(req: ChatRequest): Promise<ChatResponse>;
   generateImage?(req: ImageRequest): Promise<ImageResponse>;
+  /** Present when the provider has a speech-to-text model configured. */
+  transcribe?(req: TranscribeRequest): Promise<TranscribeResponse>;
+  /** Present when the provider has a text-to-speech model configured. */
+  speak?(req: SpeakRequest): Promise<SpeakResponse>;
 }
 
 /** Error from a provider HTTP call. `retryable` drives job retries. */

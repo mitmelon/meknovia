@@ -1,12 +1,17 @@
 import type { AiCapability } from "@meknovia/shared";
 import { serverConfig, type ProviderConfig } from "../config.js";
 import { postJson } from "../http.js";
+import { geminiSpeak, geminiTranscribe } from "../voice.js";
 import {
   AiProviderError,
   type AiAdapter,
   type ChatRequest,
   type ChatResponse,
   type ProviderMeta,
+  type SpeakRequest,
+  type SpeakResponse,
+  type TranscribeRequest,
+  type TranscribeResponse,
 } from "../types.js";
 
 const BASE = "https://generativelanguage.googleapis.com/v1beta";
@@ -40,13 +45,19 @@ export class GoogleAdapter implements AiAdapter {
       provider: "google",
       models: { primary: this.cfg.model ?? null, fast: this.cfg.fastModel ?? null, image: null },
       source: this.cfg.source,
-      capabilities: CAPABILITIES,
+      capabilities: this.capabilities(),
       configured,
       available: configured,
     };
   }
 
+  private capabilities(): AiCapability[] {
+    return [...CAPABILITIES, ...(this.cfg.sttModel ? (["speech_to_text"] as const) : []), ...(this.cfg.ttsModel ? (["text_to_speech"] as const) : [])];
+  }
+
   modelFor(capability: AiCapability): string | null {
+    if (capability === "speech_to_text") return this.cfg.sttModel ?? null;
+    if (capability === "text_to_speech") return this.cfg.ttsModel ?? null;
     if (!CAPABILITIES.includes(capability)) return null;
     return (capability === "fast" || capability === "language" ? this.cfg.fastModel : this.cfg.model) ?? null;
   }
@@ -111,5 +122,14 @@ export class GoogleAdapter implements AiAdapter {
       tokensOut: data.usageMetadata?.candidatesTokenCount ?? null,
       costUsd: null,
     };
+  }
+
+  async transcribe(req: TranscribeRequest): Promise<TranscribeResponse> {
+    if (!this.apiKey || !this.cfg.sttModel) throw new AiProviderError("Gemini transcription is not configured", "google", null, false);
+    return geminiTranscribe({ apiKey: this.apiKey, model: this.cfg.sttModel }, req);
+  }
+  async speak(req: SpeakRequest): Promise<SpeakResponse> {
+    if (!this.apiKey || !this.cfg.ttsModel) throw new AiProviderError("Gemini TTS is not configured", "google", null, false);
+    return geminiSpeak({ apiKey: this.apiKey, model: this.cfg.ttsModel, voice: this.cfg.ttsVoice ?? "Kore" }, req);
   }
 }

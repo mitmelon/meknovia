@@ -49,6 +49,10 @@ export const saveCredentialSchema = z
     fastModel: z.string().max(120).optional(),
     baseUrl: z.string().url().max(300).optional(),
     region: z.string().regex(/^[a-z]{2}(-[a-z]+)+-\d$/, "AWS region like us-east-1").optional(),
+    /** Speech models, for providers that offer them (OpenAI-compatible servers must name theirs). */
+    sttModel: z.string().max(120).optional(),
+    ttsModel: z.string().max(120).optional(),
+    ttsVoice: z.string().max(60).optional(),
   })
   .strict();
 export type SaveCredentialInput = z.infer<typeof saveCredentialSchema>;
@@ -61,6 +65,9 @@ export const credentialSummarySchema = z.object({
   fastModel: z.string().nullable(),
   baseUrl: z.string().nullable(),
   region: z.string().nullable(),
+  sttModel: z.string().nullable(),
+  ttsModel: z.string().nullable(),
+  ttsVoice: z.string().nullable(),
   createdAt: isoDateSchema,
   lastUsedAt: isoDateSchema.nullable(),
 });

@@ -207,8 +207,12 @@ current implementation status:
   cheapest in-stock offer at the needed quantity. Prices are never estimated or invented.
 - [x] R-PF.8 Each component and the whole project can be inspected in 3D.
   The enclosure exports as printable STL.
-- [x] R-PF.9 Firmware is compiled in a sandbox before it's called compiled,
-  and can run in an emulator. Simulated results are labelled as simulation.
+- [x] R-PF.9 Firmware is built in a sandbox before it's called compiled, and
+  can run in an emulator. Simulated results are labelled as simulation.
+- [x] R-PF.12 Hardware support is not limited to a built-in list. The agent
+  identifies each project's hardware (including old and obscure systems) and
+  configures a toolchain that is verified against the real registries/tools.
+  Hardware that can't be built here is stated honestly with the reason.
 - [x] R-PF.10 Flow animation shows how parts connect. It is labelled
   illustrative, not electrical simulation.
 - [x] R-PF.11 Every project can be exported as a ZIP.
@@ -231,9 +235,13 @@ current implementation status:
 
 ## 23. Interactive building (R-LIVE)
 
-- [~] R-LIVE.1 While building, users can point their camera at the project and
+- [x] R-LIVE.1 While building, users can point their camera at the project and
   attach frames or short clips to the assistant (or a frame with every message).
-- [~] R-LIVE.2 Users can talk to the assistant and hear its replies, interrupt
-  it by speaking, and resume ("continue").
+- [x] R-LIVE.2 Users can talk to the assistant and hear its replies, interrupt
+  it by speaking, and resume ("continue"). When the browser has no speech
+  support (or the user prefers), speech uses the AI providers' speech-to-text
+  and text-to-speech models with the user's own keys.
 - [~] R-LIVE.3 The UI states where voice audio is processed (browser speech
   service) and which browsers support it.
+- [x] R-KEYS.5 A user-supplied provider URL can't reach private or internal
+  networks (https only, public addresses only).

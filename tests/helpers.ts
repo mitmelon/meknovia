@@ -83,3 +83,14 @@ export async function registerUser(
   if (!session) throw new Error("no session cookie set");
   return { cookie: `mek_session=${session.value}`, userId: res.json().data.id, email };
 }
+
+/** 16-bit mono PCM WAV of `seconds` silence. */
+export function wav(seconds = 1, rate = 16_000): Buffer {
+  const data = Buffer.alloc(Math.round(seconds * rate) * 2);
+  const h = Buffer.alloc(44);
+  h.write("RIFF", 0, "ascii"); h.writeUInt32LE(36 + data.length, 4); h.write("WAVE", 8, "ascii");
+  h.write("fmt ", 12, "ascii"); h.writeUInt32LE(16, 16); h.writeUInt16LE(1, 20); h.writeUInt16LE(1, 22);
+  h.writeUInt32LE(rate, 24); h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34);
+  h.write("data", 36, "ascii"); h.writeUInt32LE(data.length, 40);
+  return Buffer.concat([h, data]);
+}

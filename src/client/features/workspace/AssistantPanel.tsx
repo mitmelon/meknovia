@@ -8,6 +8,7 @@ import { assetUrl, uploadFiles } from "../../lib/upload.js";
 import { useCreateFile, useFileList, useSaveFile } from "../files/useFiles.js";
 import { CameraPanel, type CameraHandle } from "../assistant/CameraPanel.js";
 import { useVoice } from "../assistant/useVoice.js";
+import { VoiceMenu } from "../assistant/VoiceMenu.js";
 import { cn } from "../../lib/cn.js";
 import { MOD } from "../../lib/format.js";
 import { useAiStatus } from "../../hooks/useAiStatus.js";
@@ -83,6 +84,7 @@ export function AssistantPanel({ projectId, section, openFilePath }: { projectId
   });
 
   const voice = useVoice({
+    projectId,
     onUtterance: (text) => {
       if (!talkRef.current) return;
       void submit(text);
@@ -235,7 +237,7 @@ export function AssistantPanel({ projectId, section, openFilePath }: { projectId
         ) : (
           <>
             {history.data?.map((m) => (
-              <Message key={m.id} m={m} projectId={projectId} assets={assets.data ?? []} onSaveFile={proposeSave} onSpeak={voice.support.speak ? voice.speak : undefined} />
+              <Message key={m.id} m={m} projectId={projectId} assets={assets.data ?? []} onSaveFile={proposeSave} onSpeak={voice.speakEngine ? voice.speak : undefined} />
             ))}
             {pendingText && (
               <>
@@ -299,7 +301,9 @@ export function AssistantPanel({ projectId, section, openFilePath }: { projectId
                 ? <span className="text-error">{voice.error}</span>
                 : voice.speaking
                   ? "Speaking… just talk to interrupt"
-                  : send.isPending
+                  : voice.transcribing
+                    ? "Transcribing…"
+                    : send.isPending
                     ? "Thinking…"
                     : voice.interim
                       ? <span className="italic text-text-primary">{voice.interim}</span>
@@ -394,18 +398,21 @@ export function AssistantPanel({ projectId, section, openFilePath }: { projectId
             <IconButton
               icon={talk ? MicOff : Mic}
               label={
-                !voice.support.listen
-                  ? "Voice input isn't supported in this browser (try Chrome, Edge or Safari)"
+                !voice.listenEngine
+                  ? voice.listenUnavailable!
                   : talk
                     ? "End voice conversation"
-                    : "Talk with the assistant (your browser's speech service transcribes audio)"
+                    : voice.listenEngine === "browser"
+                      ? "Talk with the assistant (your browser's speech service transcribes audio)"
+                      : `Talk with the assistant (${voice.providers?.speechToText?.provider ?? "AI provider"} transcribes audio)`
               }
-              disabled={!available || !voice.support.listen}
+              disabled={!available || !voice.listenEngine}
               active={talk}
               onClick={toggleTalk}
               className="h-7 w-7"
               size={14}
             />
+            <VoiceMenu providers={voice.providers} listenEngine={voice.listenEngine} speakEngine={voice.speakEngine} />
             <div className="ml-1 flex rounded-md border border-border-subtle p-0.5" role="radiogroup" aria-label="Assistant mode">
               {MODES.map(({ id, label, icon: Icon, tip }) => (
                 <Tooltip key={id} label={tip} side="top">

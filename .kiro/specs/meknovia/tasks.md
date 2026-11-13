@@ -62,15 +62,16 @@ Details and evidence: `PROJECT_STATUS.md`.
 - [x] 3.1 Monaco editor + firmware file tree.
 - [~] 3.2 Firmware generation (AI path untested with a real provider) + revisions.
 - [x] 3.3 Source ZIP download (part of export).
-- [x] 3.4 Hardware target registry with honest support status.
-- [x] 3.5 Sandboxed compilation (Docker arduino-cli, AVR). Verified with a real compile.
-- [ ] 3.5a ESP32 / ESP8266 / RP2040 / STM32 cores in the compiler image.
+- [x] 3.4 Hardware identification by the agent (no board list), checked against the real toolchains.
+- [x] 3.5 Sandboxed compilation (Docker). Verified with real builds: Uno, ATmega8, 8051, C64.
+- [x] 3.5a Any Arduino core, PlatformIO platform, or native cross-toolchain, installed on demand.
 - [~] 3.6 Flashing: instructions + `.hex` download done; browser flashing not started.
 - [x] 3.7 Test records (pass/fail/inconclusive, measurements, simulation source).
 - [x] 3.8 Troubleshooting issues with diagnosis checklist.
 - [x] 3.9 Account security: password change, TOTP 2FA, recovery codes (R-SEC).
-- [~] 3.10 Camera-assisted building: snapshots, clips, frame-per-message (built; not browser-tested) (R-LIVE).
-- [~] 3.11 Voice conversation with barge-in and resume (built; helpers unit-tested; mic flow not browser-tested) (R-LIVE).
+- [x] 3.10 Camera-assisted building: snapshots, clips, frame-per-message (snapshot path tested in Chrome with a fake camera; clips not) (R-LIVE).
+- [x] 3.11 Voice conversation with barge-in and resume, via browser or AI-provider speech (provider path tested in Chrome with a fake mic; browser engine and real rooms not) (R-LIVE).
+- [x] 3.13 Provider URL safety (SSRF guard) for user-supplied base URLs.
 - [x] 3.12 Assistant file proposals with confirmed "Save to file" and open-file context.
 
 ## Phase 4 — Advanced engineering
@@ -79,6 +80,7 @@ Details and evidence: `PROJECT_STATUS.md`.
 - [x] 4.2 3D assembly viewer + parametric component library + printable enclosure STL.
 - [x] 4.3 Simulation: illustrative flow animation + real AVR firmware emulation (avr8js).
 - [~] 4.4 Procurement integrations: Mouser only; manual entry always available.
+- [ ] 4.6 Emulators for chips beyond the ATmega328P family (8051, Z80, 6502, ARM).
 - [ ] 4.5 Hardware bridge / local USB access beyond Web Serial.
 
 ## Phase 5 — Knowledge network
