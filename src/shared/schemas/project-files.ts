@@ -317,6 +317,25 @@ const noToolchain = z.object({
 export const firmwareToolchainSchema = z.union([arduinoToolchain, platformioToolchain, nativeToolchain, noToolchain]);
 export type FirmwareToolchain = z.infer<typeof firmwareToolchainSchema>;
 
+/** Upload protocols the browser can speak itself. Everything else uses the written steps. */
+export const FLASH_PROTOCOLS = ["stk500v1"] as const;
+export type FlashProtocol = (typeof FLASH_PROTOCOLS)[number];
+
+/** AVR chips the STK500v1 bootloaders (optiboot, Arduino Uno/Nano/Pro Mini) are known to be used with. */
+const AVR_FLASH_TARGETS: { match: RegExp; name: string; signature: [number, number, number]; flashBytes: number; pageBytes: number }[] = [
+  { match: /^atmega328p/, name: "ATmega328P", signature: [0x1e, 0x95, 0x0f], flashBytes: 32768, pageBytes: 128 },
+  { match: /^atmega328(?!p)/, name: "ATmega328", signature: [0x1e, 0x95, 0x14], flashBytes: 32768, pageBytes: 128 },
+  { match: /^atmega168p/, name: "ATmega168P", signature: [0x1e, 0x94, 0x0b], flashBytes: 16384, pageBytes: 128 },
+  { match: /^atmega168(?!p)/, name: "ATmega168", signature: [0x1e, 0x94, 0x06], flashBytes: 16384, pageBytes: 128 },
+  { match: /^atmega88p/, name: "ATmega88P", signature: [0x1e, 0x93, 0x0f], flashBytes: 8192, pageBytes: 64 },
+  { match: /^atmega88(?!p)/, name: "ATmega88", signature: [0x1e, 0x93, 0x0a], flashBytes: 8192, pageBytes: 64 },
+];
+/** The chip's expected identity, so the browser can refuse to write to the wrong one. null = not a chip we can check. */
+export function flashTargetFor(mcu: string) {
+  const m = mcu.toLowerCase().replace(/[\s_-]/g, "");
+  return AVR_FLASH_TARGETS.find((t) => t.match.test(m)) ?? null;
+}
+
 export const firmwareBuildConfigSchema = z.object({
   format: z.literal("meknovia.firmware/2"),
   hardware: z.object({
@@ -336,7 +355,14 @@ export const firmwareBuildConfigSchema = z.object({
   flashing: z.object({
     method: z.string().max(200).default(""),
     steps: z.array(z.string().max(500)).max(20).default([]),
-  }).default({ method: "", steps: [] }),
+    /**
+     * Set only when the board really has a bootloader that speaks this protocol
+     * and the browser can drive it over Web Serial. null means "follow the steps".
+     */
+    protocol: z.enum(FLASH_PROTOCOLS).nullable().default(null),
+    /** Serial speed of that bootloader (115200 for Uno/optiboot, 57600 for older Nano). */
+    baudRate: z.number().int().min(1200).max(1_000_000).nullable().default(null),
+  }).default({ method: "", steps: [], protocol: null, baudRate: null }),
 });
 export type FirmwareBuildConfig = z.infer<typeof firmwareBuildConfigSchema>;
 

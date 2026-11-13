@@ -411,3 +411,15 @@ clears the old hand-entered price (it belonged to the old part), and asks the
 build planner to update affected steps. If no AI provider exists the response
 says the plan was not updated. The circuit, 3D parts and firmware are left for
 the builder, with a warning to check the new part's datasheet.
+
+## TD-36 · Browser flashing: only protocols we implement, named by the agent
+`flashing.method` is free text for people, so the browser can't act on it.
+`flashing.protocol` (currently only `stk500v1`) is the agent's explicit claim
+that the board has such a bootloader; null means "follow the steps". The
+uploader (`src/client/features/firmware/flash/`) is separated from Web Serial
+by a Transport interface and tested against a simulated bootloader. Before
+writing it reads the chip signature and refuses if it differs from the MCU in
+build.json (table in `flashTargetFor`; unknown chips are not offered), refuses
+images that would reach the bootloader area, and reads every page back. It does
+not claim the circuit works. Mega 2560 (STK500v2), Leonardo (AVR109), ESP32,
+RP2040 and STM32 need other protocols and are not implemented.

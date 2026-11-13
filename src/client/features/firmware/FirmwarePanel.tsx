@@ -16,6 +16,7 @@ import { useWorkspace, fileTab } from "../../state/workspace.js";
 import { useAiStatus } from "../../hooks/useAiStatus.js";
 import { Badge, Button, EmptyState, PanelHeader, Skeleton } from "../../components/ui.js";
 import { Tooltip } from "../../components/Tooltip.js";
+import { BrowserFlash } from "./BrowserFlash.js";
 import { useFileByPath, useFileList, useQueueTask } from "../files/useFiles.js";
 
 export const useBuilds = (projectId: string) =>
@@ -199,7 +200,9 @@ export function FirmwarePanel({ projectId }: { projectId: string }) {
             <ul className="stagger mb-6 space-y-2">{builds.data.map((b) => <BuildRow key={b.id} projectId={projectId} build={b} />)}</ul>
           )}
 
-          <Flashing cfg={cfg} />
+          <Flashing cfg={cfg}>
+            <BrowserFlash projectId={projectId} cfg={cfg} build={latestOk} files={files.data ?? []} />
+          </Flashing>
         </>
       )}
     </div>
@@ -236,7 +239,7 @@ function BuildRow({ projectId, build }: { projectId: string; build: FirmwareBuil
   );
 }
 
-function Flashing({ cfg }: { cfg: FirmwareBuildConfig }) {
+function Flashing({ cfg, children }: { cfg: FirmwareBuildConfig; children?: React.ReactNode }) {
   return (
     <section className="rounded-lg border border-border-subtle bg-bg-panel p-4 text-sm">
       <h3 className="mb-2 flex items-center gap-2 font-medium"><Usb size={15} className="text-accent-text" /> Getting the code onto {cfg.hardware.name}</h3>
@@ -246,11 +249,12 @@ function Flashing({ cfg }: { cfg: FirmwareBuildConfig }) {
           {cfg.flashing.steps.length > 0 && (
             <ol className="mt-3 list-inside list-decimal space-y-1.5 text-xs text-text-secondary">{cfg.flashing.steps.map((s, i) => <li key={i}>{s}</li>)}</ol>
           )}
-          <p className="mt-3 text-[11px] text-text-muted">Steps written for this hardware by the agent or you (in build.json). Check them against your programmer's documentation. Uploading from the browser isn't available yet.</p>
+          <p className="mt-3 text-[11px] text-text-muted">Steps written for this hardware by the agent or you (in build.json). Check them against your programmer's documentation.</p>
         </>
       ) : (
         <p className="text-xs text-text-muted">No flashing steps yet. <b>Identify hardware</b> writes them for this hardware, or add <code className="font-mono">flashing.steps</code> to build.json.</p>
       )}
+      {children}
     </section>
   );
 }
