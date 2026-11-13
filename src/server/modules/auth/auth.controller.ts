@@ -91,6 +91,11 @@ export class AuthController {
     await this.security.changePassword(u.userId, req.cookies[SESSION_COOKIE], req.body);
     return reply.send({ ok: true, data: { changed: true } });
   }
+  async revokeOtherSessions(req: FastifyRequest, reply: FastifyReply) {
+    const u = requireAuth(req);
+    const ended = await this.security.revokeOtherSessions(u.userId, req.cookies[SESSION_COOKIE]);
+    return reply.send({ ok: true, data: { ended } });
+  }
   async beginTotp(req: FastifyRequest, reply: FastifyReply) {
     const u = requireAuth(req);
     return reply.send({ ok: true, data: await this.security.beginTotp(u.userId) });

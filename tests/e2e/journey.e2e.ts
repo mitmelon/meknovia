@@ -269,7 +269,7 @@ describe("user journey (real browser)", () => {
   });
 
   it("turns on two-factor auth in Settings and requires the code at login", async () => {
-    await page.goto(`${base}/app/settings`);
+    await page.goto(`${base}/app/settings/security`);
     await page.getByRole("button", { name: "Set up two-factor" }).click();
     const secret = (await page.locator("code").filter({ hasText: /^[A-Z2-7]{16,}$/ }).first().textContent())!.trim();
     const code = () => hotp(base32Decode(secret), totpStep());
@@ -278,7 +278,7 @@ describe("user journey (real browser)", () => {
     await page.getByRole("list", { name: "Recovery codes" }).waitFor();
     await shot("13-2fa-recovery-codes");
     await page.getByRole("button", { name: "I've saved them" }).click();
-    await page.getByText(/On · 10 recovery codes left/).waitFor();
+    await page.getByText("10 recovery codes left").waitFor();
 
     await page.context().clearCookies();
     await page.goto(`${base}/login`);
@@ -295,8 +295,8 @@ describe("user journey (real browser)", () => {
   });
 
   it("stores a personal API key without ever showing it again", async () => {
-    await page.goto(`${base}/app/settings`);
-    const card = page.getByRole("heading", { name: "Mouser parts search" }).locator("xpath=ancestor::div[contains(@class,'rounded-lg')][1]");
+    await page.goto(`${base}/app/settings/providers`);
+    const card = page.locator("div.rounded-xl", { hasText: "Mouser parts search" }).last();
     await card.getByRole("button", { name: "Add key" }).click();
     await card.getByLabel("API key").fill("e2e-fake-key-1234ABCD");
     await card.getByRole("button", { name: "Save key" }).click();

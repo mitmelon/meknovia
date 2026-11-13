@@ -86,6 +86,18 @@ export class VoiceService {
     }
   }
 
+  /** Account-level voice check (Settings): speaks one fixed phrase, so it can't be used as a free TTS. */
+  async testVoice(userId: string) {
+    const registry = await this.credentials.registryFor(userId);
+    try {
+      return await registry.speak({ text: "This is how your build assistant will sound.", timeoutMs: 30_000 });
+    } catch (err) {
+      if (err instanceof AiUnavailableError) throw new HttpError(503, "AI_UNAVAILABLE", err.message);
+      if (err instanceof AiProviderError) throw new HttpError(502, "AI_PROVIDER_ERROR", err.message, { provider: err.provider, retryable: err.retryable });
+      throw err;
+    }
+  }
+
   async transcribe(projectId: string, userId: string, audio: Buffer, language?: string) {
     const project = await this.projects.assertReadable(projectId, userId);
     const info = wavInfo(audio);

@@ -46,9 +46,9 @@ function build(entries: ProjectFileEntry[]): Node {
 export function iconForFile(path: string) {
   if (path === "bom/price-list.json") return { icon: Receipt, cls: "text-success" };
   if (path === "hardware/circuit.json") return { icon: CircuitBoard, cls: "text-information" };
-  if (path === "cad/assembly.json") return { icon: Box, cls: "text-accent-secondary" };
+  if (path === "cad/assembly.json") return { icon: Box, cls: "text-accent-text" };
   if (path === "firmware/build.json") return { icon: Settings2, cls: "text-text-secondary" };
-  if (/\.(ino|cpp|c|h|hpp)$/.test(path)) return { icon: Cpu, cls: "text-accent-primary" };
+  if (/\.(ino|cpp|c|h|hpp)$/.test(path)) return { icon: Cpu, cls: "text-accent-text" };
   if (path.endsWith(".json")) return { icon: FileJson, cls: "text-warning" };
   if (path.endsWith(".md")) return { icon: FileText, cls: "text-information" };
   return { icon: FileCode2, cls: "text-text-muted" };
@@ -83,7 +83,7 @@ export function FileTree({ projectId, entries, activeFileId, onOpen }: { project
                 title={n.file.path}
                 className={cn(
                   "focus-ring flex h-6 w-full items-center gap-1.5 pr-2 text-left text-[12.5px] transition-colors",
-                  isActive ? "bg-accent-primary/10 text-text-primary" : "text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
+                  isActive ? "bg-bg-elevated text-text-primary" : "text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
                 )}
               >
                 <span className="w-3" />
@@ -104,7 +104,7 @@ export function FileTree({ projectId, entries, activeFileId, onOpen }: { project
               className="focus-ring flex h-6 w-full items-center gap-1.5 pr-2 text-left text-[12.5px] text-text-secondary hover:bg-bg-elevated"
             >
               {isOpen ? <ChevronDown size={12} /> : <ChevronRight size={12} />}
-              {isOpen ? <FolderOpen size={13} className="text-accent-primary/80" /> : <Folder size={13} className="text-accent-primary/80" />}
+              {isOpen ? <FolderOpen size={13} className="text-accent-text/80" /> : <Folder size={13} className="text-accent-text/80" />}
               <span className="truncate">{n.name}</span>
             </button>
             {isOpen && <ul role="group">{render(n, depth + 1)}</ul>}
@@ -115,7 +115,7 @@ export function FileTree({ projectId, entries, activeFileId, onOpen }: { project
   return (
     <div>
       <div className="group flex h-7 items-center justify-between px-3">
-        <span className="text-[10.5px] font-semibold uppercase tracking-wider text-text-muted">Project files</span>
+        <span className="text-[11px] font-medium text-text-muted">Project files</span>
         <IconButton icon={Plus} label="New file" onClick={() => setCreating((v) => !v)} className="h-5 w-5" size={12} />
       </div>
       {creating && (

@@ -58,13 +58,13 @@ export function Explorer({ project, tasks, onNavigate }: { project: Project; tas
 
   return (
     <nav className="flex h-full flex-col bg-bg-sidebar" aria-label="Project explorer">
-      <div className="flex h-9 shrink-0 items-center px-3 text-[11px] font-semibold uppercase tracking-wider text-text-muted">Explorer</div>
-      <div className="truncate px-3 pb-2 font-mono text-[11px] text-accent-primary" title={project.title}>
+      <div className="flex h-9 shrink-0 items-center px-3 text-[11px] font-medium text-text-muted">Explorer</div>
+      <div className="truncate px-3 pb-2 font-mono text-[11px] text-accent-text" title={project.title}>
         ▾ {project.slug}
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto pb-4">
       <FileTree projectId={project.id} entries={files.data ?? []} activeFileId={activeFileId} onOpen={onNavigate} />
-      <div className="mt-2 flex h-7 items-center px-3 text-[10.5px] font-semibold uppercase tracking-wider text-text-muted">Workspace</div>
+      <div className="mt-2 flex h-7 items-center px-3 text-[11px] font-medium text-text-muted">Workspace</div>
       <ul role="tree" aria-label="Workspace sections">
         {SECTIONS.map((s) => {
           const Icon = s.icon;
@@ -75,7 +75,7 @@ export function Explorer({ project, tasks, onNavigate }: { project: Project; tas
               <div
                 className={cn(
                   "group flex items-center pr-2 text-[13px] transition-colors",
-                  isActive ? "bg-accent-primary/10 text-text-primary" : "text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
+                  isActive ? "bg-bg-elevated text-text-primary" : "text-text-secondary hover:bg-bg-elevated hover:text-text-primary",
                 )}
               >
                 <button
@@ -95,12 +95,12 @@ export function Explorer({ project, tasks, onNavigate }: { project: Project; tas
                   }}
                   className="focus-ring flex h-7 min-w-0 flex-1 items-center gap-2 text-left"
                 >
-                  <Icon size={14} className={isActive ? "text-accent-primary" : "text-text-muted group-hover:text-text-secondary"} />
+                  <Icon size={14} className={isActive ? "text-accent-text" : "text-text-muted group-hover:text-text-secondary"} />
                   <span className={cn("truncate", s.planned && "text-text-muted")}>{s.label}</span>
                 </button>
                 {s.planned ? (
                   <Tip label={`Planned for ${s.planned}. Not available yet.`}>
-                    <span className="rounded border border-border-subtle px-1 font-mono text-[9px] uppercase text-text-muted">soon</span>
+                    <span className="rounded border border-border-subtle px-1 font-mono text-[9px] text-text-muted">soon</span>
                   </Tip>
                 ) : (
                   status(s.id)

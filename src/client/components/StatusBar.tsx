@@ -43,7 +43,7 @@ export function StatusBar() {
         side="top"
       >
         <span tabIndex={0} className="focus-ring flex items-center gap-1.5 rounded px-1.5 py-0.5 hover:bg-bg-elevated">
-          <Bot size={11} className={primary ? "text-accent-primary" : ""} />
+          <Bot size={11} className={primary ? "text-accent-text" : ""} />
           {primary ? primary.model : "AI not configured"}
         </span>
       </Tooltip>

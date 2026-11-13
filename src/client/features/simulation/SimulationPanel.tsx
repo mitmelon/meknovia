@@ -127,12 +127,12 @@ export function SimulationPanel({ projectId }: { projectId: string }) {
   return (
     <div className="-mx-4 -my-6 flex h-[calc(100%+3rem)] min-h-[520px] flex-col md:-mx-8">
       <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-border-subtle bg-bg-panel px-4 py-2">
-        <FlaskConical size={15} className="text-accent-primary" />
+        <FlaskConical size={15} className="text-accent-text" />
         <span className="text-sm font-semibold">Simulation</span>
         <div className="ml-2 flex rounded-md border border-border-subtle p-0.5" role="radiogroup" aria-label="Simulation mode">
           {(["flow", "firmware"] as const).map((m) => (
             <button key={m} type="button" role="radio" aria-checked={mode === m} onClick={() => { setMode(m); if (m === "flow") stop(); }}
-              className={cn("focus-ring flex items-center gap-1 rounded px-2 py-0.5 text-xs transition-colors", mode === m ? "bg-bg-elevated text-accent-primary" : "text-text-muted hover:text-text-secondary")}>
+              className={cn("focus-ring flex items-center gap-1 rounded px-2 py-0.5 text-xs transition-colors", mode === m ? "bg-bg-elevated text-accent-text" : "text-text-muted hover:text-text-secondary")}>
               {m === "flow" ? <Waves size={12} /> : <Activity size={12} />} {m === "flow" ? "Flow" : "Run firmware"}
             </button>
           ))}
@@ -185,13 +185,13 @@ export function SimulationPanel({ projectId }: { projectId: string }) {
         </div>
         {mode === "firmware" && (
           <aside className="flex w-72 shrink-0 flex-col border-l border-border-subtle bg-bg-sidebar" aria-label="Simulator output">
-            <div className="px-3 py-2 text-[10.5px] font-semibold uppercase tracking-wider text-text-muted">Pins</div>
+            <div className="px-3 py-2 text-[11px] font-medium text-text-muted">Pins</div>
             <div className="grid grid-cols-5 gap-1 px-3 pb-3 font-mono text-[10px]">
               {UNO_PINS.map((p) => (
                 <span key={p} className={cn("rounded px-1 py-0.5 text-center transition-colors duration-100", pins?.[p] === "high" ? "bg-success/20 text-success" : pins?.[p] === "low" ? "bg-bg-elevated text-text-secondary" : "text-text-muted")}>{p}</span>
               ))}
             </div>
-            <div className="border-t border-border-subtle px-3 py-2 text-[10.5px] font-semibold uppercase tracking-wider text-text-muted">Serial (9600-agnostic)</div>
+            <div className="border-t border-border-subtle px-3 py-2 text-[11px] font-medium text-text-muted">Serial (9600-agnostic)</div>
             <div ref={consoleRef} role="log" aria-live="polite" className="min-h-0 flex-1 overflow-y-auto bg-bg-main px-3 py-2 font-mono text-[11px] leading-5 text-text-primary">
               {serial.length ? serial.map((l, i) => <div key={i} className="whitespace-pre-wrap break-all">{l}</div>) : <span className="text-text-muted">{running ? "No serial output yet" : "Run the firmware to see Serial output"}</span>}
             </div>

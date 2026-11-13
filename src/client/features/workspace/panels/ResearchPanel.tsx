@@ -95,7 +95,7 @@ function TaskProgress({ task }: { task: TaskRow }) {
           const state = task.progress >= next ? "done" : task.progress >= s.at ? "run" : "todo";
           return (
             <li key={s.label} className="flex items-center gap-2">
-              {state === "done" ? <Check size={12} className="text-success" /> : state === "run" ? <Loader2 size={12} className="animate-spin text-accent-primary" /> : <CircleDashed size={12} className="text-text-muted" />}
+              {state === "done" ? <Check size={12} className="text-success" /> : state === "run" ? <Loader2 size={12} className="animate-spin text-accent-text" /> : <CircleDashed size={12} className="text-text-muted" />}
               <span className={state === "todo" ? "text-text-muted" : "text-text-secondary"}>{s.label}</span>
             </li>
           );
@@ -123,7 +123,7 @@ function Report({ report }: { report: ResearchReport }) {
         if (typeof v !== "string" || !v) return null;
         return (
           <section key={key} className="rounded-lg border border-border-subtle bg-bg-panel p-4">
-            <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-text-muted">{label}</h3>
+            <h3 className="mb-2 text-[11px] font-medium text-text-muted">{label}</h3>
             <p className="whitespace-pre-wrap text-sm leading-relaxed text-text-secondary">{v}</p>
           </section>
         );
@@ -131,19 +131,19 @@ function Report({ report }: { report: ResearchReport }) {
 
       {report.missingInformation.length > 0 && (
         <section className="rounded-lg border border-warning/30 bg-warning/5 p-4">
-          <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-warning">Missing information</h3>
+          <h3 className="mb-2 text-[11px] font-medium text-warning">Missing information</h3>
           <ul className="list-inside list-disc space-y-1 text-sm text-text-secondary">{report.missingInformation.map((m, i) => <li key={i}>{m}</li>)}</ul>
         </section>
       )}
       {report.knownLimitations.length > 0 && (
         <section className="rounded-lg border border-border-subtle bg-bg-panel p-4">
-          <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-text-muted">Known limitations</h3>
+          <h3 className="mb-2 text-[11px] font-medium text-text-muted">Known limitations</h3>
           <ul className="list-inside list-disc space-y-1 text-sm text-text-secondary">{report.knownLimitations.map((m, i) => <li key={i}>{m}</li>)}</ul>
         </section>
       )}
 
       <section className="rounded-lg border border-border-subtle bg-bg-panel p-4">
-        <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted"><BookOpen size={12} /> References</h3>
+        <h3 className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-text-muted"><BookOpen size={12} /> References</h3>
         {report.sources.length === 0 ? (
           <p className="text-sm text-text-muted">No sources recorded. MEKNOVIA doesn't invent citations; verified references appear here once research providers with real source retrieval are connected.</p>
         ) : (

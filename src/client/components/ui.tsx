@@ -14,18 +14,18 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
   ref,
 ) {
   const variants = {
-    primary: "bg-accent-primary text-bg-main hover:bg-accent-secondary font-medium border border-transparent shadow-[0_0_0_1px_rgba(245,158,11,.15)]",
-    secondary: "bg-bg-elevated text-text-primary hover:bg-border-subtle border border-border-subtle",
-    ghost: "bg-transparent text-text-secondary hover:text-text-primary hover:bg-bg-elevated border border-transparent",
-    danger: "bg-error/10 text-error hover:bg-error/20 border border-error/30",
+    primary: "bg-accent-primary text-on-accent hover:bg-accent-hover font-medium",
+    secondary: "bg-bg-elevated text-text-primary hover:bg-border-subtle font-medium",
+    ghost: "bg-transparent text-text-secondary hover:text-text-primary hover:bg-bg-elevated",
+    danger: "bg-error/10 text-error hover:bg-error/20 font-medium",
   };
-  const sizes = { xs: "h-7 px-2 text-xs", sm: "h-8 px-3 text-xs", md: "h-9 px-4 text-sm", lg: "h-11 px-6 text-base" };
+  const sizes = { xs: "h-7 px-3 text-xs", sm: "h-8 px-3.5 text-[13px]", md: "h-9 px-4 text-sm", lg: "h-11 px-6 text-[15px]" };
   return (
     <button
       ref={ref}
       type={type}
       className={cn(
-        "focus-ring inline-flex select-none items-center justify-center gap-2 rounded-md transition-all duration-150 active:scale-[.98] disabled:pointer-events-none disabled:opacity-50",
+        "focus-ring inline-flex select-none items-center justify-center gap-2 rounded-full transition-colors duration-150 active:scale-[.98] disabled:pointer-events-none disabled:opacity-50",
         variants[variant],
         sizes[size],
         className,
@@ -63,7 +63,7 @@ export function IconButton({
         aria-pressed={active}
         className={cn(
           "focus-ring flex h-8 w-8 items-center justify-center rounded-md transition-colors duration-150 disabled:pointer-events-none disabled:opacity-40",
-          active ? "bg-accent-primary/10 text-accent-primary" : "text-text-muted hover:bg-bg-elevated hover:text-text-primary",
+          active ? "bg-bg-elevated text-text-primary" : "text-text-muted hover:bg-bg-elevated hover:text-text-primary",
           className,
         )}
         {...props}
@@ -75,7 +75,7 @@ export function IconButton({
 }
 
 export function Panel({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("rounded-lg border border-border-subtle bg-bg-panel", className)}>{children}</div>;
+  return <div className={cn("rounded-xl border border-border-subtle/70 bg-bg-panel", className)}>{children}</div>;
 }
 
 export function Badge({
@@ -88,15 +88,15 @@ export function Badge({
   className?: string;
 }) {
   const tones = {
-    neutral: "bg-bg-elevated text-text-secondary border-border-subtle",
-    accent: "bg-accent-primary/10 text-accent-primary border-accent-primary/30",
-    success: "bg-success/10 text-success border-success/30",
-    warning: "bg-warning/10 text-warning border-warning/30",
-    error: "bg-error/10 text-error border-error/30",
-    info: "bg-information/10 text-information border-information/30",
+    neutral: "bg-bg-elevated text-text-secondary",
+    accent: "bg-accent-primary/15 text-accent-text",
+    success: "bg-success/12 text-success",
+    warning: "bg-warning/14 text-warning",
+    error: "bg-error/12 text-error",
+    info: "bg-information/12 text-information",
   };
   return (
-    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded border px-1.5 py-px text-[11px] font-medium", tones[tone], className)}>
+    <span className={cn("inline-flex items-center gap-1 whitespace-nowrap rounded-md px-1.5 py-0.5 text-[11px] font-medium leading-none", tones[tone], className)}>
       {children}
     </span>
   );
@@ -110,7 +110,7 @@ export function StatusDot({ tone, live, className }: { tone: "success" | "warnin
     error: "bg-error text-error",
     info: "bg-information text-information",
     muted: "bg-text-muted text-text-muted",
-    accent: "bg-accent-primary text-accent-primary",
+    accent: "bg-accent-primary text-accent-text",
   };
   return <span aria-hidden className={cn("inline-block h-2 w-2 shrink-0 rounded-full", colors[tone], live && "dot-live", className)} />;
 }
@@ -145,7 +145,7 @@ export function EmptyState({
 }) {
   return (
     <div className={cn("anim-rise flex flex-col items-center px-6 py-10 text-center", className)}>
-      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-lg border border-border-subtle bg-bg-elevated text-text-muted">
+      <div className="mb-3 flex h-11 w-11 items-center justify-center rounded-full bg-bg-elevated text-text-secondary">
         <Icon size={20} />
       </div>
       <h3 className="text-sm font-semibold text-text-primary">{title}</h3>
@@ -158,17 +158,13 @@ export function EmptyState({
 /** Section header used inside editor panels. */
 export function PanelHeader({ icon: Icon, title, subtitle, actions }: { icon?: LucideIcon; title: string; subtitle?: ReactNode; actions?: ReactNode }) {
   return (
-    <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
-      <div className="flex items-start gap-3">
-        {Icon && (
-          <div className="mt-0.5 flex h-8 w-8 items-center justify-center rounded-md border border-border-subtle bg-bg-elevated text-accent-primary">
-            <Icon size={16} />
-          </div>
-        )}
-        <div>
-          <h2 className="text-base font-semibold tracking-tight">{title}</h2>
-          {subtitle && <p className="mt-0.5 text-xs text-text-secondary">{subtitle}</p>}
-        </div>
+    <div className="mb-6 flex flex-wrap items-start justify-between gap-3">
+      <div className="min-w-0">
+        <h2 className="flex items-center gap-2.5 text-xl font-semibold tracking-tight">
+          {Icon && <Icon size={19} className="shrink-0 text-text-secondary" />}
+          {title}
+        </h2>
+        {subtitle && <p className="mt-1 max-w-2xl text-[13px] leading-relaxed text-text-secondary">{subtitle}</p>}
       </div>
       {actions && <div className="flex items-center gap-2">{actions}</div>}
     </div>

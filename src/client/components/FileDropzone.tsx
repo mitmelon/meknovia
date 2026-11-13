@@ -99,10 +99,10 @@ export function FileDropzone({
       >
         <UploadCloud
           size={compact ? 20 : 28}
-          className={cn("mb-2 transition-transform duration-200", over ? "-translate-y-1 text-accent-primary" : "text-text-muted group-hover:-translate-y-0.5")}
+          className={cn("mb-2 transition-transform duration-200", over ? "-translate-y-1 text-accent-text" : "text-text-muted group-hover:-translate-y-0.5")}
         />
         <p className="text-sm text-text-primary">
-          <span className="font-medium text-accent-primary">Choose files</span> or drag them here
+          <span className="font-medium text-accent-text">Choose files</span> or drag them here
         </p>
         <p className="mt-1 text-xs text-text-muted">
           Photos, sketches, PDFs, patents, schematics, source code · Videos up to {formatBytes(UPLOAD_LIMITS.video)}

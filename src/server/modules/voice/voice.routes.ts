@@ -11,6 +11,12 @@ export async function voiceRoutes(app: FastifyInstance, db: Db): Promise<void> {
   /** Which provider would transcribe / speak for this user (their own keys first). */
   app.get("/voice/status", opts, async (req) => ({ ok: true, data: await voice.status(requireAuth(req).userId) }));
 
+  /** Speak a fixed test phrase with the user's configured provider (Settings → Voice). */
+  app.post("/voice/test", opts, async (req, reply) => {
+    const r = await voice.testVoice(requireAuth(req).userId);
+    return reply.header("Content-Type", r.mimeType).header("Cache-Control", "no-store").header("X-Voice-Provider", r.provider).header("X-Voice-Model", r.model).send(r.data);
+  });
+
   /** multipart/form-data: `audio` = one spoken turn as 16-bit PCM WAV; optional `language`. */
   app.post("/projects/:id/voice/transcribe", opts, async (req) => {
     const { userId } = requireAuth(req);

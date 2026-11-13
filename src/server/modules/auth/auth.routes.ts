@@ -19,6 +19,7 @@ export async function authRoutes(app: FastifyInstance, db: Db): Promise<void> {
 
   app.get("/security", auth, (req, reply) => c.securityStatus(req, reply));
   app.post("/password", auth, (req, reply) => c.changePassword(req, reply));
+  app.post("/sessions/revoke-others", auth, (req, reply) => c.revokeOtherSessions(req, reply));
   app.post("/2fa/setup", auth, (req, reply) => c.beginTotp(req, reply));
   app.post("/2fa/confirm", auth, (req, reply) => c.confirmTotp(req, reply));
   app.post("/2fa/disable", auth, (req, reply) => c.disableTotp(req, reply));

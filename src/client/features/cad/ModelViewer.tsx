@@ -8,6 +8,7 @@ import { cn } from "../../lib/cn.js";
 import { Badge, Button, IconButton } from "../../components/ui.js";
 import { Tooltip } from "../../components/Tooltip.js";
 import { LIBRARY, PART_SOURCE_LABELS, buildPart, partSource } from "./library.js";
+import { useResolvedTheme } from "../../state/theme.js";
 import { buildEnclosure } from "./enclosure.js";
 
 const DEG = Math.PI / 180;
@@ -46,6 +47,7 @@ export function ModelViewer({
   const [showCase, setShowCase] = useState(true);
   const [spin, setSpin] = useState(false);
   const [webgl, setWebgl] = useState(true);
+  const theme = useResolvedTheme();
 
   const parts = useMemo(
     () => (single ? [{ ...single, position: [0, 0, 0] as [number, number, number], rotation: [0, 0, 0] as [number, number, number] }] : assembly?.parts ?? []),
@@ -71,14 +73,15 @@ export function ModelViewer({
     el.appendChild(renderer.domElement);
 
     const scene = new THREE.Scene();
-    scene.fog = new THREE.Fog(0x10141c, 600, 1400);
+    const dark = theme === "dark";
+    scene.fog = new THREE.Fog(dark ? 0x121212 : 0xf4f4f4, 600, 1400);
     const camera = new THREE.PerspectiveCamera(40, 1, 0.5, 5000);
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.08;
     controls.screenSpacePanning = true;
 
-    scene.add(new THREE.HemisphereLight(0xe8edf5, 0x1b2230, 1.1));
+    scene.add(new THREE.HemisphereLight(dark ? 0xededed : 0xffffff, dark ? 0x222222 : 0xcfcfcf, dark ? 1.1 : 1.25));
     const sun = new THREE.DirectionalLight(0xffffff, 1.6);
     sun.position.set(120, 220, 160);
     sun.castShadow = true;
@@ -89,7 +92,7 @@ export function ModelViewer({
     rim.position.set(-150, 80, -120);
     scene.add(rim);
 
-    const grid = new THREE.GridHelper(600, 60, 0x3a4458, 0x1b2230);
+    const grid = new THREE.GridHelper(600, 60, dark ? 0x3a3a3a : 0xb8b8b8, dark ? 0x1f1f1f : 0xe2e2e2);
     grid.position.y = -0.05;
     scene.add(grid);
     const ground = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.ShadowMaterial({ opacity: 0.35 }));
@@ -191,7 +194,7 @@ export function ModelViewer({
       el.removeChild(renderer.domElement);
       three.current = null;
     };
-  }, [parts, enclosure]);
+  }, [parts, enclosure, theme]);
 
   // Visibility, selection highlight, explode, auto-rotate, lit LEDs.
   useEffect(() => {
@@ -266,7 +269,7 @@ export function ModelViewer({
 
   return (
     <div className={cn("relative flex h-full min-h-0", className)}>
-      <div ref={host} className="relative min-w-0 flex-1 cursor-grab bg-[radial-gradient(ellipse_at_center,#151a24_0%,#0b0d12_80%)] active:cursor-grabbing" role="img" aria-label={`3D view of ${title}`} />
+      <div ref={host} className="relative min-w-0 flex-1 cursor-grab bg-[radial-gradient(ellipse_at_center,var(--color-bg-panel)_0%,var(--color-bg-main)_85%)] active:cursor-grabbing" role="img" aria-label={`3D view of ${title}`} />
 
       {/* Toolbar */}
       <div className="absolute left-3 top-3 flex items-center gap-1 rounded-lg border border-border-subtle bg-bg-panel/90 p-1 shadow-lg backdrop-blur-sm">
@@ -290,7 +293,7 @@ export function ModelViewer({
         <aside className="w-60 shrink-0 overflow-y-auto border-l border-border-subtle bg-bg-sidebar" aria-label="Parts">
           {enclosure && (
             <section className="border-b border-border-subtle p-3">
-              <h3 className="mb-1 text-[10.5px] font-semibold uppercase tracking-wider text-text-muted">Enclosure (3D print)</h3>
+              <h3 className="mb-1 text-[11px] font-medium text-text-muted">Enclosure (3D print)</h3>
               <p className="font-mono text-[11px] text-text-secondary">{enclosure.width} × {enclosure.depth} × {enclosure.height} mm · wall {enclosure.wall} mm · {enclosure.holes.length} hole(s)</p>
               <div className="mt-2 flex gap-1.5">
                 <Button size="xs" variant="secondary" onClick={() => exportStl("base")}><Download size={12} /> Base STL</Button>
@@ -300,10 +303,10 @@ export function ModelViewer({
             </section>
           )}
           <section className="p-2">
-            <h3 className="px-1 pb-1 text-[10.5px] font-semibold uppercase tracking-wider text-text-muted">Parts ({parts.length})</h3>
+            <h3 className="px-1 pb-1 text-[11px] font-medium text-text-muted">Parts ({parts.length})</h3>
             <ul className="space-y-px">
               {parts.map((p) => (
-                <li key={p.id} className={cn("flex items-center gap-1 rounded px-1 text-xs", selected === p.id ? "bg-accent-primary/10" : "hover:bg-bg-elevated")}>
+                <li key={p.id} className={cn("flex items-center gap-1 rounded px-1 text-xs", selected === p.id ? "bg-bg-elevated" : "hover:bg-bg-elevated")}>
                   <button type="button" onClick={() => setSelected(p.id)} className="focus-ring min-w-0 flex-1 truncate py-1 text-left">
                     {p.label}
                     {partSource(p) === "unknown" && <span className="ml-1 text-[10px] text-warning">(no geometry)</span>}
@@ -330,7 +333,7 @@ export function ModelViewer({
 
       {sel && (
         <div className="anim-rise absolute bottom-8 left-3 max-w-xs rounded-lg border border-border-subtle bg-bg-panel/95 p-3 text-xs shadow-xl backdrop-blur-sm">
-          <div className="flex items-center gap-2 font-medium"><Info size={13} className="text-accent-primary" /> {sel.label}</div>
+          <div className="flex items-center gap-2 font-medium"><Info size={13} className="text-accent-text" /> {sel.label}</div>
           <div className="mt-1 font-mono text-[11px] text-text-muted">id {sel.id}{sel.model ? ` · ${sel.model}` : ""}</div>
           {selSource === "library" && selLib && <div className="mt-1 text-text-secondary">{selLib.name} · {selLib.size}</div>}
           {selSource === "shapes" && <div className="mt-1 text-text-secondary">{sel.shapes.length} shape(s){sel.size ? ` · ${sel.size.join(" × ")} mm` : ""}</div>}

@@ -200,8 +200,8 @@ export function AssistantPanel({ projectId, section, openFilePath }: { projectId
   return (
     <aside className="flex h-full flex-col bg-bg-sidebar" aria-label="Project assistant">
       <header className="flex h-9 shrink-0 items-center gap-2 border-b border-border-subtle px-3">
-        <Bot size={14} className="text-accent-primary" />
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">Assistant</span>
+        <Bot size={14} className="text-accent-text" />
+        <span className="text-[11px] font-medium text-text-muted">Assistant</span>
         {provider && (
           <Tooltip label={`${AI_PROVIDER_LABELS[provider.provider]} · ${provider.model}`}>
             <span tabIndex={0}><Badge tone="accent" className="font-mono">{provider.model}</Badge></span>
@@ -231,7 +231,7 @@ export function AssistantPanel({ projectId, section, openFilePath }: { projectId
             </div>
           ) : (
             <EmptyState icon={Bot} title="Assistant unavailable">
-              No AI provider is configured. Add your own key in <Link to="/app/settings" className="text-accent-primary underline">Settings → Your API keys</Link> (Gemini, Muse, Bedrock, OpenAI-compatible or Anthropic), or ask the server admin to set one. Everything else in the workspace keeps working.
+              No AI provider is configured. Add your own key in <Link to="/app/settings/providers" className="text-accent-text underline">Settings → AI providers</Link> (Gemini, Muse, Bedrock, OpenAI-compatible or Anthropic), or ask the server admin to set one. Everything else in the workspace keeps working.
             </EmptyState>
           )
         ) : (
@@ -241,9 +241,9 @@ export function AssistantPanel({ projectId, section, openFilePath }: { projectId
             ))}
             {pendingText && (
               <>
-                <div className="anim-rise ml-8 rounded-lg rounded-br-sm border border-accent-primary/20 bg-accent-primary/10 px-3 py-2 text-[13px]">{pendingText}</div>
+                <div className="anim-rise ml-8 rounded-2xl rounded-br-md bg-bg-elevated px-3.5 py-2 text-[13px]">{pendingText}</div>
                 <div className="anim-fade flex items-center gap-2 text-xs text-text-muted">
-                  <Gauge size={13} className="animate-pulse text-accent-primary" />
+                  <Gauge size={13} className="animate-pulse text-accent-text" />
                   <span className="caret">Thinking with project context </span>
                 </div>
               </>
@@ -263,7 +263,7 @@ export function AssistantPanel({ projectId, section, openFilePath }: { projectId
         {pendingSave && (
           <div role="dialog" aria-label="Save proposed file" className="anim-rise mb-2 rounded-md border border-accent-primary/30 bg-accent-primary/5 p-2 text-xs">
             <div className="mb-1 flex items-center gap-1.5 font-medium text-text-primary">
-              <FileCode2 size={12} className="text-accent-primary" />
+              <FileCode2 size={12} className="text-accent-text" />
               <span className="truncate font-mono">{pendingSave.path}</span>
             </div>
             <p className="mb-2 text-[11px] leading-snug text-text-secondary">
@@ -275,7 +275,7 @@ export function AssistantPanel({ projectId, section, openFilePath }: { projectId
             {saveError && <p role="alert" className="mb-2 text-[11px] text-error">{saveError.message}</p>}
             <div className="flex justify-end gap-1.5">
               <button type="button" onClick={() => { setPendingSave(null); saveFile.reset(); createFile.reset(); }} className="focus-ring rounded px-2 py-1 text-text-secondary hover:bg-bg-elevated">Cancel</button>
-              <button type="button" onClick={() => void confirmSave()} disabled={saveFile.isPending || createFile.isPending} className="focus-ring rounded bg-accent-primary px-2 py-1 font-medium text-bg-main hover:bg-accent-secondary disabled:opacity-60">
+              <button type="button" onClick={() => void confirmSave()} disabled={saveFile.isPending || createFile.isPending} className="focus-ring rounded bg-accent-primary px-2 py-1 font-medium text-on-accent hover:bg-accent-hover disabled:opacity-60">
                 {pendingSave.existing ? "Replace file" : "Create file"}
               </button>
             </div>
@@ -356,7 +356,7 @@ export function AssistantPanel({ projectId, section, openFilePath }: { projectId
               <IconButton icon={ImageIcon} label="Attach project photos, PDFs or videos" disabled={!available || !attachable.length} active={picker} onClick={() => setPicker((v) => !v)} className="h-7 w-7" size={14} />
               {picker && (
                 <div className="anim-pop absolute bottom-9 left-0 z-20 w-64 rounded-lg border border-border-subtle bg-bg-elevated p-2 shadow-xl">
-                  <div className="mb-1 px-1 text-[10px] font-semibold uppercase tracking-wider text-text-muted">Attach (max 4)</div>
+                  <div className="mb-1 px-1 text-[11px] font-medium text-text-muted">Attach (max 4)</div>
                   <ul className="max-h-56 overflow-y-auto">
                     {attachable.map((a) => {
                       const on = draft.assetIds.includes(a.id);
@@ -422,7 +422,7 @@ export function AssistantPanel({ projectId, section, openFilePath }: { projectId
                     aria-checked={mode === id}
                     onClick={() => setMode(id)}
                     disabled={!available}
-                    className={cn("focus-ring flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] transition-colors", mode === id ? "bg-bg-elevated text-accent-primary" : "text-text-muted hover:text-text-secondary")}
+                    className={cn("focus-ring flex items-center gap-1 rounded px-1.5 py-0.5 text-[10.5px] transition-colors", mode === id ? "bg-bg-elevated text-accent-text" : "text-text-muted hover:text-text-secondary")}
                   >
                     <Icon size={11} /> {label}
                   </button>
@@ -436,7 +436,7 @@ export function AssistantPanel({ projectId, section, openFilePath }: { projectId
                 onClick={() => void submit()}
                 disabled={!available || !draft.text.trim() || send.isPending || uploading}
                 aria-label="Send message"
-                className="focus-ring flex h-7 w-7 items-center justify-center rounded-md bg-accent-primary text-bg-main transition-all hover:bg-accent-secondary active:scale-95 disabled:bg-bg-elevated disabled:text-text-muted"
+                className="focus-ring flex h-7 w-7 items-center justify-center rounded-md bg-accent-primary text-on-accent transition-all hover:bg-accent-hover active:scale-95 disabled:bg-bg-elevated disabled:text-text-muted"
               >
                 <ArrowUp size={14} />
               </button>
@@ -471,7 +471,7 @@ function Message({
             {files.map((a) => (a.fileKind === "image" ? <img key={a.id} src={assetUrl(projectId, a.id)} alt={a.name} className="h-12 w-12 rounded border border-border-subtle object-cover" /> : <Badge key={a.id}><Paperclip size={10} />{a.name}</Badge>))}
           </div>
         )}
-        <div className="whitespace-pre-wrap rounded-lg rounded-br-sm border border-accent-primary/20 bg-accent-primary/10 px-3 py-2 text-[13px]">{m.content}</div>
+        <div className="whitespace-pre-wrap rounded-2xl rounded-br-md bg-bg-elevated px-3.5 py-2 text-[13px]">{m.content}</div>
       </div>
     );
   }

@@ -19,7 +19,7 @@ export function Wordmark() {
   return (
     <span className="flex items-center gap-2">
       <LogoMark />
-      <span className="font-mono text-[13px] font-bold tracking-[.18em] text-text-primary">MEKNOVIA</span>
+      <span className="text-[13.5px] font-semibold tracking-[.14em] text-text-primary">MEKNOVIA</span>
     </span>
   );
 }

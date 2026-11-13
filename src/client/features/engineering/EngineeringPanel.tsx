@@ -16,8 +16,8 @@ const KIT: { path: string; title: string; desc: string; icon: typeof Box; cls: s
   { path: "README.md", title: "Project spec", desc: "How it works, wiring, assembly, flashing", icon: FileText, cls: "text-information" },
   { path: "bom/price-list.json", title: "Hardware price list", desc: "Parts, quantities, suppliers, buy links", icon: Receipt, cls: "text-success" },
   { path: "hardware/circuit.json", title: "Circuit", desc: "Components, pins and nets as a live diagram", icon: CircuitBoard, cls: "text-information" },
-  { path: "cad/assembly.json", title: "3D assembly & enclosure", desc: "Part layout and a 3D-printable case", icon: Box, cls: "text-accent-secondary" },
-  { path: "firmware/main/main.ino", title: "Firmware", desc: "Board code, compiled in a sandbox", icon: Cpu, cls: "text-accent-primary" },
+  { path: "cad/assembly.json", title: "3D assembly & enclosure", desc: "Part layout and a 3D-printable case", icon: Box, cls: "text-accent-text" },
+  { path: "firmware/main/main.ino", title: "Firmware", desc: "Board code, compiled in a sandbox", icon: Cpu, cls: "text-accent-text" },
   { path: "docs/test-plan.md", title: "Test plan", desc: "What to check, simulated and on hardware", icon: ShieldCheck, cls: "text-warning" },
 ];
 
@@ -94,7 +94,7 @@ function PriceSummary({ projectId }: { projectId: string }) {
   if (!t) return null;
   return (
     <div className="mt-2 font-mono text-xs">
-      <span className="text-accent-primary">{t.total.toFixed(2)} {t.currency}</span>
+      <span className="text-accent-text">{t.total.toFixed(2)} {t.currency}</span>
       <span className="text-text-muted"> · {t.n} lines{t.unpriced ? ` · ${t.unpriced} unpriced` : ""}</span>
     </div>
   );
@@ -115,7 +115,7 @@ function ComponentInspector({ projectId }: { projectId: string }) {
 
   return (
     <section>
-      <h3 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-text-muted">Components in 3D</h3>
+      <h3 className="mb-3 text-[11px] font-medium text-text-muted">Components in 3D</h3>
       {!parts.length ? (
         <EmptyState icon={Box} title="No 3D parts yet">Parts appear here once <code className="font-mono">cad/assembly.json</code> lists them.</EmptyState>
       ) : (
@@ -123,7 +123,7 @@ function ComponentInspector({ projectId }: { projectId: string }) {
           {parts.map((p) => (
             <li key={p.id}>
               <button type="button" onClick={() => setInspect(p)} className="focus-ring w-full rounded-lg border border-border-subtle bg-bg-panel p-3 text-left text-xs transition-all hover:-translate-y-0.5 hover:border-accent-primary/40">
-                <Box size={16} className="mb-1.5 text-accent-secondary" />
+                <Box size={16} className="mb-1.5 text-accent-text" />
                 <div className="truncate font-medium">{p.label}</div>
                 <div className="truncate text-[10px] text-text-muted">{PART_SOURCE_LABELS[partSource(p)]}</div>
               </button>
@@ -135,7 +135,7 @@ function ComponentInspector({ projectId }: { projectId: string }) {
         <div className="anim-fade fixed inset-0 z-[80] flex bg-black/70 backdrop-blur-sm" onMouseDown={() => setInspect(null)} role="dialog" aria-modal="true" aria-label={`3D: ${inspect.label}`}>
           <div className="anim-pop m-auto flex h-[78vh] w-[min(1000px,94vw)] flex-col overflow-hidden rounded-xl border border-border-subtle bg-bg-panel" onMouseDown={(e) => e.stopPropagation()}>
             <div className="flex items-center gap-2 border-b border-border-subtle px-4 py-2 text-sm">
-              <Box size={15} className="text-accent-secondary" /> {inspect.label}
+              <Box size={15} className="text-accent-text" /> {inspect.label}
               <Badge className="ml-2">
                 {inspect.size ? `${inspect.size.join(" × ")} mm` : inspect.model && LIBRARY[inspect.model] ? LIBRARY[inspect.model]!.size : "size unknown"}
               </Badge>
@@ -160,7 +160,7 @@ export function DocumentationPanel({ projectId, entries }: { projectId: string; 
           {Object.entries(counts).map(([k, n]) => <Badge key={k}>{n} {k}</Badge>)}
           {!entries.length && <span className="text-text-muted">No project files yet. The export will contain the brief, uploads and research only.</span>}
         </div>
-        <a href={`/api/v1/projects/${projectId}/export`} className="focus-ring inline-flex h-9 items-center gap-2 rounded-md bg-accent-primary px-4 text-sm font-medium text-bg-main transition-colors hover:bg-accent-secondary">
+        <a href={`/api/v1/projects/${projectId}/export`} className="focus-ring inline-flex h-9 items-center gap-2 rounded-md bg-accent-primary px-4 text-sm font-medium text-on-accent transition-colors hover:bg-accent-hover">
           <Download size={15} /> Export project (.zip)
         </a>
         <p className="mt-3 text-[11px] text-text-muted">Generated content is guidance, not certified engineering. The dossier says which files were checked and how.</p>

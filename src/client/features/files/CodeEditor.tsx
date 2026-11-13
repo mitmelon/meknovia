@@ -10,6 +10,8 @@ import { Button, IconButton, Spinner } from "../../components/ui.js";
 import { Markdown } from "../../components/Markdown.js";
 import { SaveState } from "../workspace/panels/OverviewPanel.js";
 import { useRevisions, useSaveFile } from "./useFiles.js";
+import { useResolvedTheme } from "../../state/theme.js";
+import { useEditorPrefs } from "../../state/editor-prefs.js";
 import { FileStatus } from "./FileStatus.js";
 
 /**
@@ -18,6 +20,8 @@ import { FileStatus } from "./FileStatus.js";
  * it and we offer to reload instead of overwriting.
  */
 export function CodeEditor({ projectId, file, toolbar }: { projectId: string; file: ProjectFile; toolbar?: React.ReactNode }) {
+  const theme = useResolvedTheme();
+  const prefs = useEditorPrefs();
   const [value, setValue] = useState(file.content);
   const [base, setBase] = useState(file.revision);
   const [preview, setPreview] = useState(file.language === "markdown");
@@ -82,7 +86,7 @@ export function CodeEditor({ projectId, file, toolbar }: { projectId: string; fi
             <div className="h-full overflow-y-auto px-8 py-6"><div className="mx-auto max-w-3xl"><Markdown text={value} /></div></div>
           ) : (
             <Editor
-              theme="meknovia-dark"
+              theme={theme === "dark" ? "meknovia-dark" : "meknovia-light"}
               path={`${projectId}/${file.path}`}
               language={file.language}
               value={value}
@@ -90,9 +94,10 @@ export function CodeEditor({ projectId, file, toolbar }: { projectId: string; fi
               onMount={onMount}
               loading={<Spinner />}
               options={{
-                fontFamily: "JetBrains Mono, Fira Code, ui-monospace, monospace",
-                fontSize: 13,
-                minimap: { enabled: true, scale: 1 },
+                fontFamily: '"JetBrains Mono Variable", "JetBrains Mono", ui-monospace, monospace',
+                fontSize: prefs.fontSize,
+                wordWrap: prefs.wordWrap ? "on" : "off",
+                minimap: { enabled: prefs.minimap, scale: 1 },
                 smoothScrolling: true,
                 cursorSmoothCaretAnimation: "on",
                 scrollBeyondLastLine: false,
@@ -113,7 +118,7 @@ function RevisionPanel({ projectId, file, onRestore }: { projectId: string; file
   const revs = useRevisions(projectId, file.id, true);
   return (
     <aside className="anim-slide-left w-64 shrink-0 overflow-y-auto border-l border-border-subtle bg-bg-sidebar" aria-label="Revisions">
-      <div className="px-3 py-2 text-[11px] font-semibold uppercase tracking-wider text-text-muted">Revisions</div>
+      <div className="px-3 py-2 text-[11px] font-medium text-text-muted">Revisions</div>
       {revs.isLoading ? <div className="p-3"><Spinner /></div> : (
         <ul className="space-y-px">
           {revs.data?.map((r) => (
@@ -126,7 +131,7 @@ function RevisionPanel({ projectId, file, onRestore }: { projectId: string; file
               {r.revision !== file.revision && (
                 <button
                   type="button"
-                  className="focus-ring mt-1 text-[11px] text-accent-primary opacity-0 transition-opacity hover:underline group-hover:opacity-100 focus:opacity-100"
+                  className="focus-ring mt-1 text-[11px] text-accent-text opacity-0 transition-opacity hover:underline group-hover:opacity-100 focus:opacity-100"
                   onClick={async () => onRestore((await api.get<{ content: string }>(`/projects/${projectId}/files/${file.id}/revisions/${r.revision}`)).content)}
                 >
                   Load into editor (save to restore)

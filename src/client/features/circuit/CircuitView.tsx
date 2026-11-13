@@ -16,9 +16,10 @@ import "@xyflow/react/dist/style.css";
 import { Cpu } from "lucide-react";
 import type { Circuit } from "@meknovia/shared";
 import { cn } from "../../lib/cn.js";
+import { useResolvedTheme } from "../../state/theme.js";
 import type { PinSnapshot } from "../simulation/avr-runner.js";
 
-const NET_COLOR: Record<string, string> = { power: "#ef4444", ground: "#667085", signal: "#f59e0b", data: "#3b82f6" };
+const NET_COLOR: Record<string, string> = { power: "#ef4444", ground: "#8a8a8a", signal: "#f5b301", data: "#3b82f6" };
 
 type CompData = { label: string; type: string; pins: { id: string; name: string }[]; isMcu: boolean; lit: boolean; pinState?: PinSnapshot };
 
@@ -38,7 +39,7 @@ const ComponentNode = memo(function ComponentNode({ data }: NodeProps<Node<CompD
       )}
       style={{ height }}
     >
-      <div className={cn("flex items-center gap-1.5 border-b px-2 py-1 font-medium", data.isMcu ? "border-accent-primary/30 text-accent-primary" : "border-border-subtle text-text-primary")}>
+      <div className={cn("flex items-center gap-1.5 border-b px-2 py-1 font-medium", data.isMcu ? "border-accent-primary/30 text-accent-text" : "border-border-subtle text-text-primary")}>
         {data.isMcu && <Cpu size={11} />}
         <span className="truncate">{data.label}</span>
         {data.lit && <span className="ml-auto h-2 w-2 rounded-full bg-warning shadow-[0_0_8px_#eab308]" />}
@@ -48,7 +49,7 @@ const ComponentNode = memo(function ComponentNode({ data }: NodeProps<Node<CompD
         const st = data.pinState?.[p.id];
         return (
           <div key={p.id}>
-            <Handle id={p.id} type="source" position={Position.Left} style={{ top: 36 + i * rowH + 6, background: st === "high" ? "#22c55e" : "#3a4458", width: 7, height: 7, border: "none" }} />
+            <Handle id={p.id} type="source" position={Position.Left} style={{ top: 36 + i * rowH + 6, background: st === "high" ? "#22c55e" : "var(--color-text-muted)", width: 7, height: 7, border: "none" }} />
             <span className="absolute left-2 font-mono text-[9px] text-text-secondary" style={{ top: 36 + i * rowH }}>
               {p.name || p.id}
               {data.isMcu && st && st !== "input" && <span className={cn("ml-1", st === "high" ? "text-success" : "text-text-muted")}>{st === "high" ? "1" : "0"}</span>}
@@ -58,7 +59,7 @@ const ComponentNode = memo(function ComponentNode({ data }: NodeProps<Node<CompD
       })}
       {right.map((p, i) => (
         <div key={p.id}>
-          <Handle id={p.id} type="source" position={Position.Right} style={{ top: 36 + i * rowH + 6, background: "#3a4458", width: 7, height: 7, border: "none" }} />
+          <Handle id={p.id} type="source" position={Position.Right} style={{ top: 36 + i * rowH + 6, background: "var(--color-text-muted)", width: 7, height: 7, border: "none" }} />
           <span className="absolute right-2 font-mono text-[9px] text-text-secondary" style={{ top: 36 + i * rowH }}>{p.name || p.id}</span>
         </div>
       ))}
@@ -134,6 +135,7 @@ export function CircuitView({
   flow?: boolean;
   className?: string;
 }) {
+  const theme = useResolvedTheme();
   const driven = useMemo(() => drivenBy(circuit), [circuit]);
   const { nodes, edges } = useMemo(() => {
     const auto = layout(circuit);
@@ -163,8 +165,8 @@ export function CircuitView({
           type: "smoothstep",
           animated: active,
           label: rest.length === 1 || c === rest[0] ? n.name : undefined,
-          labelStyle: { fill: "#929cac", fontSize: 9 },
-          labelBgStyle: { fill: "#10141c" },
+          labelStyle: { fill: "var(--color-text-secondary)", fontSize: 10 },
+          labelBgStyle: { fill: "var(--color-bg-workspace)" },
           style: { stroke: NET_COLOR[n.kind], strokeWidth: active ? 2.5 : 1.5, opacity: pins && !active && n.kind === "signal" ? 0.45 : 1 },
         });
       }
@@ -178,7 +180,7 @@ export function CircuitView({
         nodes={nodes}
         edges={edges}
         nodeTypes={nodeTypes}
-        colorMode="dark"
+        colorMode={theme}
         fitView
         // Small circuits would otherwise be blown up past 1:1 and clipped.
         fitViewOptions={{ padding: 0.25, maxZoom: 1 }}
@@ -188,9 +190,9 @@ export function CircuitView({
         proOptions={{ hideAttribution: true }}
         minZoom={0.2}
       >
-        <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="#252d3b" />
+        <Background variant={BackgroundVariant.Dots} gap={20} size={1} color={theme === "dark" ? "#2a2a2a" : "#dcdcdc"} />
         <Controls showInteractive={false} />
-        <MiniMap pannable zoomable style={{ width: 140, height: 90 }} maskColor="rgba(11,13,18,.7)" nodeColor={(n) => ((n.data as CompData).isMcu ? "#f59e0b" : "#3a4458")} />
+        <MiniMap pannable zoomable style={{ width: 140, height: 90 }} maskColor={theme === "dark" ? "rgba(10,10,10,.7)" : "rgba(255,255,255,.7)"} nodeColor={(n) => ((n.data as CompData).isMcu ? "#f5b301" : "#8a8a8a")} />
       </ReactFlow>
     </div>
   );

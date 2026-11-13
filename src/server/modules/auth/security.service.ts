@@ -76,6 +76,13 @@ export class SecurityService {
     await this.db.collection(COLLECTIONS.sessions).deleteMany({ userId: u._id, token: { $ne: currentToken ?? "" } });
   }
 
+  /** Sign out every session except the one making the request. Returns how many were ended. */
+  async revokeOtherSessions(userId: string, currentToken: string | undefined): Promise<number> {
+    const u = await this.user(userId);
+    const res = await this.db.collection(COLLECTIONS.sessions).deleteMany({ userId: u._id, token: { $ne: currentToken ?? "" } });
+    return res.deletedCount;
+  }
+
   /** Start TOTP enrollment. The secret only becomes active after confirmTotp. */
   async beginTotp(userId: string) {
     const u = await this.user(userId);

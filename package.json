@@ -2,7 +2,7 @@
   "name": "meknovia",
   "version": "0.1.0",
   "private": true,
-  "description": "MEKNOVIA — Build what the world forgot. Invent what it hasn't seen.",
+  "description": "MEKNOVIA \u2014 Build what the world forgot. Invent what it hasn't seen.",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {
@@ -19,7 +19,8 @@
     "worker": "NODE_ENV=production tsx src/server/workers/index.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest --run",
-    "test:e2e": "vitest --run --config vitest.e2e.config.ts"
+    "test:e2e": "vitest --run --config vitest.e2e.config.ts",
+    "docs:screenshots": "tsx scripts/capture.ts"
   },
   "dependencies": {
     "@fastify/cookie": "11.1.5",
@@ -27,6 +28,8 @@
     "@fastify/multipart": "10.1.8",
     "@fastify/static": "10.1.10",
     "@fastify/websocket": "11.3.7",
+    "@fontsource-variable/geist": "5.3.0",
+    "@fontsource-variable/jetbrains-mono": "5.3.0",
     "@monaco-editor/react": "4.7.0",
     "@tanstack/react-query": "5.107.1",
     "@xyflow/react": "12.12.1",

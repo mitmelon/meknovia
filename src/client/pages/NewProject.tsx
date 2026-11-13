@@ -235,7 +235,7 @@ export function NewProject() {
                         onClick={() => setTools((x) => (on ? x.filter((y) => y !== t) : [...x, t]))}
                         className={cn(
                           "focus-ring flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs transition-all duration-150 active:scale-95",
-                          on ? "border-accent-primary bg-accent-primary/10 text-accent-primary" : "border-border-subtle text-text-secondary hover:border-text-muted",
+                          on ? "border-accent-primary bg-accent-primary/10 text-accent-text" : "border-border-subtle text-text-secondary hover:border-text-muted",
                         )}
                       >
                         {on && <Check size={12} />} {t}
@@ -356,7 +356,7 @@ function Stepper({ step }: { step: Step }) {
           <span
             className={cn(
               "flex h-6 w-6 shrink-0 items-center justify-center rounded-full border font-mono text-[11px] transition-all duration-300",
-              i < step ? "border-accent-primary bg-accent-primary text-bg-main" : i === step ? "border-accent-primary text-accent-primary" : "border-border-subtle text-text-muted",
+              i < step ? "border-accent-primary bg-accent-primary text-on-accent" : i === step ? "border-accent-primary text-accent-text" : "border-border-subtle text-text-muted",
             )}
           >
             {i < step ? <Check size={12} /> : i + 1}
@@ -387,7 +387,7 @@ function Nav({ back, next, nextLabel, nextDisabled, backDisabled, primary }: { b
 }
 
 function RunGlyph({ state, icon: Icon }: { state: RunState[keyof RunState]; icon: typeof Search }) {
-  if (state === "run") return <Loader2 size={15} className="animate-spin text-accent-primary" />;
+  if (state === "run") return <Loader2 size={15} className="animate-spin text-accent-text" />;
   if (state === "done") return <Check size={15} className="anim-pop text-success" />;
   if (state === "error") return <X size={15} className="text-error" />;
   if (state === "skip") return <CircleDashed size={15} className="text-text-muted" />;

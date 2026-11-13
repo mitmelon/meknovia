@@ -62,7 +62,7 @@ export function OverviewPanel({ project }: { project: Project }) {
             aria-label="Project status"
             value={project.status}
             onChange={(e) => save.mutate({ status: e.target.value as ProjectStatus })}
-            className="w-full cursor-pointer bg-transparent font-mono text-sm text-text-primary focus:outline-none"
+            className="w-full cursor-pointer bg-transparent text-[15px] font-medium text-text-primary focus:outline-none"
           >
             {PROJECT_STATUSES.map((s) => (
               <option key={s} value={s} disabled={s === "completed"}>
@@ -73,20 +73,20 @@ export function OverviewPanel({ project }: { project: Project }) {
         </Stat>
         <Stat label="Verification">
           <Tooltip label="Raised only by real evidence: simulation results, build photos, recorded tests.">
-            <span tabIndex={0} className="focus-ring font-mono text-sm capitalize">{project.verification.level}</span>
+            <span tabIndex={0} className="focus-ring text-[15px] font-medium capitalize">{project.verification.level}</span>
           </Tooltip>
         </Stat>
-        <Stat label="Revision"><span className="font-mono text-sm">rev {project.currentRevision}</span></Stat>
+        <Stat label="Version"><span className="text-[15px] font-medium">Revision {project.currentRevision}</span></Stat>
         <Stat label="Buildability">
           <Tooltip label="Buildability scoring arrives with the BOM and engineering modules (Phase 2).">
-            <span tabIndex={0} className="focus-ring font-mono text-sm text-text-muted">{project.buildability ? `${project.buildability.score}/100` : "not assessed"}</span>
+            <span tabIndex={0} className="focus-ring text-[15px] text-text-muted">{project.buildability ? `${project.buildability.score}/100` : "not assessed"}</span>
           </Tooltip>
         </Stat>
       </div>
 
       <div className="mb-6 rounded-lg border border-border-subtle bg-bg-panel">
         <div className="flex items-center justify-between border-b border-border-subtle px-4 py-2.5">
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-text-muted">Project brief</h3>
+          <h3 className="text-xs font-medium text-text-muted">Project brief</h3>
           {!editing ? (
             <Button size="xs" variant="ghost" onClick={() => setEditing(true)}><Pencil size={12} /> Edit</Button>
           ) : (
@@ -136,7 +136,7 @@ export function OverviewPanel({ project }: { project: Project }) {
 function Stat({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="rounded-lg border border-border-subtle bg-bg-panel px-4 py-3 transition-colors hover:border-text-muted/40">
-      <div className="mb-1 text-[10px] font-semibold uppercase tracking-wider text-text-muted">{label}</div>
+      <div className="mb-1 text-[11px] font-medium text-text-muted">{label}</div>
       {children}
     </div>
   );
@@ -144,11 +144,11 @@ function Stat({ label, children }: { label: string; children: React.ReactNode })
 
 function Jump({ icon: Icon, label, value, onClick }: { icon: typeof Usb; label: string; value: string; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} className="focus-ring group flex items-center gap-3 rounded-lg border border-border-subtle bg-bg-panel p-4 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-accent-primary/40">
-      <Icon size={18} className="text-accent-primary transition-transform group-hover:scale-110" />
+    <button type="button" onClick={onClick} className="focus-ring group flex items-center gap-3 rounded-xl border border-border-subtle/70 bg-bg-panel p-4 text-left transition-colors hover:bg-bg-elevated">
+      <Icon size={18} className="text-accent-text transition-transform group-hover:scale-110" />
       <div>
         <div className="text-sm font-medium">{label}</div>
-        <div className="font-mono text-[11px] text-text-muted">{value}</div>
+        <div className="text-xs text-text-muted">{value}</div>
       </div>
     </button>
   );

@@ -87,7 +87,7 @@ export function CommandPalette() {
             const Icon = c.icon;
             return (
               <li key={c.id}>
-                {header && <div className="px-4 pb-1 pt-2 text-[10px] font-semibold uppercase tracking-wider text-text-muted">{header}</div>}
+                {header && <div className="px-4 pb-1 pt-2 text-[11px] font-medium text-text-muted">{header}</div>}
                 <div
                   id={`cmd-${c.id}`}
                   role="option"
@@ -97,10 +97,10 @@ export function CommandPalette() {
                   onClick={() => run(c)}
                   className={cn(
                     "mx-2 flex cursor-pointer items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors",
-                    i === index ? "bg-accent-primary/10 text-text-primary" : "text-text-secondary",
+                    i === index ? "bg-bg-elevated text-text-primary" : "text-text-secondary",
                   )}
                 >
-                  {Icon && <Icon size={15} className={i === index ? "text-accent-primary" : "text-text-muted"} />}
+                  {Icon && <Icon size={15} className={i === index ? "text-accent-text" : "text-text-muted"} />}
                   <span className="flex-1">{c.title}</span>
                   {c.shortcut && <Kbd>{c.shortcut}</Kbd>}
                   {i === index && <CornerDownLeft size={13} className="text-text-muted" />}

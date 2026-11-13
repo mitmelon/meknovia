@@ -94,13 +94,13 @@ function CodeBlock({ lang, code, onSaveFile }: { lang: string; code: string; onS
   return (
     <div className="my-2 overflow-hidden rounded-md border border-border-subtle bg-bg-main">
       <div className="flex items-center justify-between gap-2 border-b border-border-subtle px-2 py-1">
-        <span className="truncate font-mono text-[10px] uppercase tracking-wide text-text-muted">{proposal ? proposal.path : lang || "code"}</span>
+        <span className="truncate font-mono text-[10px]  text-text-muted">{proposal ? proposal.path : lang || "code"}</span>
         <div className="flex shrink-0 items-center gap-1">
           {proposal && (
             <button
               type="button"
               onClick={() => onSaveFile!(proposal.path, proposal.content)}
-              className="focus-ring flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-accent-primary hover:bg-bg-elevated"
+              className="focus-ring flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] text-accent-text hover:bg-bg-elevated"
               aria-label={`Save to ${proposal.path}`}
             >
               <Save size={11} /> Save to file

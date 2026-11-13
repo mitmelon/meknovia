@@ -27,6 +27,7 @@ import { Wordmark } from "../components/Logo.js";
 import { Tooltip } from "../components/Tooltip.js";
 import { IconButton, Spinner } from "../components/ui.js";
 import { Kbd } from "../components/Kbd.js";
+import { ThemeToggle } from "../components/ThemeToggle.js";
 
 const RAIL = [
   { to: "/app", icon: Home, label: "Home", end: true },
@@ -83,7 +84,7 @@ export function AppLayout() {
   return (
     <div className="flex h-full flex-col bg-bg-main text-text-primary">
       {/* Top application bar */}
-      <header className="flex h-11 shrink-0 items-center gap-2 border-b border-border-subtle bg-bg-sidebar px-2">
+      <header className="flex h-12 shrink-0 items-center gap-2 border-b border-border-subtle bg-bg-sidebar px-3">
         <IconButton icon={PanelLeft} label={railCollapsed ? "Show activity rail" : "Hide activity rail"} onClick={() => toggle("railCollapsed")} className="hidden md:flex" />
         <Link to="/app" className="focus-ring rounded px-1" aria-label="MEKNOVIA home">
           <Wordmark />
@@ -92,7 +93,7 @@ export function AppLayout() {
         <button
           type="button"
           onClick={() => setOpen(true)}
-          className="focus-ring mx-auto hidden h-7 w-full max-w-md items-center gap-2 rounded-md border border-border-subtle bg-bg-main px-3 text-xs text-text-muted transition-colors hover:border-text-muted hover:text-text-secondary sm:flex"
+          className="focus-ring mx-auto hidden h-8 w-full max-w-lg items-center gap-2 rounded-full bg-bg-panel px-3.5 text-[13px] text-text-muted transition-colors hover:bg-bg-elevated hover:text-text-secondary sm:flex"
           aria-label="Search and run commands"
         >
           <Search size={13} />
@@ -103,14 +104,15 @@ export function AppLayout() {
         <div className="ml-auto flex items-center gap-0.5 sm:ml-0">
           <IconButton icon={Search} label="Command palette" shortcut={`${MOD}+K`} onClick={() => setOpen(true)} className="sm:hidden" />
           <Tooltip label="New project">
-            <Link to="/app/projects/new" aria-label="New project" className="focus-ring flex h-8 items-center gap-1.5 rounded-md bg-accent-primary px-2.5 text-xs font-medium text-bg-main transition-colors hover:bg-accent-secondary">
+            <Link to="/app/projects/new" aria-label="New project" className="focus-ring flex h-8 items-center gap-1.5 rounded-full bg-accent-primary px-3.5 text-[13px] font-medium text-on-accent transition-colors hover:bg-accent-hover">
               <Plus size={14} /> <span className="hidden lg:inline">New</span>
             </Link>
           </Tooltip>
+          <ThemeToggle />
           <IconButton icon={Bell} label="Notifications: planned, not yet available" disabled />
           <IconButton icon={HelpCircle} label={`Keyboard shortcuts: ${MOD}+K commands · ${MOD}+B explorer · ${MOD}+J bottom panel · ${MOD}+I assistant`} />
           <Tooltip label={`${user.displayName ?? user.email} · Settings`}>
-            <Link to="/app/settings" aria-label="Account settings" className="focus-ring ml-1 flex h-7 w-7 items-center justify-center rounded-full border border-accent-primary/40 bg-accent-primary/10 font-mono text-[10px] font-bold text-accent-primary transition-transform hover:scale-105">
+            <Link to="/app/settings" aria-label="Account settings" className="focus-ring ml-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-bg-elevated text-[11px] font-semibold text-text-primary transition-colors hover:bg-border-subtle">
               {initials}
             </Link>
           </Tooltip>
@@ -131,7 +133,7 @@ export function AppLayout() {
           aria-label="Primary"
           className={cn(
             "hidden shrink-0 flex-col items-center gap-1 border-r border-border-subtle bg-bg-sidebar py-2 transition-[width,opacity] duration-200 md:flex",
-            railCollapsed ? "w-0 overflow-hidden border-r-0 opacity-0" : "w-12 opacity-100",
+            railCollapsed ? "w-0 overflow-hidden border-r-0 opacity-0" : "w-14 opacity-100",
           )}
         >
           {RAIL.map(({ to, icon: Icon, label, end }) => (
@@ -142,14 +144,14 @@ export function AppLayout() {
                 aria-label={label}
                 className={({ isActive }) =>
                   cn(
-                    "focus-ring relative flex h-10 w-10 items-center justify-center rounded-md transition-colors duration-150",
+                    "focus-ring relative flex h-10 w-10 items-center justify-center rounded-lg transition-colors duration-150",
                     isActive
-                      ? "text-accent-primary before:absolute before:-left-1 before:top-2 before:h-6 before:w-0.5 before:rounded before:bg-accent-primary"
-                      : "text-text-muted hover:bg-bg-elevated hover:text-text-primary",
+                      ? "bg-bg-elevated text-text-primary before:absolute before:-left-2 before:top-2.5 before:h-5 before:w-[3px] before:rounded-r before:bg-accent-primary"
+                      : "text-text-muted hover:bg-bg-panel hover:text-text-primary",
                   )
                 }
               >
-                <Icon size={19} />
+                <Icon size={20} strokeWidth={1.75} />
               </NavLink>
             </Tooltip>
           ))}
@@ -160,10 +162,10 @@ export function AppLayout() {
               aria-label="Settings"
               className={({ isActive }) =>
                 cn("focus-ring flex h-10 w-10 items-center justify-center rounded-md transition-colors",
-                  isActive ? "text-accent-primary" : "text-text-muted hover:bg-bg-elevated hover:text-text-primary")
+                  isActive ? "bg-bg-elevated text-text-primary" : "text-text-muted hover:bg-bg-panel hover:text-text-primary")
               }
             >
-              <SettingsIcon size={19} />
+              <SettingsIcon size={20} strokeWidth={1.75} />
             </NavLink>
           </Tooltip>
         </nav>
@@ -181,7 +183,7 @@ export function AppLayout() {
       <nav aria-label="Primary" className="flex shrink-0 justify-around border-t border-border-subtle bg-bg-sidebar py-1 md:hidden">
         {[...RAIL.slice(0, 4), { to: "/app/settings", icon: SettingsIcon, label: "Settings", end: false }].map(({ to, icon: Icon, label, end }) => (
           <NavLink key={to} to={to} end={end} aria-label={label}
-            className={({ isActive }) => cn("flex flex-col items-center gap-0.5 rounded px-3 py-1 text-[10px]", isActive ? "text-accent-primary" : "text-text-muted")}>
+            className={({ isActive }) => cn("flex flex-col items-center gap-0.5 rounded px-3 py-1 text-[10px]", isActive ? "text-accent-text" : "text-text-muted")}>
             <Icon size={18} />
             {label}
           </NavLink>

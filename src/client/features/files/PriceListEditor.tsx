@@ -122,7 +122,7 @@ function Table({ projectId, file, initial, onRaw }: { projectId: string; file: P
           <EmptyState icon={Receipt} title="No parts yet">Add parts below, or generate project files to get a parts list.</EmptyState>
         ) : (
           <table className="mt-2 w-full min-w-[900px] text-xs">
-            <thead className="sticky top-0 z-10 bg-bg-workspace text-left text-[10px] uppercase tracking-wider text-text-muted">
+            <thead className="sticky top-0 z-10 bg-bg-workspace text-left text-[11px] text-text-muted">
               <tr className="border-b border-border-subtle">
                 <th className="px-4 py-2">Part</th>
                 <th className="px-2 py-2">Qty</th>
@@ -150,8 +150,8 @@ function Table({ projectId, file, initial, onRaw }: { projectId: string; file: P
 function Total({ label, value, strong, warn }: { label: string; value: string; strong?: boolean; warn?: boolean }) {
   return (
     <div className="rounded-lg border border-border-subtle bg-bg-panel px-3 py-2">
-      <div className="text-[10px] uppercase tracking-wider text-text-muted">{label}</div>
-      <div className={cn("mt-0.5 font-mono", strong ? "text-base text-accent-primary" : "text-sm", warn && "text-warning")}>{value}</div>
+      <div className="text-[11px] text-text-muted">{label}</div>
+      <div className={cn("mt-0.5 font-mono", strong ? "text-base text-accent-text" : "text-sm", warn && "text-warning")}>{value}</div>
     </div>
   );
 }

@@ -44,7 +44,7 @@ export function Login() {
       <Panel className="w-full max-w-sm p-8">
         {mfaToken ? (
           <>
-            <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-accent-primary/10 text-accent-primary">
+            <div className="mb-3 flex h-9 w-9 items-center justify-center rounded-lg bg-accent-primary/10 text-accent-text">
               <ShieldCheck size={18} />
             </div>
             <h1 className="mb-1 text-xl font-semibold">Two-factor check</h1>
@@ -72,7 +72,7 @@ export function Login() {
               </Button>
             </form>
             <div className="mt-6 flex justify-between text-sm">
-              <button type="button" className="text-accent-primary hover:underline" onClick={() => { setUseRecovery((v) => !v); setCode(""); }}>
+              <button type="button" className="text-accent-text hover:underline" onClick={() => { setUseRecovery((v) => !v); setCode(""); }}>
                 {useRecovery ? "Use authenticator code" : "Use a recovery code"}
               </button>
               <button type="button" className="text-text-secondary hover:underline" onClick={() => { setMfaToken(null); setCode(""); }}>
@@ -98,7 +98,7 @@ export function Login() {
             </form>
             <p className="mt-6 text-center text-sm text-text-secondary">
               No account?{" "}
-              <Link to="/register" className="text-accent-primary hover:underline">
+              <Link to="/register" className="text-accent-text hover:underline">
                 Create one
               </Link>
             </p>

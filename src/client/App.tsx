@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
 import { Spinner } from "./components/ui.js";
 import { AppLayout } from "./layouts/AppLayout.js";
+import { useApplyTheme } from "./state/theme.js";
 
 // Route-level code splitting: each page loads on demand.
 const named = <K extends string>(load: () => Promise<Record<K, React.ComponentType>>, name: K) =>
@@ -22,6 +23,7 @@ const Community = named(() => import("./pages/Community.js"), "Community");
 const Settings = named(() => import("./pages/Settings.js"), "Settings");
 
 export default function App() {
+  useApplyTheme();
   return (
     <Suspense fallback={<div className="flex h-full items-center justify-center bg-bg-main"><Spinner /></div>}>
       <Routes>
@@ -40,6 +42,7 @@ export default function App() {
           <Route path="components" element={<ComponentsPage />} />
           <Route path="community" element={<Community />} />
           <Route path="settings" element={<Settings />} />
+          <Route path="settings/:tab" element={<Settings />} />
         </Route>
       </Routes>
     </Suspense>

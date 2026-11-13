@@ -37,7 +37,7 @@ import { Tooltip } from "../components/Tooltip.js";
 import { Kbd } from "../components/Kbd.js";
 
 export const TYPE_META: Record<ProjectType, { icon: typeof Compass; tone: string; blurb: string }> = {
-  reconstruction: { icon: Compass, tone: "text-accent-primary", blurb: "Rebuild a forgotten invention or historical device from evidence." },
+  reconstruction: { icon: Compass, tone: "text-accent-text", blurb: "Rebuild a forgotten invention or historical device from evidence." },
   invention: { icon: Lightbulb, tone: "text-warning", blurb: "Turn your idea, sketch or photo into a buildable design." },
   restoration: { icon: Wrench, tone: "text-information", blurb: "Diagnose and repair broken hardware, even with missing parts." },
   experiment: { icon: FlaskConical, tone: "text-success", blurb: "Learn by building a small, guided experiment." },
@@ -74,15 +74,14 @@ export function Dashboard() {
       <section className="flex min-w-0 flex-1 flex-col">
         <div className="flex h-9 shrink-0 items-end border-b border-border-subtle bg-bg-sidebar">
           <div className="flex h-full items-center gap-2 border-r border-border-subtle border-t-2 border-t-accent-primary bg-bg-workspace px-4 text-xs text-text-primary">
-            <Activity size={13} className="text-accent-primary" /> Welcome
+            <Activity size={13} className="text-accent-text" /> Welcome
           </div>
         </div>
 
         <div className="blueprint min-h-0 flex-1 overflow-y-auto">
           <div className="mx-auto max-w-4xl px-6 py-8 md:px-10">
             <div className="anim-rise mb-8">
-              <p className="font-mono text-xs text-accent-primary">// workspace</p>
-              <h1 className="mt-1 text-2xl font-semibold tracking-tight">
+              <h1 className="text-3xl font-semibold tracking-tight">
                 Welcome back{user?.displayName ? `, ${user.displayName}` : ""}.
               </h1>
               <p className="mt-1 text-sm text-text-secondary">Pick up where you left off, or start something new.</p>
@@ -97,23 +96,23 @@ export function Dashboard() {
                 <div className="flex items-center gap-4 p-5">
                   <TypeIcon type={latest.type} large />
                   <div className="min-w-0 flex-1">
-                    <div className="text-[10px] font-semibold uppercase tracking-wider text-text-muted">Continue working</div>
+                    <div className="text-[11px] font-medium text-text-muted">Continue working</div>
                     <div className="mt-0.5 truncate text-base font-semibold">{latest.title}</div>
                     <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-text-muted">
                       <Badge tone="info">{PROJECT_STATUS_LABELS[latest.status]}</Badge>
-                      <span className="font-mono">rev {latest.currentRevision}</span>
+                      <span>Version {latest.currentRevision}</span>
                       <span>·</span>
                       <span>updated {timeAgo(latest.updatedAt)}</span>
                     </div>
                   </div>
-                  <span className="flex items-center gap-1 text-xs font-medium text-accent-primary">
+                  <span className="flex items-center gap-1 text-xs font-medium text-accent-text">
                     Open <ArrowRight size={14} className="transition-transform group-hover:translate-x-1" />
                   </span>
                 </div>
               </Link>
             )}
 
-            <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-wider text-text-muted">Start</h2>
+            <h2 className="mb-3 text-[11px] font-medium text-text-muted">Start</h2>
             <div className="stagger mb-10 grid gap-3 sm:grid-cols-2">
               {PROJECT_TYPES.map((t) => (
                 <Link
@@ -131,7 +130,7 @@ export function Dashboard() {
               ))}
             </div>
 
-            <h2 className="mb-3 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+            <h2 className="mb-3 flex items-center gap-2 text-[11px] font-medium text-text-muted">
               <Activity size={12} /> Engineering activity
             </h2>
             <div className="overflow-hidden rounded-lg border border-border-subtle bg-bg-panel/80">
@@ -152,7 +151,7 @@ export function Dashboard() {
                           <span className="mx-2 text-text-muted">›</span>
                           {e.message}
                         </span>
-                        <span className="shrink-0 font-mono text-[11px] text-text-muted">{timeAgo(e.createdAt)}</span>
+                        <span className="shrink-0 text-xs text-text-muted">{timeAgo(e.createdAt)}</span>
                       </Link>
                     </li>
                   ))}
@@ -193,7 +192,7 @@ function ProjectExplorer({ projects, loading }: { projects: Project[]; loading: 
   return (
     <aside className="hidden w-64 shrink-0 flex-col border-r border-border-subtle bg-bg-sidebar lg:flex" aria-label="Project explorer">
       <div className="flex h-9 items-center justify-between px-3">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-text-muted">Explorer</span>
+        <span className="text-[11px] font-medium text-text-muted">Explorer</span>
         <IconButton icon={Plus} label="New project" size={14} onClick={() => navigate("/app/projects/new")} className="h-6 w-6" />
       </div>
       <div className="px-2 pb-2">
@@ -229,7 +228,7 @@ function ProjectExplorer({ projects, loading }: { projects: Project[]; loading: 
                   {open ? <ChevronDown size={13} /> : <ChevronRight size={13} />}
                   <Icon size={13} className={TYPE_META[type].tone} />
                   <span className="flex-1 truncate capitalize">{type}</span>
-                  <span className="font-mono text-[10px] text-text-muted">{items.length}</span>
+                  <span className="text-[11px] text-text-muted">{items.length}</span>
                 </button>
                 {open && (
                   <ul role="group" className="anim-fade">
@@ -351,7 +350,7 @@ function SidePanel() {
 function PanelSection({ icon: Icon, title, children }: { icon: typeof Usb; title: string; children: React.ReactNode }) {
   return (
     <section className="border-b border-border-subtle px-3 py-3">
-      <h2 className="mb-2 flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+      <h2 className="mb-2 flex items-center gap-1.5 text-[11px] font-medium text-text-muted">
         <Icon size={12} /> {title}
       </h2>
       {children}

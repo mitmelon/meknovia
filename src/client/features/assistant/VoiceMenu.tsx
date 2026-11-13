@@ -35,7 +35,7 @@ export function VoiceMenu({ providers, listenEngine, speakEngine }: { providers:
 
   const select = (dir: "listen" | "speak", label: string) => (
     <label className="block">
-      <span className="mb-1 block text-[10.5px] font-semibold uppercase tracking-wider text-text-muted">{label}</span>
+      <span className="mb-1 block text-[11px] font-medium text-text-muted">{label}</span>
       <select value={prefs[dir]} onChange={(e) => prefs.set({ [dir]: e.target.value as VoiceSource })} className="input h-8 w-full text-xs">
         {OPTIONS.map((o) => <option key={o.id} value={o.id}>{o.label}</option>)}
       </select>
@@ -53,7 +53,7 @@ export function VoiceMenu({ providers, listenEngine, speakEngine }: { providers:
           <p className="-mt-2 text-[11px] text-text-muted">Now: {engineText(speakEngine, providers?.textToSpeech ?? null, "browser voice")}</p>
           <p className="border-t border-border-subtle pt-2 text-[11px] leading-snug text-text-muted">
             Browser: free, but not in every browser, and Chrome sends your audio to Google's speech service. AI provider: each spoken turn is sent through the server to your provider's speech model (Gemini, OpenAI or Meta) and isn't stored here. Add keys in{" "}
-            <Link to="/app/settings" className="text-accent-primary underline">Settings</Link>.
+            <Link to="/app/settings/voice" className="text-accent-text underline">Settings → Voice &amp; camera</Link>.
           </p>
         </div>
       )}

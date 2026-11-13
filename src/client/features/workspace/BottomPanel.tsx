@@ -55,14 +55,14 @@ export function BottomPanel({ projectId, tasks }: { projectId: string; tasks: Ta
                 aria-selected={isActive}
                 onClick={() => set({ bottomTab: t.id })}
                 className={cn(
-                  "focus-ring relative flex h-7 items-center gap-1.5 whitespace-nowrap rounded px-2 text-[11px] uppercase tracking-wide transition-colors",
+                  "focus-ring relative flex h-7 items-center gap-1.5 whitespace-nowrap rounded px-2 text-[11px]  transition-colors",
                   isActive ? "text-text-primary" : "text-text-muted hover:text-text-secondary",
                   t.planned && !isActive && "opacity-60",
                 )}
               >
                 <Icon size={12} />
                 {t.label}
-                {t.id === "activity" && running > 0 && <span className="rounded bg-accent-primary px-1 font-mono text-[9px] text-bg-main">{running}</span>}
+                {t.id === "activity" && running > 0 && <span className="rounded bg-accent-primary px-1 font-mono text-[9px] text-on-accent">{running}</span>}
                 {t.id === "serial" && serialLive && <StatusDot tone="success" live />}
                 {isActive && <span className="absolute inset-x-1 -bottom-0.5 h-px bg-accent-primary" />}
               </button>
@@ -145,7 +145,7 @@ function SerialMonitor() {
           setInput("");
         }}
       >
-        <span className="font-mono text-xs text-accent-primary">›</span>
+        <span className="font-mono text-xs text-accent-text">›</span>
         <input
           value={input}
           onChange={(e) => setInput(e.target.value)}
@@ -185,7 +185,7 @@ function ActivityList({ tasks }: { tasks: TaskRow[] }) {
         const live = t.status === "pending" || t.status === "active";
         return (
           <li key={t.id} className="flex items-center gap-3 px-3 py-1.5">
-            {t.status === "completed" ? <Check size={13} className="text-success" /> : t.status === "failed" ? <X size={13} className="text-error" /> : live ? <Loader2 size={13} className="animate-spin text-accent-primary" /> : <CircleDashed size={13} className="text-text-muted" />}
+            {t.status === "completed" ? <Check size={13} className="text-success" /> : t.status === "failed" ? <X size={13} className="text-error" /> : live ? <Loader2 size={13} className="animate-spin text-accent-text" /> : <CircleDashed size={13} className="text-text-muted" />}
             <span className="w-32 shrink-0 text-text-secondary">{t.taskType}</span>
             <span className={cn("min-w-0 flex-1 truncate", t.status === "failed" ? "text-error" : "text-text-muted")} title={t.error ?? t.message ?? ""}>
               {t.status === "failed" ? t.error : t.message}
@@ -211,7 +211,7 @@ function Logs({ projectId }: { projectId: string }) {
       {(data?.events ?? []).map((e) => (
         <li key={e.id} className="flex gap-3">
           <span className="shrink-0 text-text-muted">{new Date(e.createdAt).toLocaleString()}</span>
-          <span className="shrink-0 text-accent-primary">{e.type}</span>
+          <span className="shrink-0 text-accent-text">{e.type}</span>
           <span className="text-text-secondary">{e.message}</span>
         </li>
       ))}

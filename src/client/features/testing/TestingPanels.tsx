@@ -126,7 +126,7 @@ function Issue({ projectId, issue, onChange, onAsk }: { projectId: string; issue
         <span className="ml-auto text-text-muted">{timeAgo(issue.reportedAt)}</span>
       </div>
       {issue.possibleCauses.length > 0 && (
-        <div className="mt-3"><div className="mb-1 text-[10.5px] font-semibold uppercase tracking-wider text-text-muted">Possible causes</div>
+        <div className="mt-3"><div className="mb-1 text-[11px] font-medium text-text-muted">Possible causes</div>
           <ol className="list-inside list-decimal space-y-0.5 text-text-secondary">{issue.possibleCauses.map((c, n) => <li key={n}>{c}</li>)}</ol>
         </div>
       )}

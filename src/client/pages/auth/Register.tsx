@@ -65,7 +65,7 @@ export function Register() {
         </form>
         <p className="mt-6 text-center text-sm text-text-secondary">
           Already registered?{" "}
-          <Link to="/login" className="text-accent-primary hover:underline">
+          <Link to="/login" className="text-accent-text hover:underline">
             Log in
           </Link>
         </p>

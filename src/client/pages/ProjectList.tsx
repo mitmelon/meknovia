@@ -60,7 +60,7 @@ export function ProjectList() {
             <EmptyState icon={FolderKanban} title={search ? "No projects match" : "No projects yet"} action={!search && <Link to="/app/projects/new"><Button size="sm"><Plus size={14} /> Create one</Button></Link>} />
           ) : (
             <table className="w-full text-sm">
-              <thead className="border-b border-border-subtle text-left text-[10px] uppercase tracking-wider text-text-muted">
+              <thead className="border-b border-border-subtle text-left text-[11px] text-text-muted">
                 <tr>
                   <th className="px-4 py-2 font-semibold">Project</th>
                   <th className="hidden px-4 py-2 font-semibold md:table-cell">Type</th>
@@ -82,13 +82,13 @@ export function ProjectList() {
                         <TypeIcon type={p.type} />
                         <div className="min-w-0">
                           <div className="truncate font-medium">{p.title}</div>
-                          <div className="truncate font-mono text-[11px] text-text-muted">{p.slug} · rev {p.currentRevision}</div>
+                          <div className="truncate text-xs text-text-muted">Version {p.currentRevision}</div>
                         </div>
                       </div>
                     </td>
                     <td className="hidden px-4 py-3 text-xs text-text-secondary md:table-cell">{PROJECT_TYPE_LABELS[p.type]}</td>
                     <td className="px-4 py-3"><Badge tone="info">{PROJECT_STATUS_LABELS[p.status]}</Badge></td>
-                    <td className="hidden px-4 py-3 text-right font-mono text-[11px] text-text-muted sm:table-cell">{timeAgo(p.updatedAt)}</td>
+                    <td className="hidden px-4 py-3 text-right text-xs text-text-muted sm:table-cell">{timeAgo(p.updatedAt)}</td>
                   </tr>
                 ))}
               </tbody>

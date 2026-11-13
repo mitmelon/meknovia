@@ -31,7 +31,7 @@ export function PlannedPage({
           {bullets.length > 0 && (
             <ul className="stagger space-y-2 border-t border-border-subtle px-6 py-5 text-sm text-text-secondary">
               {bullets.map((b) => (
-                <li key={b} className="flex gap-2"><span className="text-accent-primary">▹</span>{b}</li>
+                <li key={b} className="flex gap-2"><span className="text-accent-text">▹</span>{b}</li>
               ))}
             </ul>
           )}

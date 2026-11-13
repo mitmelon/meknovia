@@ -44,7 +44,7 @@ function Structured({ projectId, file, kind }: { projectId: string; file: Projec
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border-subtle bg-bg-panel px-3 text-xs">
-        <Icon size={14} className={kind === "circuit" ? "text-information" : "text-accent-secondary"} />
+        <Icon size={14} className={kind === "circuit" ? "text-information" : "text-accent-text"} />
         <span className="font-mono text-text-secondary">{file.path}</span>
         <span className="font-mono text-text-muted">rev {file.revision}</span>
         <div className="flex-1" />

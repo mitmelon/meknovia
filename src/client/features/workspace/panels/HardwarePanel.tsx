@@ -97,7 +97,7 @@ export function HardwarePanel({ projectId }: { projectId: string }) {
         </div>
       )}
 
-      <h3 className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-text-muted">Devices used in this project</h3>
+      <h3 className="mb-2 text-[11px] font-medium text-text-muted">Devices used in this project</h3>
       {devices.isLoading ? (
         <Skeleton className="h-16" />
       ) : !devices.data?.length ? (

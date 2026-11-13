@@ -134,7 +134,7 @@ export function FilesPanel({ projectId }: { projectId: string }) {
               onClick={() => setFilter(f.id)}
               className={cn(
                 "focus-ring rounded-full border px-3 py-1 text-xs transition-all duration-150",
-                filter === f.id ? "border-accent-primary bg-accent-primary/10 text-accent-primary" : "border-border-subtle text-text-secondary hover:border-text-muted",
+                filter === f.id ? "border-accent-primary bg-accent-primary/10 text-accent-text" : "border-border-subtle text-text-secondary hover:border-text-muted",
               )}
             >
               {f.label} <span className="ml-1 font-mono text-[10px] opacity-70">{count}</span>
@@ -336,7 +336,7 @@ function GenerateDialog({ projectId, assets, onClose }: { projectId: string; ass
   return (
     <div className="anim-fade fixed inset-0 z-[80] flex items-center justify-center bg-black/60 px-4" onMouseDown={onClose} role="dialog" aria-modal="true" aria-label="Generate concept image">
       <div className="anim-pop w-full max-w-lg rounded-xl border border-border-subtle bg-bg-panel p-5" onMouseDown={(e) => e.stopPropagation()}>
-        <h2 className="flex items-center gap-2 text-sm font-semibold"><Sparkles size={15} className="text-accent-primary" /> Generate a concept image</h2>
+        <h2 className="flex items-center gap-2 text-sm font-semibold"><Sparkles size={15} className="text-accent-text" /> Generate a concept image</h2>
         <p className="mt-1 text-xs text-text-secondary">
           Rendered by Muse Image as a background job. The result is saved as <em>AI-generated</em>: an illustration, not evidence or a buildable drawing.
         </p>

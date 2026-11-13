@@ -217,7 +217,7 @@ function Workspace({ project }: { project: Project }) {
         {project.visibility === "private" && <Lock size={12} className="hidden text-text-muted sm:block" aria-label="Private" />}
         <div className="flex-1" />
         {runningTasks > 0 && (
-          <button type="button" onClick={() => ws.set({ bottomOpen: true, bottomTab: "activity" })} className="focus-ring hidden items-center gap-2 rounded px-2 py-1 text-[11px] text-accent-primary hover:bg-bg-elevated sm:flex">
+          <button type="button" onClick={() => ws.set({ bottomOpen: true, bottomTab: "activity" })} className="focus-ring hidden items-center gap-2 rounded px-2 py-1 text-[11px] text-accent-text hover:bg-bg-elevated sm:flex">
             <span className="bar-indeterminate h-1 w-10 rounded-full bg-bg-elevated" /> {runningTasks} running
           </button>
         )}
