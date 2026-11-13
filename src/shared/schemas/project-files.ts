@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { PROCUREMENT_PROVENANCE } from "../constants.js";
 import { isoDateSchema } from "./common.js";
+import { buildPlanSchema } from "./build.js";
 
 /**
  * Project files: the editable "source tree" of a project (spec, price list,
@@ -360,6 +361,7 @@ export const STRUCTURED_FILES: { match: (path: string) => boolean; schema: z.Zod
   { match: (p) => p === "hardware/circuit.json", schema: circuitSchema, kind: "circuit" },
   { match: (p) => p === "cad/assembly.json", schema: assemblySchema, kind: "assembly" },
   { match: (p) => p === "firmware/build.json", schema: firmwareBuildConfigSchema, kind: "config" },
+  { match: (p) => p === "build/plan.json", schema: buildPlanSchema, kind: "config" },
 ];
 
 export function kindForPath(path: string): ProjectFileKind {

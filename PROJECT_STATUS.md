@@ -6,11 +6,10 @@ _Last updated: 2026-11-13_
 built: project files, price list, circuit, 3D/enclosure, agent-configured
 firmware builds for any hardware, simulation, tests, troubleshooting, export,
 BYO keys (with SSRF protection), Bedrock, 2FA, and camera and voice (browser
-or AI-provider speech) in the assistant. The guided build studio (Phase 2.5)
-and flashing from the browser haven't been started.
+or AI-provider speech) in the assistant. The build studio is in. Flashing from the browser hasn't been started.
 
-"Verified" means checked by automated tests (110 unit/integration tests plus 16
-real-browser steps in Chrome, including camera and voice) or against the running app.
+"Verified" means checked by automated tests (124 unit/integration tests plus 20
+real-browser steps in Chrome, including camera, voice and the build studio) or against the running app.
 
 ## Completed and verified
 
@@ -38,6 +37,7 @@ real-browser steps in Chrome, including camera and voice) or against the running
 | **Export** | ZIP of all project files, uploads and the latest research | Integration tests |
 | **Voice (provider speech)** | Speech-to-text: Gemini, OpenAI `gpt-transcribe`, Meta Muse Voice. Text-to-speech: Gemini TTS, OpenAI. Users' own keys first; OpenAI-compatible servers get user-named speech models. Mic capture with voice detection → 16 kHz WAV, replies spoken in chunks with prefetch, barge-in and resume, honest "unavailable" with the reason | Unit tests (formats, WAV, VAD helpers), integration tests, browser test with fake mic + stub provider |
 | **Provider URL safety** | A user's custom base URL must be https and resolve only to public addresses; re-checked whenever saved settings are used | Unit + integration tests |
+| **Build studio** | Plan = `build/plan.json` (validated, revisioned; written by the agent from the project's own files, or by you). Stages, steps, checklists, evidence hints, safety rating per step. Progress is separate data set only by the builder: status, notes, checklist, photo/video evidence (project uploads only), safety acknowledgement. Danger steps can't be started or finished without acknowledgement (server-enforced). Re-planning keeps progress for unchanged step ids. Assistant sees the current step; export lists progress | 14 integration tests (incl. concurrent writes), browser test: agent plan → step with note and photo → danger gate → assistant context |
 | **Assistant** | Per-project chat with brief, research, file list, the open file's content (12 KB), hardware and serial output. Code blocks marked `// file: <path>` get **Save to file**, which needs confirmation and saves as a draft revision | Unit tests (parsing); browser (no-provider state) |
 | IDE interface | Explorer, tabs, panels, command palette, shortcuts, tooltips, status bar | Browser test and screenshots |
 
@@ -61,7 +61,6 @@ real-browser steps in Chrome, including camera and voice) or against the running
 
 ## Not implemented
 
-- Guided build studio: stages, steps, progress (Phase 2.5).
 - Flashing from the browser. Today you download the built file and follow the
   flashing steps written for your hardware.
 - Emulating chips other than the ATmega328P family (8051, Z80, 6502 and ARM emulators are not wired up).
@@ -89,8 +88,8 @@ for firmware builds. Chrome/Edge for Web Serial, voice and the e2e test.
 
 1. Smoke-test Gemini, Muse, Bedrock and Mouser with real keys, then exercise
    camera and voice in Chrome with a provider configured.
-2. Build studio: stages and steps from the generated spec, progress, photo
-   evidence per step from the camera.
+2. Component alternatives and a buildability assessment; the build plan can
+   already take substitutions into account when re-planned.
 3. Browser flashing (Web Serial) for common bootloaders, driven by the flashing
    method the agent writes for each project.
 4. Security baseline beyond auth: rate limits on AI/compile endpoints, secure

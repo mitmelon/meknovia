@@ -24,6 +24,8 @@ export function buildSystemPrompt(input: {
   serialLog?: string;
   files?: { path: string; verification: string; origin: string }[];
   openFile?: { path: string; revision: number; content: string } | null;
+  /** Where the builder is in the build plan (see BuildService.contextFor). */
+  build?: string | null;
 }): string {
   const { project, user, research, assets, devices } = input;
   const level = user.explanationLevel ?? "detailed";
@@ -80,6 +82,13 @@ export function buildSystemPrompt(input: {
   if (input.files?.length) {
     lines.push("", "## Project files (path · status · written by)");
     for (const f of input.files.slice(0, 60)) lines.push(`- ${f.path} · ${f.verification} · ${f.origin}`);
+  }
+
+  if (input.build) {
+    lines.push(
+      "", "## Build progress (set by the builder; nothing is marked automatically)", input.build,
+      "When asked about a photo, say what you can and can't tell from it; never confirm that something works electrically from a picture alone. Don't tell the builder to skip a safety note.",
+    );
   }
 
   if (input.openFile) {

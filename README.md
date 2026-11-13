@@ -159,6 +159,25 @@ yourself and use **Check toolchain** and **Build**.
 obscure and obsolete parts can be modelled. A few built-in models exist as
 optional shortcuts.
 
+## Build studio
+
+**Build** turns the project into stages and steps you work through. The plan
+is a project file (`build/plan.json`), so it is revisioned and editable like
+the rest. **Plan with the agent** writes it from this project's own spec,
+circuit, parts list, firmware and test plan: small steps with instructions,
+parts and tools, what you should see, a checklist, which photo to take, and a
+safety note rated none, caution or danger. Without an AI provider you can start
+an empty plan and write it yourself.
+
+You set each step's status (to do, doing, done, skipped, blocked), tick the
+checklist, add notes, and attach photos or videos as evidence. Nothing is ever
+marked done for you, and a photo is evidence, not verification. A step marked
+danger can't be started or finished until you acknowledge its safety note (the
+server enforces this, not just the page). The assistant knows which step you
+are on, and **Ask the assistant to look** sends your evidence photo with the
+step's expected result. Re-planning keeps your progress on steps whose ids are
+unchanged, and the exported dossier lists progress and evidence.
+
 ## Account security
 
 Settings lets users change their password (other sessions are signed out) and

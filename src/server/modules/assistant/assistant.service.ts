@@ -9,6 +9,7 @@ import { COLLECTIONS } from "../../db/mongo.js";
 import { AiUnavailableError, type AiRegistry } from "../../ai/registry.js";
 import { CredentialsService } from "../credentials/credentials.service.js";
 import { AiProviderError } from "../../ai/types.js";
+import { BuildService } from "../build/build.service.js";
 import { createTaskRecord, updateTaskProgress } from "../../queues/index.js";
 import { HttpError, oid } from "../../utils/index.js";
 import { ProjectService } from "../projects/project.service.js";
@@ -113,6 +114,7 @@ export class AssistantService {
       project, user, research, assets, devices, section: p.section, serialLog: p.serialLog,
       files: files.map((f) => ({ path: f.path, verification: f.verification, origin: f.origin })),
       openFile: open ? { path: open.path, revision: open.revision, content: open.content } : null,
+      build: await new BuildService(this.db).contextFor(project._id),
     });
 
     const taskId = await createTaskRecord({ projectId, userId, taskType: "assistant" });

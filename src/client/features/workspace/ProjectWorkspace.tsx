@@ -31,6 +31,7 @@ import { TestingPanel, TroubleshootingPanel } from "../testing/TestingPanels.js"
 const FilePane = lazy(() => import("../files/FilePane.js").then((m) => ({ default: m.FilePane })));
 const EngineeringPanel = lazy(() => import("../engineering/EngineeringPanel.js").then((m) => ({ default: m.EngineeringPanel })));
 const DocumentationPanel = lazy(() => import("../engineering/EngineeringPanel.js").then((m) => ({ default: m.DocumentationPanel })));
+const BuildPanel = lazy(() => import("../build/BuildPanel.js").then((m) => ({ default: m.BuildPanel })));
 const FirmwarePanel = lazy(() => import("../firmware/FirmwarePanel.js").then((m) => ({ default: m.FirmwarePanel })));
 const SimulationPanel = lazy(() => import("../simulation/SimulationPanel.js").then((m) => ({ default: m.SimulationPanel })));
 
@@ -172,7 +173,9 @@ function Workspace({ project }: { project: Project }) {
               <HardwarePanel projectId={project.id} />
             ) : active === "engineering" || active === "components" ? (
               <EngineeringPanel projectId={project.id} tasks={tasks} />
-            ) : active === "software" ? (
+            ) : active === "build" ? (
+            <BuildPanel projectId={project.id} />
+          ) : active === "software" ? (
               <FirmwarePanel projectId={project.id} />
             ) : active === "simulation" ? (
               <SimulationPanel projectId={project.id} />

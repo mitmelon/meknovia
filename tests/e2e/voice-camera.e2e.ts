@@ -8,7 +8,10 @@ import type { FastifyInstance } from "fastify";
 import { buildApp } from "../../src/server/app.js";
 import { closeDb, getDb } from "../../src/server/db/mongo.js";
 import { closeRedis } from "../../src/server/db/redis.js";
-import { closeQueues } from "../../src/server/queues/index.js";
+import { closeQueues, getQueue, getQueueConnection } from "../../src/server/queues/index.js";
+import { Worker } from "bullmq";
+import { env } from "../../src/server/config/env.js";
+import { BuildService } from "../../src/server/modules/build/build.service.js";
 import { wav } from "../helpers.js";
 
 /**
@@ -28,7 +31,8 @@ let stub: Server;
 let base = "";
 let projectId = "";
 const pageErrors: string[] = [];
-const seen = { chat: 0, transcribe: 0, speak: 0, auth: new Set<string>(), spoken: [] as string[] };
+const workers: Worker[] = [];
+const seen = { chat: 0, transcribe: 0, speak: 0, auth: new Set<string>(), spoken: [] as string[], planReply: "", lastChatSystem: "" };
 
 /** 1.2 s of a 440 Hz tone ("speech"), then 6 s of silence; Chrome loops this as the microphone. */
 function micLoop(): Buffer {
@@ -57,7 +61,11 @@ beforeAll(async () => {
     seen.auth.add(String(req.headers.authorization));
     const json = (o: unknown) => { res.writeHead(200, { "content-type": "application/json" }); res.end(JSON.stringify(o)); };
     if (req.url === "/v1/chat/completions") {
+      const msgs = (JSON.parse(body.toString()) as { messages: { role: string; content: unknown }[] }).messages;
+      const system = String(msgs[0]?.content ?? "");
+      if (system.includes("build planner")) return json({ choices: [{ message: { content: seen.planReply } }] }); // the agent, planning
       seen.chat++;
+      seen.lastChatSystem = system;
       return json({ choices: [{ message: { content: "Start by checking the power supply. Then connect the LED to pin 13. After that, upload the sketch." } }], usage: { prompt_tokens: 5, completion_tokens: 5 } });
     }
     if (req.url === "/v1/audio/transcriptions") {
@@ -79,6 +87,9 @@ beforeAll(async () => {
   await app.listen({ port: 0, host: "127.0.0.1" });
   const addr = app.server.address();
   base = `http://127.0.0.1:${typeof addr === "object" && addr ? addr.port : 0}`;
+
+  // A real consumer for the planning queue (same handler as the worker process).
+  workers.push(new Worker("build-planning", async (job) => void (await new BuildService(db).runPlan(job.data)), { connection: getQueueConnection(), prefix: env.QUEUE_PREFIX }));
 
   const micFile = join(SHOTS, "mic-loop.wav");
   await writeFile(micFile, micLoop());
@@ -107,8 +118,10 @@ beforeAll(async () => {
 
 afterAll(async () => {
   await browser?.close();
+  await Promise.allSettled(workers.map((w) => w.close()));
   await app?.close();
   await new Promise((r) => stub?.close(r));
+  await getQueue("build-planning").obliterate({ force: true }).catch(() => undefined);
   await (await getDb()).dropDatabase();
   await rm(".e2e-storage", { recursive: true, force: true });
   await closeQueues();
@@ -170,5 +183,83 @@ describe("camera and provider voice (real Chrome)", () => {
 
   it("raised no uncaught browser errors", () => {
     expect(pageErrors).toEqual([]);
+  });
+});
+
+describe("build studio (real Chrome, agent = stub provider)", () => {
+  const STUB_PLAN = {
+    stages: [
+      { id: "prep", title: "Prepare", steps: [{ id: "check-parts", title: "Check the parts", kind: "prepare", instructions: "Lay everything out and compare it to the list.", checklist: ["All parts present"], evidenceHint: "Photo of the parts", expectedResult: "Nothing is missing" }] },
+      { id: "power", title: "Power", steps: [{ id: "wire-battery", title: "Wire the battery", kind: "wire", instructions: "Connect the **red** lead first.", safety: { level: "danger", note: "A shorted lithium cell can catch fire." } }] },
+    ],
+    notes: "Work on a non-flammable surface.",
+  };
+
+  it("asks the agent for a plan and shows its stages", async () => {
+    // The stub provider answers the planner with a fixed plan (it still answers chat as before).
+    seen.planReply = JSON.stringify(STUB_PLAN);
+    await page.goto(`${base}/app/projects/${projectId}?tab=build`);
+    await page.getByRole("heading", { name: "No build plan yet" }).waitFor();
+    await page.getByRole("button", { name: "Plan with the agent" }).first().click();
+    await page.getByRole("button", { name: "Plan the build" }).click();
+    await page.getByRole("heading", { name: /1\. Prepare/ }).waitFor({ timeout: 60_000 });
+    await expect(page.getByRole("progressbar", { name: "Build progress" }).getAttribute("aria-valuenow")).resolves.toBe("0");
+    await page.getByText("Work on a non-flammable surface.").waitFor();
+    await shot("23-build-plan");
+  });
+
+  it("works through a step with a checklist, a note and photo evidence", async () => {
+    // The current step opens by itself; a click would collapse it.
+    await expect(page.getByRole("button", { name: /Check the parts/ }).getAttribute("aria-expanded")).resolves.toBe("true");
+    await page.getByLabel("All parts present").click(); // follows the server's answer, so poll instead of check()
+    await expect.poll(() => page.getByLabel("All parts present").isChecked()).toBe(true);
+    await page.getByLabel("Your notes").fill("Everything arrived.");
+    await page.getByRole("radio", { name: "Doing" }).click();
+    await page.getByRole("radio", { name: "Doing", checked: true }).waitFor();
+
+    const png = join(SHOTS, "parts.png");
+    await writeFile(png, Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iE+YYwAAAABJRU5ErkJggg==", "base64"));
+    await page.getByLabel(/Add photos or videos to Check the parts/).setInputFiles(png);
+    await page.getByRole("link", { name: "parts.png" }).waitFor({ timeout: 15_000 });
+
+    await page.getByRole("radio", { name: "Done" }).click();
+    await page.getByRole("radio", { name: "Done", checked: true }).waitFor();
+    await expect(page.getByRole("progressbar", { name: "Build progress" }).getAttribute("aria-valuenow")).resolves.toBe("50");
+
+    const state = (await (await page.request.get(`${base}/api/v1/projects/${projectId}/build`)).json()).data;
+    expect(state.progress.find((p: { stepId: string }) => p.stepId === "check-parts")).toMatchObject({ status: "done", note: "Everything arrived.", checklistDone: [0] });
+    expect(state.progress.find((p: { stepId: string }) => p.stepId === "check-parts").evidenceAssetIds).toHaveLength(1);
+    await shot("24-build-step-done");
+  });
+
+  it("won't let a dangerous step start until the safety note is acknowledged", async () => {
+    await page.getByRole("button", { name: /Wire the battery/ }).click();
+    await page.getByRole("note").getByText("A shorted lithium cell can catch fire.").waitFor();
+    const doing = page.getByRole("radio", { name: "Doing" }).last();
+    await expect(doing.isDisabled()).resolves.toBe(true);
+    await expect(page.getByRole("radio", { name: "Done" }).last().isDisabled()).resolves.toBe(true);
+    await shot("25-build-danger");
+
+    await page.getByLabel("I've read this and I understand the risk").click();
+    await expect.poll(() => page.getByLabel("I've read this and I understand the risk").isChecked()).toBe(true);
+    await expect.poll(() => doing.isDisabled()).toBe(false);
+    await doing.click();
+    await page.getByRole("radio", { name: "Doing", checked: true }).last().waitFor();
+
+    // Unticking the acknowledgement blocks it again, and the server says why even if the UI were bypassed.
+    const direct = await page.request.patch(`${base}/api/v1/projects/${projectId}/build/steps/wire-battery`, { data: { acknowledgeSafety: false, status: "done" } });
+    expect(direct.status()).toBe(409);
+    expect((await direct.json()).error.code).toBe("SAFETY_ACK_REQUIRED");
+  });
+
+  it("tells the assistant where the builder is", async () => {
+    const box = page.getByRole("textbox", { name: "Message the assistant" });
+    await box.fill("How do I do the current step?");
+    await box.press("Enter");
+    await page.getByText("How do I do the current step?").first().waitFor();
+    await expect.poll(() => seen.lastChatSystem, { timeout: 15_000 }).toContain("## Build progress");
+    expect(seen.lastChatSystem).toContain("Current step (doing)");
+    expect(seen.lastChatSystem).toContain("Wire the battery");
+    expect(seen.lastChatSystem).toContain("1 of 2 steps done");
   });
 });

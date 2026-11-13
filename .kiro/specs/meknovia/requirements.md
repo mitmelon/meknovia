@@ -245,3 +245,16 @@ current implementation status:
   service) and which browsers support it.
 - [x] R-KEYS.5 A user-supplied provider URL can't reach private or internal
   networks (https only, public addresses only).
+
+## 24. Build studio (R-BUILD)
+
+- [x] R-BUILD.1 The build plan is a project file the agent or the user writes,
+  validated and revisioned, derived from the project's own spec, circuit,
+  parts and firmware.
+- [x] R-BUILD.2 Progress is recorded only by the builder: never auto-marked.
+- [x] R-BUILD.3 Each step carries a safety rating. Dangerous steps need an
+  acknowledgement before they can be started or finished, enforced server-side.
+- [x] R-BUILD.4 Steps accept photo and video evidence from the project's own
+  uploads. Evidence is labelled as evidence, not verification.
+- [x] R-BUILD.5 The assistant knows the current step; the export includes progress.
+- [x] R-BUILD.6 Concurrent edits to one step don't overwrite each other.

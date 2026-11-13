@@ -371,3 +371,28 @@ an internal address. Known gap: a DNS rebinding race inside a single request is
 not closed (that needs pinning the resolved IP in the HTTP client).
 `ALLOW_PRIVATE_PROVIDER_URLS=true` lifts the rule for a trusted local setup.
 Found while building voice, introduced with BYO keys.
+
+## TD-34 · Build studio: the plan is a file, progress is data
+
+The plan (`build/plan.json`) is a structured project file like the circuit:
+validated on every write (unique ids, step ids are slugs, "danger" implies an
+acknowledgement), revisioned, editable by hand, and replaceable by the agent
+with the old version kept in history. Progress lives in `build_progress`
+(unique per project and step) and is written only by a person's request.
+Keeping them apart means regenerating a plan can't erase what you did: the
+planner is told the existing step ids and their status, and progress for ids
+that survive carries over; progress for removed steps is kept but hidden.
+
+Safety is enforced in the service, not only the UI: a step that requires
+acknowledgement can't move to "doing" or "done" without one, while "blocked"
+is always allowed because saying you're stuck must never be refused. Evidence
+ids are checked to belong to the same project. Writes touch only the fields a
+request changes: the first version rewrote every field from a stale read, so
+a note saved at the same moment as a status change was lost (found by the
+browser test, covered by a concurrency test).
+
+The assistant gets a few lines (progress, current step, checklist, the
+builder's note) rather than the whole plan, and is told never to confirm
+electrical correctness from a photo alone. The planner is told to keep
+steps small and to order work so mistakes are cheap (parts check, small
+sub-assemblies, continuity checks with power off, power-up last).

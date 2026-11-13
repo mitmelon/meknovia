@@ -7,6 +7,7 @@ import { ProjectService, toProject } from "../projects/project.service.js";
 import { FilesService } from "../files/files.service.js";
 import { UploadRepository } from "../uploads/upload.repository.js";
 import { ResearchService } from "../research/research.service.js";
+import { BuildService } from "../build/build.service.js";
 
 const csvCell = (v: unknown) => {
   const s = v == null ? "" : String(v);
@@ -43,7 +44,7 @@ export class ExportService {
   private files: FilesService;
   private uploads: UploadRepository;
   private research: ResearchService;
-  constructor(db: Db) {
+  constructor(private db: Db) {
     this.projects = new ProjectService(db);
     this.files = new FilesService(db);
     this.uploads = new UploadRepository(db);
@@ -59,6 +60,7 @@ export class ExportService {
       this.research.getLatest(projectId),
     ]);
 
+    const buildLines = await new BuildService(this.db).exportSection(doc._id, new Map(assets.map((a) => [a._id.toString(), `uploads/${a._id.toString()}-${a.name}`])));
     const out = new PassThrough();
     const zip = new Zip((err, chunk, final) => {
       if (err) return out.destroy(err);
@@ -80,6 +82,7 @@ export class ExportService {
       "Status meanings: draft = edited, not checked · generated = written by the AI agent, not checked · compiled = built with the real toolchain · simulated = ran in the emulator · user_verified = confirmed on real hardware.", "",
       "| Path | Rev | Written by | Status |", "|---|---|---|---|",
       ...files.map((f) => `| ${f.path} | ${f.revision} | ${f.origin} | ${f.verification} |`), "",
+      ...buildLines,
       "## Uploads", "",
       ...assets.map((a) => `- uploads/${a._id.toString()}-${a.name} (${a.kind === "generated" ? "AI-generated" : "original"}, ${a.category})`), "",
       "> Generated content is guidance, not certified engineering. Verify before building, especially anything involving mains power, batteries or moving parts.",

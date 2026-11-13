@@ -42,7 +42,7 @@ export const SECTIONS: SectionDef[] = [
   },
   { id: "research", label: "Research", icon: Search, children: [{ label: "Report" }, { label: "References" }] },
   { id: "engineering", label: "Engineering", icon: CircuitBoard },
-  { id: "build", label: "Build", icon: Hammer, planned: "Phase 2", children: [{ label: "Assembly guide" }, { label: "Wiring" }, { label: "Progress" }] },
+  { id: "build", label: "Build", icon: Hammer },
   { id: "hardware", label: "Hardware", icon: Usb, children: [{ label: "Devices" }, { label: "Serial monitor", filter: "serial" }] },
   { id: "software", label: "Firmware", icon: Code2 },
   { id: "simulation", label: "Simulation", icon: FlaskConical },

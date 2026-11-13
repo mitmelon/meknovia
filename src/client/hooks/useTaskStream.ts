@@ -44,6 +44,11 @@ export function useTaskStream(projectId: string) {
             qc.invalidateQueries({ queryKey: ["files", projectId] });
             qc.invalidateQueries({ queryKey: ["file", projectId] });
           }
+          if (t.taskType === "build-planning") {
+            qc.invalidateQueries({ queryKey: ["build", projectId] });
+            qc.invalidateQueries({ queryKey: ["files", projectId] });
+            qc.invalidateQueries({ queryKey: ["file", projectId] });
+          }
           if (t.taskType === "firmware-build") {
             qc.invalidateQueries({ queryKey: ["builds", projectId] });
             qc.invalidateQueries({ queryKey: ["assets", projectId] });

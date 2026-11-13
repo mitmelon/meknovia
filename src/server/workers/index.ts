@@ -8,6 +8,7 @@ import { UploadService } from "../modules/uploads/upload.service.js";
 import { KitService } from "../modules/engineering/kit.service.js";
 import { SourcingService } from "../modules/procurement/sourcing.service.js";
 import { FirmwareService } from "../modules/firmware/firmware.service.js";
+import { BuildService } from "../modules/build/build.service.js";
 import { HttpError } from "../utils/index.js";
 import { AiUnavailableError } from "../ai/registry.js";
 import { AiProviderError } from "../ai/types.js";
@@ -75,6 +76,13 @@ const handlers: Record<string, (job: Job) => Promise<void>> = {
   "firmware-build": async (job) => {
     // FirmwareService records compile failures itself; only infrastructure errors throw.
     await new FirmwareService(await getDb()).run(job.data as BaseJob & { buildId: string });
+  },
+  "build-planning": async (job) => {
+    try {
+      await new BuildService(await getDb()).runPlan(job.data as BaseJob & { instruction?: string });
+    } catch (err) {
+      asUnrecoverable(err);
+    }
   },
   "firmware-planning": async (job) => {
     // Hardware identification (agent) or a plain toolchain check; records its own outcome.

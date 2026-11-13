@@ -31,9 +31,9 @@ src/
     queues/index.ts           BullMQ queues + ai_tasks lifecycle helpers
     workers/index.ts          worker process entry (research, image-generation,
                               engineering-generation, procurement-search, firmware-build,
-                              firmware-planning)
+                              firmware-planning, build-planning)
     modules/{auth,projects,research,ai,uploads,assistant,hardware,tasks,
-             credentials,files,engineering,procurement,firmware,testing,export,voice}/
+             credentials,files,engineering,procurement,firmware,testing,export,voice,build}/
     plugins/rate-limit.ts     Redis FailureLimiter (login, 2FA)
     utils/crypto.ts           AES-256-GCM secrets, TOTP, recovery codes
     utils/safe-url.ts         SSRF guard for user-supplied provider URLs
@@ -109,6 +109,7 @@ scripts/dev.mjs               runs server + client dev processes together
   `POST /projects/:id/troubleshooting/:issueId/diagnose`,
   `PUT /projects/:id/troubleshooting/:issueId/checks/:checkId`,
   `PATCH /projects/:id/troubleshooting/:issueId`
+- `GET /projects/:id/build`, `POST /projects/:id/build/plan`, `PATCH /projects/:id/build/steps/:stepId`
 - `GET /projects/:id/export` (ZIP)
 - `GET /voice/status`, `POST /projects/:id/voice/transcribe` (WAV in), `POST /projects/:id/voice/speak` (audio out)
 
@@ -118,7 +119,7 @@ scripts/dev.mjs               runs server + client dev processes together
 panels/*, AssistantPanel, BottomPanel). Feature folders: `files/` (tree,
 Monaco editor, price list, FilePane), `cad/` (three.js library, enclosure,
 ModelViewer), `circuit/` (React Flow), `simulation/` (avr8js runner),
-`firmware/`, `testing/`, `engineering/`, `assistant/` (camera, voice engines, mic capture).
+`firmware/`, `build/`, `testing/`, `engineering/`, `assistant/` (camera, voice engines, mic capture).
 Heavy panels are `React.lazy`. `lib/monaco.ts` bundles a slimmed Monaco
 locally (TD-28). `lib/api.ts` sets Content-Type only when there's a body (TD-31). State lives in `src/client/state`
 (workspace layout persisted, serial connection, command registry, assistant
@@ -133,6 +134,6 @@ Jobs are idempotent per task. `QUEUE_PREFIX` namespaces Redis keys (tests use
 
 ## Not implemented yet
 
-Build studio (stages/steps), browser flashing, emulators beyond the ATmega328P family, component alternatives, buildability, suppliers other than Mouser,
+Browser flashing, emulators beyond the ATmega328P family, component alternatives, buildability, suppliers other than Mouser,
 S3 storage, Gemini Files API, password recovery, CSRF/secure headers and
 non-auth rate limits, Phase 5. See `PROJECT_STATUS.md`.
