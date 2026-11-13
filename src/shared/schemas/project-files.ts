@@ -357,8 +357,15 @@ export const sketchNameOf = (cfg: FirmwareBuildConfig) => cfg.sourceDir.split("/
  */
 export function emulatorFor(mcu: string, artifactName: string | null): { engine: string; note: string } | null {
   const m = mcu.toLowerCase().replace(/[\s_-]/g, "");
-  if (artifactName?.toLowerCase().endsWith(".hex") && /^atmega(328p?|168p?|88p?|48p?)/.test(m)) {
+  const file = artifactName?.toLowerCase() ?? "";
+  if (file.endsWith(".hex") && /^atmega(328p?|168p?|88p?|48p?)/.test(m)) {
     return { engine: "avr8js", note: "Instruction-level ATmega328P-family emulation: GPIO, USART and timers. No analog or physical models." };
+  }
+  if (file.endsWith(".uf2") && /^rp2040/.test(m)) {
+    return { engine: "rp2040js", note: "Instruction-level RP2040 (Cortex-M0+) emulation: GPIO, timers, UART and USB serial. The second core, PIO, I2C/SPI devices, ADC input and PWM output to real parts are not modelled." };
+  }
+  if (/\.(hex|ihx)$/.test(file) && /^(at89[a-z0-9]*|p89[a-z0-9]*|s?80(31|32|51|52)[a-z0-9]*|mcs-?51|intel80(31|32|51|52)|8051|8052|8031|8032)/.test(m)) {
+    return { engine: "mcs51", note: "Instruction-level 8051/8052 emulation: all instructions, ports P0-P3, timers 0-2, UART and interrupts. Chip-specific extras (ADC, SPI, watchdog), external memory beyond 64 KB and anything wired to the pins are not modelled." };
   }
   return null;
 }

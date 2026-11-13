@@ -66,10 +66,12 @@ real-browser steps in Chrome, including camera, voice and the build studio) or a
 
 - Browser upload, chosen by `flashing.protocol` in build.json and checked against the chip named there: STK500v1 (Uno/Nano/Pro Mini), STK500v2 (Mega 2560), AVR109 (Leonardo/Micro), STM32 system bootloader over a USB-serial adapter, UF2 drive (RP2040), Espressif ROM bootloader through esptool-js (ESP32 family, merged image). Each checks the chip first; all but UF2 verify after writing. **Tested only against simulated bootloaders (and a mocked esptool-js); not yet tried on real boards.** Protocol details were checked against avrdude's stk500v2/butterfly sources and stm32flash; they have not been checked on hardware.
 
+- Emulators: ATmega328P family (avr8js), **RP2040** (rp2040js: runs real arduino-pico firmware including USB serial, through the vendored boot ROM) and **8051/8052** (own core: full instruction set, ports, timers 0-2, UART, interrupts). The 8051 core ran sdcc-compiled code (8/16/32-bit math, library routines, UART) correctly; the RP2040 ran a real arduino-pico sketch built by the app's own pipeline. Neither has been compared with real chips.
+
 ## Not implemented
 
 - Browser upload for boards that need a debug probe (ST-Link/SWD/JTAG), STM32 USB-DFU, ESP8266, RP2350, nRF and retro hardware. These keep the written steps.
-- Emulating chips other than the ATmega328P family (8051, Z80, 6502 and ARM emulators are not wired up).
+- Emulating other chips: ESP32 (no usable in-browser emulator), STM32, ATmega2560/32U4 and other AVRs beyond the 328P family, Z80, 6502, PIC. These get the flow view, not a firmware run.
 - Suppliers other than Mouser.
 - S3 storage adapter (local disk is used).
 - Publishing, forking, community, discovery (Phase 5).

@@ -10,7 +10,8 @@ import { CircuitView, drivenBy } from "../circuit/CircuitView.js";
 import { ModelViewer } from "../cad/ModelViewer.js";
 import { useFileByPath } from "../files/useFiles.js";
 import { useBuildConfig, useBuilds } from "../firmware/FirmwarePanel.js";
-import { AvrRunner, UNO_PINS, type PinSnapshot } from "./avr-runner.js";
+import { createEngine } from "./create-engine.js";
+import type { Engine, PinSnapshot } from "./engine.js";
 
 function parse<T>(content: string | undefined, schema: { safeParse: (v: unknown) => { success: boolean; data?: T } }): T | null {
   if (!content) return null;
@@ -25,8 +26,8 @@ function parse<T>(content: string | undefined, schema: { safeParse: (v: unknown)
 /**
  * Simulation lab. Two clearly separated modes:
  * - Flow: an illustrative animation of how parts connect (not physics).
- * - Firmware: the compiled .hex runs on an emulated ATmega328P; wires and
- *   LEDs follow real emulated pin states.
+ * - Firmware: the build runs in an emulator chosen from the identified chip
+ *   (AVR, RP2040, 8051); wires and LEDs follow real emulated pin states.
  */
 export function SimulationPanel({ projectId }: { projectId: string }) {
   const qc = useQueryClient();
@@ -50,7 +51,7 @@ export function SimulationPanel({ projectId }: { projectId: string }) {
   const [simTime, setSimTime] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const runner = useRef<AvrRunner | null>(null);
+  const runner = useRef<Engine | null>(null);
   const consoleRef = useRef<HTMLDivElement>(null);
 
   const stop = () => {
@@ -78,10 +79,10 @@ export function SimulationPanel({ projectId }: { projectId: string }) {
       try {
         const res = await fetch(`/api/v1/projects/${projectId}/firmware/builds/${build.id}/artifact`, { credentials: "include" });
         if (!res.ok) throw new Error(`Could not load firmware (HTTP ${res.status})`);
-        const hex = await res.text();
+        const artifact = new Uint8Array(await res.arrayBuffer());
         runner.current?.stop();
         setSerial([]);
-        runner.current = new AvrRunner(hex, setPins, (line) => setSerial((s) => [...s.slice(-499), line]));
+        runner.current = await createEngine(emulator!.engine, { artifact, clockHz: cfg?.hardware.clockHz ?? null }, { onPins: setPins, onSerial: (line) => setSerial((s) => [...s.slice(-499), line]) });
         runner.current.speed = speed;
       } catch (e) {
         setError((e as Error).message);
@@ -186,12 +187,12 @@ export function SimulationPanel({ projectId }: { projectId: string }) {
         {mode === "firmware" && (
           <aside className="flex w-72 shrink-0 flex-col border-l border-border-subtle bg-bg-sidebar" aria-label="Simulator output">
             <div className="px-3 py-2 text-[11px] font-medium text-text-muted">Pins</div>
-            <div className="grid grid-cols-5 gap-1 px-3 pb-3 font-mono text-[10px]">
-              {UNO_PINS.map((p) => (
+            <div className="grid max-h-56 grid-cols-5 gap-1 overflow-y-auto px-3 pb-3 font-mono text-[10px]">
+              {(runner.current?.pinNames ?? []).map((p) => (
                 <span key={p} className={cn("rounded px-1 py-0.5 text-center transition-colors duration-100", pins?.[p] === "high" ? "bg-success/20 text-success" : pins?.[p] === "low" ? "bg-bg-elevated text-text-secondary" : "text-text-muted")}>{p}</span>
               ))}
             </div>
-            <div className="border-t border-border-subtle px-3 py-2 text-[11px] font-medium text-text-muted">Serial (9600-agnostic)</div>
+            <div className="border-t border-border-subtle px-3 py-2 text-[11px] font-medium text-text-muted">{runner.current?.serialLabel ?? "Serial"} (any baud rate)</div>
             <div ref={consoleRef} role="log" aria-live="polite" className="min-h-0 flex-1 overflow-y-auto bg-bg-main px-3 py-2 font-mono text-[11px] leading-5 text-text-primary">
               {serial.length ? serial.map((l, i) => <div key={i} className="whitespace-pre-wrap break-all">{l}</div>) : <span className="text-text-muted">{running ? "No serial output yet" : "Run the firmware to see Serial output"}</span>}
             </div>

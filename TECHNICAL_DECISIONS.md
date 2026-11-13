@@ -449,3 +449,23 @@ fit the chip it names, so the mistake is fixed at planning time.
 Everything is tested against simulated bootloaders written from the same specs,
 so the tests prove the framing, ordering, refusals and read-back logic, not that
 a given board behaves as documented.
+
+## TD-38 · Emulators behind one Engine interface; 8051 written in-house
+`Engine` (`features/simulation/engine.ts`) is what the Simulation panel needs:
+pin names as the circuit file spells them, serial lines, pin toggles, simulated
+time. `emulatorFor` (shared) picks the engine from the chip and the build file;
+`createEngine` loads heavy ones on demand (RP2040 144 KB, 8051 12 KB).
+- **RP2040** uses rp2040js. Pico programs call ROM routines, so the boot ROM
+  (BSD-3, from the rp2040js demo) is vendored in `public/emulators/` with its
+  licence note. Serial covers UART0/1 and USB CDC (what Serial.print uses on a
+  Pico). rp2040js contains an `eval('require')` that only runs outside browsers,
+  so the CSP (no eval) is not affected. Only the first core's work is modelled
+  as rp2040js models it; PIO, I2C/SPI parts and ADC input aren't connected to anything.
+- **8051** has no maintained JS emulator, so the core is ours, written from the
+  MCS-51 manual and checked on real sdcc output. Timers see TCON/TMOD as they
+  were when an instruction began, so a timer started by an instruction counts
+  from the next one. The pins show output latches (a written 1 is "high").
+- **Z80, 6502 and similar** are not offered: a bare CPU has no standard I/O, and
+  inventing a memory map would produce results that look real but aren't.
+- Circuit files must spell controller pins the way the chip's documentation does
+  (D13, GP15, P1.0); the planner prompt now says so. GPIO15 is accepted for GP15.

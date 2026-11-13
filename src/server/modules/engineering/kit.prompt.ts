@@ -44,6 +44,6 @@ Return JSON with exactly these keys:
   "tests": "Markdown test plan: numbered tests with procedure, expected result, and what to measure. Mark which ones need real hardware."
 }
 
-Circuit rules: every net has ≥2 connections; every connection references a declared component id and one of its pin ids; use mcuPin on nets driven by a controller pin.
+Circuit rules: every net has ≥2 connections; every connection references a declared component id and one of its pin ids; use mcuPin on nets driven by a controller pin, spelled the way the chip's own documentation does: D13 / A0 on Arduino AVR boards, GP15 on a Raspberry Pi Pico, P1.0 on an 8051. The simulator matches on these names.
 Assembly rules: positions in mm, origin at the enclosure floor centre, +Y up. Describe EVERY part's geometry with "shapes" (box: [w,h,d]; cylinder/cone: [radius, height, topRadius?]; sphere: [radius]; torus: [radius, tube]) using real dimensions from datasheets when known; mark "dimensionsSource" honestly. You MAY instead set "model" to one of these built-in shortcuts when the part is exactly that: ${MODEL_SHORTCUTS.join(", ")}. Part ids should match circuit component ids for the same physical part.`;
 }

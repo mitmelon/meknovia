@@ -13,6 +13,7 @@ import {
   timer2Config,
   usart0Config,
 } from "avr8js";
+import type { Engine, PinSnapshot } from "./engine.js";
 
 const FREQ = 16_000_000;
 const FLASH_BYTES = 0x8000; // ATmega328P: 32 KB
@@ -49,9 +50,7 @@ const PIN_MAP: Record<string, ["B" | "C" | "D", number]> = {
 };
 export const UNO_PINS = Object.keys(PIN_MAP);
 
-export interface PinSnapshot {
-  [pin: string]: "high" | "low" | "input";
-}
+export type { PinSnapshot } from "./engine.js";
 
 /**
  * Runs compiled ATmega328P firmware in the browser with avr8js: real
@@ -59,7 +58,9 @@ export interface PinSnapshot {
  * GPIO ports and USART0 (Serial). External parts (sensors, I2C, SPI, analog
  * inputs) are not emulated.
  */
-export class AvrRunner {
+export class AvrRunner implements Engine {
+  readonly pinNames = UNO_PINS;
+  readonly serialLabel = "Serial";
   private cpu: CPU;
   private ports: Record<"B" | "C" | "D", AVRIOPort>;
   private raf = 0;
