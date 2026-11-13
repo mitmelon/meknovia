@@ -31,6 +31,7 @@ export default defineConfig({
       GOOGLE_API_KEY: "",
       AI_PROVIDER_API_KEY: "",
       BEDROCK_API_KEY: "",
+      RATE_LIMITS: "off",
       MOUSER_API_KEY: "",
     },
   },

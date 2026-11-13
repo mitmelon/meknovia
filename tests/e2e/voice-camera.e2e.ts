@@ -31,6 +31,7 @@ let stub: Server;
 let base = "";
 let projectId = "";
 const pageErrors: string[] = [];
+const cspViolations: string[] = [];
 const workers: Worker[] = [];
 const seen = { chat: 0, transcribe: 0, speak: 0, auth: new Set<string>(), spoken: [] as string[], planReply: "", lastChatSystem: "" };
 
@@ -103,6 +104,7 @@ beforeAll(async () => {
   await context.addInitScript(() => localStorage.setItem("meknovia.voice", JSON.stringify({ state: { listen: "provider", speak: "provider" }, version: 0 })));
   page = await context.newPage();
   page.on("pageerror", (e) => pageErrors.push(e.message));
+  page.on("console", (m) => /Content Security Policy|violates the following/i.test(m.text()) && cspViolations.push(m.text().slice(0, 300)));
 
   // Account, project and the user's own provider key, through the real API.
   const post = async (path: string, data: unknown, method: "post" | "put" = "post") => {
@@ -183,6 +185,7 @@ describe("camera and provider voice (real Chrome)", () => {
 
   it("raised no uncaught browser errors", () => {
     expect(pageErrors).toEqual([]);
+    expect(cspViolations, "the Content-Security-Policy blocked something the app needs").toEqual([]);
   });
 });
 

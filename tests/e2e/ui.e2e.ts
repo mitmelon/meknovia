@@ -19,6 +19,7 @@ let page: Page;
 let base = "";
 let projectId = "";
 const pageErrors: string[] = [];
+const cspViolations: string[] = [];
 
 beforeAll(async () => {
   if (!existsSync("dist/client/index.html")) throw new Error("Run `npm run build` before the e2e tests");
@@ -34,6 +35,7 @@ beforeAll(async () => {
   const context = await browser.newContext({ viewport: { width: 1280, height: 720 }, colorScheme: "dark" });
   page = await context.newPage();
   page.on("pageerror", (e) => pageErrors.push(e.message));
+  page.on("console", (m) => /Content Security Policy|violates the following/i.test(m.text()) && cspViolations.push(m.text().slice(0, 300)));
 
   const call = async (method: "post" | "put", path: string, data: unknown) => {
     const r = await page.request[method](`${base}/api/v1${path}`, { data });
@@ -184,6 +186,32 @@ describe("theme", () => {
   });
 });
 
+describe("content security policy", () => {
+  it("blocks injected inline scripts (and our detector notices)", async () => {
+    await page.goto(`${base}/app/settings/about`);
+    await page.getByRole("heading", { name: "About", level: 1 }).waitFor();
+    const before = cspViolations.length;
+    const ran = await page.evaluate(() => {
+      (window as unknown as { __xss?: boolean }).__xss = false;
+      const s = document.createElement("script");
+      s.textContent = "window.__xss = true";
+      document.body.appendChild(s);
+      return (window as unknown as { __xss?: boolean }).__xss;
+    });
+    expect(ran, "an injected inline script must not run").toBe(false);
+    await expect.poll(() => cspViolations.length).toBeGreaterThan(before);
+    cspViolations.length = 0; // expected violation; don't fail the final check
+  });
+
+  it("is sent with the page and with static files", async () => {
+    for (const path of ["/", "/theme-init.js"]) {
+      const r = await page.request.get(`${base}${path}`);
+      expect(r.headers()["content-security-policy"], path).toContain("script-src 'self'");
+      expect(r.headers()["x-content-type-options"], path).toBe("nosniff");
+    }
+  });
+});
+
 describe("login form", () => {
   it("inputs are visible in both themes (not the same colour as the card)", async () => {
     await page.context().clearCookies();
@@ -204,5 +232,6 @@ describe("login form", () => {
 
   it("raised no uncaught browser errors", () => {
     expect(pageErrors).toEqual([]);
+    expect(cspViolations, "the Content-Security-Policy blocked something the app needs").toEqual([]);
   });
 });

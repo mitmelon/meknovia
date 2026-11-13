@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, Copy, ShieldOff } from "lucide-react";
-import type { SecurityStatus } from "@meknovia/shared";
+import type { AuditEvent, SecurityStatus } from "@meknovia/shared";
+import { timeAgo } from "../../lib/format.js";
 import { api } from "../../lib/api.js";
 import { Badge, Button, Spinner } from "../../components/ui.js";
 import { Group, Note, Page, Row } from "./kit.js";
@@ -9,12 +10,16 @@ import { Group, Note, Page, Row } from "./kit.js";
 export function SecurityTab() {
   const qc = useQueryClient();
   const status = useQuery({ queryKey: ["security"], queryFn: () => api.get<SecurityStatus>("/auth/security") });
-  const refresh = () => qc.invalidateQueries({ queryKey: ["security"] });
+  const refresh = () => {
+    qc.invalidateQueries({ queryKey: ["security"] });
+    qc.invalidateQueries({ queryKey: ["security-activity"] });
+  };
   return (
     <Page title="Security" intro="Protect your account and the keys and projects inside it.">
       <PasswordGroup onChanged={refresh} />
       {status.isLoading ? <Spinner /> : status.data && <TwoFactor status={status.data} refresh={refresh} />}
       {status.data && <Sessions status={status.data} refresh={refresh} />}
+      <Activity />
     </Page>
   );
 }
@@ -188,6 +193,29 @@ function Sessions({ status, refresh }: { status: SecurityStatus; refresh(): void
           <Button size="sm" variant="secondary" disabled={others === 0 || revoke.isPending} onClick={() => revoke.mutate()}>Sign out other devices</Button>
         </div>
       </Row>
+    </Group>
+  );
+}
+
+function Activity() {
+  const q = useQuery({ queryKey: ["security-activity"], queryFn: () => api.get<AuditEvent[]>("/auth/activity") });
+  return (
+    <Group title="Recent security activity" footer="Sign-ins, failed attempts and changes to your account, kept for 400 days. If you see something you don't recognise, change your password and sign out other devices.">
+      {q.isLoading ? (
+        <Row label={<Spinner />} />
+      ) : !q.data?.length ? (
+        <Row label="Nothing yet" />
+      ) : (
+        q.data.slice(0, 12).map((e) => (
+          <Row
+            key={e.id}
+            label={<span className={e.type === "login_failed" ? "text-error" : ""}>{e.label}</span>}
+            hint={[e.detail, e.device, e.ip].filter(Boolean).join(" · ") || undefined}
+          >
+            <span className="text-xs text-text-muted" title={new Date(e.at).toLocaleString()}>{timeAgo(e.at)}</span>
+          </Row>
+        ))
+      )}
     </Group>
   );
 }

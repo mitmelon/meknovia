@@ -72,3 +72,32 @@ export const credentialSummarySchema = z.object({
   lastUsedAt: isoDateSchema.nullable(),
 });
 export type CredentialSummary = z.infer<typeof credentialSummarySchema>;
+
+// ---------------------------------------------------------------------------
+// Security activity (audit trail)
+// ---------------------------------------------------------------------------
+
+export const AUDIT_EVENT_LABELS = {
+  account_created: "Account created",
+  login: "Signed in",
+  login_failed: "Failed sign-in attempt",
+  password_changed: "Password changed",
+  two_factor_enabled: "Two-factor turned on",
+  two_factor_disabled: "Two-factor turned off",
+  recovery_codes_regenerated: "New recovery codes generated",
+  sessions_revoked: "Signed out other devices",
+  api_key_saved: "API key saved",
+  api_key_removed: "API key removed",
+} as const;
+export type AuditEventType = keyof typeof AUDIT_EVENT_LABELS;
+
+export const auditEventSchema = z.object({
+  id: z.string(),
+  type: z.string(),
+  label: z.string(),
+  detail: z.string().nullable(),
+  ip: z.string().nullable(),
+  device: z.string().nullable(),
+  at: isoDateSchema,
+});
+export type AuditEvent = z.infer<typeof auditEventSchema>;

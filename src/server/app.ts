@@ -12,6 +12,8 @@ import { getDb, pingDb } from "./db/mongo.js";
 import { pingRedis } from "./db/redis.js";
 import { errorHandlerPlugin } from "./plugins/error-handler.js";
 import { authPlugin } from "./plugins/auth.js";
+import { securityPlugin } from "./plugins/security.js";
+import { requestLimitPlugin, type RequestLimitOptions } from "./plugins/request-limit.js";
 import { authRoutes } from "./modules/auth/auth.routes.js";
 import { projectRoutes } from "./modules/projects/project.routes.js";
 import { researchRoutes } from "./modules/research/research.routes.js";
@@ -38,6 +40,8 @@ export interface BuildAppOptions {
   /** Serve the built client from dist/client. Defaults to true in production. */
   serveClient?: boolean;
   logger?: boolean;
+  /** Override the request rate limits (tests). */
+  rateLimits?: RequestLimitOptions;
 }
 
 /**
@@ -54,6 +58,7 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
         ? false
         : { level: env.NODE_ENV === "production" ? "info" : "debug" },
     bodyLimit: 25 * 1024 * 1024,
+    trustProxy: env.TRUST_PROXY,
   });
 
   await app.register(cookie, {});
@@ -78,7 +83,11 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
   await errorHandlerPlugin(app, {
     spaIndex: serveClient ? () => readFile(indexPath, "utf8") : undefined,
   });
+  // Security headers and the CSRF check come first, so they cover every route.
+  await securityPlugin(app);
   await authPlugin(app);
+  // After auth, so request limits can be per signed-in person.
+  await requestLimitPlugin(app, opts.rateLimits);
 
   const db = await getDb();
 

@@ -12,6 +12,8 @@ import { CredentialsService } from "../credentials/credentials.service.js";
 import { compileFirmware, verifyToolchain } from "./compiler.js";
 import { planFirmware, toolchainContext, writePlan } from "./firmware.planner.js";
 
+const MAX_BUILDS_IN_FLIGHT = 3;
+
 interface BuildDoc {
   _id: ObjectId;
   projectId: ObjectId;
@@ -121,6 +123,12 @@ export class FirmwareService {
     const p = await this.projects.assertWritable(projectId, userId);
     const cfg = await this.readConfig(p._id);
     const src = await this.sources(p._id, cfg);
+    // Each build is a Docker container: cap how many one person can have waiting or running.
+    // Builds older than 30 minutes are treated as dead (a crashed worker), so they can't lock you out.
+    const inFlight = await this.col().countDocuments({ userId: new ObjectId(userId), status: { $in: ["queued", "running"] }, createdAt: { $gt: new Date(Date.now() - 30 * 60_000) } });
+    if (inFlight >= MAX_BUILDS_IN_FLIGHT) {
+      throw new HttpError(429, "TOO_MANY_BUILDS", `You already have ${inFlight} builds waiting or running. Wait for one to finish.`);
+    }
     const taskId = await createTaskRecord({ projectId, userId, taskType: "firmware-build" });
     const doc: BuildDoc = {
       _id: new ObjectId(), projectId: p._id, userId: new ObjectId(userId), taskId,

@@ -86,6 +86,10 @@ const envSchema = z.object({
   OPENAI_STT_MODEL: z.string().optional(),
   OPENAI_TTS_MODEL: z.string().optional(),
   OPENAI_TTS_VOICE: z.string().default("marin"),
+  /** Request rate limits (AI, builds, uploads, voice, sign-in). Turn off only for tests. */
+  RATE_LIMITS: z.enum(["on", "off"]).default("on"),
+  /** Trust X-Forwarded-For from a reverse proxy, so limits and the audit log see real client addresses. */
+  TRUST_PROXY: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   /** Let users point providers at private/loopback addresses (e.g. a local model server). Off by default: SSRF risk. */
   ALLOW_PRIVATE_PROVIDER_URLS: z.enum(["true", "false"]).default("false").transform((v) => v === "true"),
   /** Hard timeout for a single provider request. */

@@ -4,18 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="Meknovia — Build what the world forgot. Invent what it hasn't seen." />
-    <script>
-      // Apply the saved colour theme before first paint (no flash). Mirrors state/theme.ts.
-      (function () {
-        try {
-          var raw = localStorage.getItem("meknovia.theme");
-          var mode = raw ? (JSON.parse(raw).state || {}).mode : "system";
-          var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
-          var t = mode === "light" || mode === "dark" ? mode : dark ? "dark" : "light";
-          document.documentElement.setAttribute("data-theme", t);
-        } catch (e) {}
-      })();
-    </script>
+    <script src="/theme-init.js"></script>
     <title>Meknovia — Build what the world forgot</title>
   </head>
   <body>

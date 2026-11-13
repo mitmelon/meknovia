@@ -28,6 +28,7 @@ let page: Page;
 let base: string;
 let email: string;
 const pageErrors: string[] = [];
+const cspViolations: string[] = [];
 const workers: Worker[] = [];
 
 beforeAll(async () => {
@@ -52,6 +53,7 @@ beforeAll(async () => {
   browser = await chromium.launch({ executablePath: CHROME, headless: true, args: ["--no-sandbox"] });
   page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   page.on("pageerror", (e) => pageErrors.push(e.message));
+  page.on("console", (m) => /Content Security Policy|violates the following/i.test(m.text()) && cspViolations.push(m.text().slice(0, 300)));
 });
 
 afterAll(async () => {
@@ -309,5 +311,6 @@ describe("user journey (real browser)", () => {
 
   it("raised no uncaught browser errors", () => {
     expect(pageErrors).toEqual([]);
+    expect(cspViolations, "the Content-Security-Policy blocked something the app needs").toEqual([]);
   });
 });
