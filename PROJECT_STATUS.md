@@ -64,11 +64,11 @@ real-browser steps in Chrome, including camera, voice and the build studio) or a
 - Buildability score (Overview): parts priced and in stock, valid circuit, firmware compiled and not stale, build plan. Computed from real records; saved on the project.
 - Component alternatives: live Mouser listings per parts-list line, and a swap that re-plans the build when an AI provider exists. The circuit and firmware are not edited by a swap.
 
-- Browser upload (Web Serial) over STK500v1 for ATmega328P/328/168/88 boards, when the agent sets `flashing.protocol` in build.json. Checks the chip signature first and reads the flash back. Tested against a simulated bootloader; **not yet tried on a real board**.
+- Browser upload, chosen by `flashing.protocol` in build.json and checked against the chip named there: STK500v1 (Uno/Nano/Pro Mini), STK500v2 (Mega 2560), AVR109 (Leonardo/Micro), STM32 system bootloader over a USB-serial adapter, UF2 drive (RP2040), Espressif ROM bootloader through esptool-js (ESP32 family, merged image). Each checks the chip first; all but UF2 verify after writing. **Tested only against simulated bootloaders (and a mocked esptool-js); not yet tried on real boards.** Protocol details were checked against avrdude's stk500v2/butterfly sources and stm32flash; they have not been checked on hardware.
 
 ## Not implemented
 
-- Flashing from the browser for anything but STK500v1 bootloaders (ESP32, RP2040, STM32, Mega 2560, Leonardo and retro hardware still use the written steps).
+- Browser upload for boards that need a debug probe (ST-Link/SWD/JTAG), STM32 USB-DFU, ESP8266, RP2350, nRF and retro hardware. These keep the written steps.
 - Emulating chips other than the ATmega328P family (8051, Z80, 6502 and ARM emulators are not wired up).
 - Suppliers other than Mouser.
 - S3 storage adapter (local disk is used).
@@ -92,6 +92,6 @@ for firmware builds. Chrome/Edge for Web Serial, voice and the e2e test.
 1. Smoke-test Gemini, Muse, Bedrock and Mouser with real keys, then exercise
    camera and voice in Chrome with a provider configured.
 2. Try alternatives and swaps against the real Mouser API (only tested with a stubbed supplier).
-3. Try browser upload on a real Uno/Nano.
+3. Try browser upload on real boards (Uno, Mega, Leonardo, an ESP32, a Pico, a Blue Pill with a serial adapter).
 4. Security baseline beyond auth: rate limits on AI/compile endpoints, secure
    headers, CSRF.

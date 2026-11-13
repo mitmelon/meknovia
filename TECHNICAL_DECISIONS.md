@@ -423,3 +423,29 @@ build.json (table in `flashTargetFor`; unknown chips are not offered), refuses
 images that would reach the bootloader area, and reads every page back. It does
 not claim the circuit works. Mega 2560 (STK500v2), Leonardo (AVR109), ESP32,
 RP2040 and STM32 need other protocols and are not implemented.
+
+## TD-37 · Browser upload covers six protocols; chip tables live in shared
+`src/shared/flash-targets.ts` maps the chip named in build.json to the protocols
+that fit it and to the facts used to refuse a wrong target: AVR signatures,
+page and bootloader sizes (Mega 2560 reserves 8 KB, Leonardo 4 KB), STM32 series
+product IDs (AN2606, a series-level check), the UF2 family id and Board-ID for
+RP2040, and the Espressif chip name. The planner rejects a protocol that doesn't
+fit the chip it names, so the mistake is fixed at planning time.
+- STK500v2 and AVR109 follow avrdude's stk500v2.c and butterfly.c. The Mega
+  writes every page (no skipping blank ones: the bootloader erases per page).
+- Leonardo-class boards must be restarted into Caterina with a 1200 baud touch
+  and then appear as a different USB device, which the browser only lets the
+  user pick. The UI therefore does it in two presses and says so.
+- STM32 needs BOOT0 high and a USB-serial adapter (8E1). USB-DFU and ST-Link
+  are not implemented. It does a mass erase, which is what a single-program
+  project wants, and says so.
+- RP2040 copies the .uf2 to the RPI-RP2 drive with the File System Access API
+  after checking INFO_UF2.TXT and the UF2 family. A UF2 drive can't be read back,
+  so this one is reported as "copied", not "verified".
+- ESP32 uses Espressif's esptool-js (loaded on demand, ~150 KB) and checks the
+  chip name first. Only a merged image (bootloader + partitions + app at 0x0) is
+  accepted, because an app-only image can't boot a blank chip; the build now keeps
+  the merged .bin and never a bootloader/partition part as "the" artifact.
+Everything is tested against simulated bootloaders written from the same specs,
+so the tests prove the framing, ordering, refusals and read-back logic, not that
+a given board behaves as documented.

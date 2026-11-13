@@ -7,46 +7,15 @@
  * says it uses BEFORE anything is written, and the flash is read back and
  * compared after.
  */
+import type { AvrFlashTarget } from "@meknovia/shared";
 import type { HexImage } from "./intel-hex.js";
 
-export interface Transport {
-  write(data: Uint8Array): Promise<void>;
-  /** Read exactly `n` bytes or throw a timeout error. */
-  read(n: number, timeoutMs: number): Promise<Uint8Array>;
-  /** Drop anything received but not read. */
-  flush(): Promise<void>;
-  /** Pulse DTR/RTS so the board restarts into its bootloader. */
-  resetIntoBootloader(): Promise<void>;
-}
-
-export interface FlashTarget {
-  name: string;
-  signature: [number, number, number];
-  flashBytes: number;
-  pageBytes: number;
-}
-export type FlashPhase = "sync" | "identify" | "write" | "verify" | "done";
-export interface FlashProgress {
-  phase: FlashPhase;
-  /** 0-1 within the phase. */
-  fraction: number;
-  message: string;
-}
-
-export class FlashError extends Error {
-  constructor(public code: "NO_SYNC" | "WRONG_CHIP" | "TOO_BIG" | "PROTOCOL" | "VERIFY_FAILED", message: string) {
-    super(message);
-  }
-}
-
+import { FlashError, hex, sleep, type FlashProgress, type Transport } from "./common.js";
+export { FlashError, type FlashProgress, type FlashPhase, type Transport } from "./common.js";
 const STK = { OK: 0x10, INSYNC: 0x14, NOSYNC: 0x15, EOP: 0x20, GET_SYNC: 0x30, ENTER: 0x50, LEAVE: 0x51, LOAD_ADDR: 0x55, PROG_PAGE: 0x64, READ_PAGE: 0x74, READ_SIGN: 0x75 };
-const hex = (v: number[] | Uint8Array) => [...v].map((x) => x.toString(16).padStart(2, "0")).join(" ");
-const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
-/** Room the bootloader needs at the top of flash; nothing built for the board should reach it. */
-const BOOTLOADER_RESERVE = 512;
 
-export async function flashStk500(t: Transport, image: HexImage, target: FlashTarget, onProgress: (p: FlashProgress) => void = () => undefined): Promise<void> {
-  const limit = target.flashBytes - BOOTLOADER_RESERVE;
+export async function flashStk500(t: Transport, image: HexImage, target: AvrFlashTarget, onProgress: (p: FlashProgress) => void = () => undefined): Promise<void> {
+  const limit = target.flashBytes - target.bootloaderBytes;
   if (image.start + image.data.length > limit) {
     throw new FlashError("TOO_BIG", `This program ends at ${image.start + image.data.length} bytes, past the ${limit} bytes available on the ${target.name} (the bootloader lives above that). Nothing was written.`);
   }

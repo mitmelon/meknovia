@@ -36,6 +36,7 @@
     "argon2": "0.45.2",
     "avr8js": "0.21.1",
     "bullmq": "6.7.3",
+    "esptool-js": "0.7.1",
     "fastify": "5.12.8",
     "fflate": "0.8.3",
     "ioredis": "6.0.0",

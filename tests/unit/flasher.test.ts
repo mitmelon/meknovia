@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { parseIntelHex } from "../../src/client/features/firmware/flash/intel-hex.js";
 import { FlashError, flashStk500, type FlashProgress, type Transport } from "../../src/client/features/firmware/flash/stk500.js";
-import { flashTargetFor, firmwareBuildConfigSchema } from "../../src/shared/index.js";
+import { flashTargetFor, firmwareBuildConfigSchema, isAvrTarget } from "../../src/shared/index.js";
 
 /** Intel HEX encoder for test fixtures. */
 function toHex(data: number[], start = 0): string {
@@ -94,15 +94,15 @@ function fakeBoard(opts: { signature?: number[]; resetsBeforeAnswering?: number;
   return { transport, flash, log, get programmed() { return programmed; }, get resets() { return resets; } };
 }
 
-const target = flashTargetFor("ATmega328P")!;
+const target = (() => { const t = flashTargetFor("ATmega328P"); if (!t || !isAvrTarget(t)) throw new Error("no target"); return t; })();
 const program = Array.from({ length: 300 }, (_, i) => (i * 7 + 3) & 0xff);
 
 describe("flash targets", () => {
   it("knows common bootloader chips by name and nothing else", () => {
     expect(flashTargetFor("ATmega328P")?.signature).toEqual([0x1e, 0x95, 0x0f]);
     expect(flashTargetFor("atmega168 ")?.name).toBe("ATmega168");
-    expect(flashTargetFor("ESP32")).toBeNull();
-    expect(flashTargetFor("ATmega2560")).toBeNull();
+    expect(flashTargetFor("ATmega1284P")).toBeNull();
+    expect(flashTargetFor("ESP8266")).toBeNull();
   });
   it("lets build.json name a protocol and defaults to none", () => {
     const base = { format: "meknovia.firmware/2", hardware: { name: "Uno", mcu: "ATmega328P" }, sourceDir: "firmware/main", toolchain: { kind: "none", reason: "x" } };

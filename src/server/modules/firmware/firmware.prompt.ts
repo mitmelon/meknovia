@@ -17,7 +17,14 @@ export function toolchainGuide(ctx: ToolchainContext): string {
 3. "native" (${st("native")}): explicit argv commands with these installed tools: ${tools}. Use for retro/old systems not covered above (6502 via cc65/ca65, Z80 via sdcc -mz80/z80asm, PIC via gputils or sdcc -mpic14/-mpic16, 8051 via sdcc, raw avr-gcc or arm-none-eabi-gcc builds). Commands run in a copy of <sourceDir>, no shell (no pipes, globs, redirects or &&). List the produced files in "artifacts".
 4. "none": when the hardware can't be built here (proprietary-only toolchain such as Keil/XC8/MPLAB, mask-ROM parts, discrete logic, relay or mechanical systems, no programmable part). Explain why in "reason" and give real manual steps in "flashing".
 
-FLASHING PROTOCOL: set flashing.protocol to "stk500v1" ONLY for an ATmega328P/328/168/88 board that ships with an STK500v1 serial bootloader (Arduino Uno R3: 115200 baud; Nano/Pro Mini with the old bootloader: 57600; optiboot Nano: 115200), so the browser can upload over USB. Set baudRate to match. For anything else (ESP32, RP2040 drag-and-drop, STM32, Mega 2560, Leonardo/32u4, bare chips needing an ISP, retro hardware) leave protocol null and write exact manual steps. If unsure of the bootloader, use null.
+FLASHING PROTOCOL: flashing.protocol lets the browser upload the build itself. Set it ONLY when the board really works that way, otherwise null and write exact manual steps. Never guess.
+- "stk500v1": ATmega328P/328/168/88 with a serial bootloader (Uno R3 115200 baud; classic Nano/Pro Mini 57600; optiboot Nano 115200). Build output: .hex.
+- "stk500v2": Arduino Mega 2560 (ATmega2560), 115200 baud. Output: .hex.
+- "avr109": Arduino Leonardo / Micro / Pro Micro (ATmega32U4, Caterina bootloader). Output: .hex.
+- "esptool": ESP32 family (ESP32, -S2, -S3, -C3, -C6, -H2) over USB-serial or native USB. Requires the arduino-cli toolchain, which produces the merged .bin. baudRate 460800 (use 115200 if the board is flaky).
+- "uf2-drive": Raspberry Pi Pico / Pico W (RP2040) with the arduino-pico core (output .uf2). Not for RP2350.
+- "stm32-uart": STM32 chips programmed through the ST system bootloader on a USB-to-serial adapter (BOOT0 high). baudRate 115200. Output .hex or .bin. Do NOT use it for boards that have their own USB DFU or ST-Link and that the user will program that way; write those steps instead.
+Use baudRate only for the serial protocols; the chip in hardware.mcu must be the exact chip (e.g. "ATmega2560", "ESP32-S3", "STM32F103C8", "RP2040") so the browser can check it before writing.
 Never pretend a toolchain exists. If the chosen toolchain is UNAVAILABLE on this server, still write the correct config: the user can enable it.`;
 }
 
@@ -29,7 +36,7 @@ export const FIRMWARE_CONFIG_SHAPE = `{
              | { "kind": "platformio", "platform": "registry-id", "board": "exact-board-id", "framework": "arduino|null", "libDeps": [], "buildFlags": [] }
              | { "kind": "native", "commands": [["sdcc", "-mmcs51", "main.c"]], "artifacts": ["main.ihx"] }
              | { "kind": "none", "reason": "why" },
-  "flashing": { "method": "how code gets onto THIS hardware", "steps": ["concrete step", "..."], "protocol": "stk500v1 | null", "baudRate": 115200 }
+  "flashing": { "method": "how code gets onto THIS hardware", "steps": ["concrete step", "..."], "protocol": "stk500v1 | stk500v2 | avr109 | esptool | uf2-drive | stm32-uart | null", "baudRate": 115200 }
 }`;
 
 export function plannerSystemPrompt(ctx: ToolchainContext): string {

@@ -1,5 +1,5 @@
 import { ObjectId, type Db } from "mongodb";
-import { firmwareBuildConfigSchema, type FirmwareBuildConfig } from "@meknovia/shared";
+import { firmwareBuildConfigSchema, flashTargetFor, type FirmwareBuildConfig } from "@meknovia/shared";
 import type { AiRegistry } from "../../ai/registry.js";
 import type { AiAttachment } from "../../ai/types.js";
 import { updateTaskProgress } from "../../queues/index.js";
@@ -30,7 +30,16 @@ export async function toolchainContext(): Promise<ToolchainContext> {
 /** Problems with a candidate config, or null when it is valid for the schema. */
 function schemaProblems(raw: unknown): { config: FirmwareBuildConfig | null; problem: string | null } {
   const r = firmwareBuildConfigSchema.safeParse(raw);
-  if (r.success) return { config: r.data, problem: null };
+  if (r.success) {
+    // A protocol the browser would apply to the wrong chip is a mistake to correct now, not at upload time.
+    const p = r.data.flashing.protocol;
+    if (p) {
+      const t = flashTargetFor(r.data.hardware.mcu);
+      if (!t) return { config: null, problem: `flashing.protocol "${p}" is set, but the browser can't upload to hardware.mcu "${r.data.hardware.mcu}". Set protocol to null and write manual steps, or give the exact chip name.` };
+      if (!t.protocols.includes(p)) return { config: null, problem: `flashing.protocol "${p}" doesn't fit ${t.name}; use ${t.protocols.map((x) => `"${x}"`).join(" or ")}, or null with manual steps.` };
+    }
+    return { config: r.data, problem: null };
+  }
   return { config: null, problem: r.error.issues.slice(0, 8).map((i) => `${i.path.join(".") || "config"}: ${i.message}`).join("; ") };
 }
 

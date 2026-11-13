@@ -350,8 +350,18 @@ function parseSizes(log: string): CompileResult["sizes"] {
   return flash != null || ram != null ? { flash, ram } : null;
 }
 
-const ARTIFACT_PREFERENCE = [/\.ino\.hex$/, /\.hex$/, /\.ihx$/, /\.uf2$/, /\.bin$/, /\.prg$/, /\.elf$/];
+/**
+ * Which output is "the firmware". A drag-and-drop UF2 or a merged ESP image
+ * (bootloader + partitions + app, flashed at 0) is complete on its own, so it
+ * wins; AVR/STM32 hex comes next. Parts of an ESP image (bootloader,
+ * partitions, boot_app0) are never the artifact.
+ */
+const ARTIFACT_PREFERENCE = [/\.uf2$/, /\.merged\.bin$/, /\.ino\.hex$/, /\.hex$/, /\.ihx$/, /(?<!\.bootloader|\.partitions|boot_app0)\.bin$/, /\.prg$/, /\.elf$/];
 
+/** The file to keep from a build's outputs. */
+export function pickArtifact(outputs: string[]): string | undefined {
+  return ARTIFACT_PREFERENCE.map((re) => outputs.find((f) => re.test(f))).find(Boolean) ?? outputs[0];
+}
 export async function compileFirmware(input: CompileInput): Promise<CompileResult> {
   const started = Date.now();
   const t = input.toolchain;
@@ -427,7 +437,7 @@ export async function compileFirmware(input: CompileInput): Promise<CompileResul
     let artifact: CompileResult["artifact"] = null;
     if (r.code === 0) {
       const outputs = (await readdir(outDir)).filter((f) => !f.includes("with_bootloader"));
-      const name = ARTIFACT_PREFERENCE.map((re) => outputs.find((f) => re.test(f))).find(Boolean) ?? outputs[0];
+      const name = pickArtifact(outputs);
       if (name) artifact = { name, data: await readFile(join(outDir, name)) };
     }
     return { ok: r.code === 0 && !!artifact, log, artifact, sizes: parseSizes(log), durationMs: Date.now() - started };

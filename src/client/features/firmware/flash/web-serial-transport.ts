@@ -9,8 +9,8 @@ export class WebSerialTransport implements Transport {
     this.reader = port.readable!.getReader();
     this.writer = port.writable!.getWriter();
   }
-  static async open(port: SerialPort, baudRate: number): Promise<WebSerialTransport> {
-    await port.open({ baudRate, dataBits: 8, stopBits: 1, parity: "none", flowControl: "none" });
+  static async open(port: SerialPort, baudRate: number, opts: { parity?: "none" | "even" } = {}): Promise<WebSerialTransport> {
+    await port.open({ baudRate, dataBits: 8, stopBits: 1, parity: opts.parity ?? "none", flowControl: "none" });
     return new WebSerialTransport(port);
   }
   private pending: Promise<ReadableStreamReadResult<Uint8Array>> | null = null;
