@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, FolderOpen, LayoutDashboard, Loader2, Pencil, Search, ShieldAlert, Usb } from "lucide-react";
 import {
+  BUILDABILITY_LABELS,
   PROJECT_STATUSES,
   PROJECT_STATUS_LABELS,
   PROJECT_TYPE_LABELS,
+  type Buildability,
   type Project,
   type ProjectStatus,
 } from "@meknovia/shared";
@@ -25,6 +27,8 @@ export function OverviewPanel({ project }: { project: Project }) {
   const assets = useAssets(project.id);
   const devices = useDevices(project.id);
   const research = useResearch(project.id);
+  const buildability = useQuery({ queryKey: ["buildability", project.id], queryFn: () => api.get<Buildability>(`/projects/${project.id}/buildability`) });
+  const score = buildability.data ?? project.buildability;
 
   useEffect(() => {
     if (!editing) {
@@ -78,11 +82,37 @@ export function OverviewPanel({ project }: { project: Project }) {
         </Stat>
         <Stat label="Version"><span className="text-[15px] font-medium">Revision {project.currentRevision}</span></Stat>
         <Stat label="Buildability">
-          <Tooltip label="Buildability scoring arrives with the BOM and engineering modules (Phase 2).">
-            <span tabIndex={0} className="focus-ring text-[15px] text-text-muted">{project.buildability ? `${project.buildability.score}/100` : "not assessed"}</span>
+          <Tooltip label="How close the project is to buildable, from its parts, circuit, firmware and plan. It doesn't say whether the design works.">
+            <span tabIndex={0} className="focus-ring text-[15px] font-medium">{score ? `${score.score}/100` : buildability.isPending ? "…" : "not assessed"}</span>
           </Tooltip>
         </Stat>
       </div>
+
+      {score && (
+        <div className="mb-6 rounded-lg border border-border-subtle bg-bg-panel p-4">
+          <div className="mb-3 flex items-baseline justify-between">
+            <h3 className="text-xs font-medium text-text-muted">What decides buildability</h3>
+            <span className="text-[11px] text-text-muted">checked {timeAgo(score.assessedAt)}</span>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {Object.entries(score.breakdown).map(([k, v]) => (
+              <div key={k}>
+                <div className="mb-1 flex justify-between text-xs"><span>{BUILDABILITY_LABELS[k] ?? k}</span><span className="text-text-muted">{v}%</span></div>
+                <div className="h-1.5 overflow-hidden rounded-full bg-bg-elevated" role="progressbar" aria-label={BUILDABILITY_LABELS[k] ?? k} aria-valuenow={v} aria-valuemin={0} aria-valuemax={100}>
+                  <div className="h-full rounded-full bg-accent-primary" style={{ width: `${v}%` }} />
+                </div>
+              </div>
+            ))}
+          </div>
+          {score.blockers.length > 0 ? (
+            <ul className="mt-4 list-disc space-y-1 pl-5 text-xs text-text-secondary">
+              {score.blockers.map((b) => <li key={b}>{b}</li>)}
+            </ul>
+          ) : (
+            <p className="mt-4 text-xs text-text-secondary">Nothing is holding the build back. Only testing on real hardware shows whether it works.</p>
+          )}
+        </div>
+      )}
 
       <div className="mb-6 rounded-lg border border-border-subtle bg-bg-panel">
         <div className="flex items-center justify-between border-b border-border-subtle px-4 py-2.5">

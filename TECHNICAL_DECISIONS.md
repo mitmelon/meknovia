@@ -396,3 +396,18 @@ builder's note) rather than the whole plan, and is told never to confirm
 electrical correctness from a photo alone. The planner is told to keep
 steps small and to order work so mistakes are cheap (parts check, small
 sub-assemblies, continuity checks with power off, power-up last).
+
+## TD-35 · Buildability is computed from records; alternatives are live listings
+The score is a pure function in `src/shared/buildability.ts` over facts read
+from the project (priced parts and stock, circuit problems, latest firmware
+build and whether its sources changed since, build plan and blocked steps).
+Factors that don't apply (no buildable firmware) are left out and the rest are
+re-weighted, so a project is never marked down for something it doesn't have.
+It is called "buildability", not "correctness": nothing here says the design
+works. Alternatives are never suggested from model memory: they are in-stock
+supplier listings returned just now. A swap accepts only a SKU; the server looks
+the listing up again, so a forged price from the browser can't be saved. A swap
+clears the old hand-entered price (it belonged to the old part), and asks the
+build planner to update affected steps. If no AI provider exists the response
+says the plan was not updated. The circuit, 3D parts and firmware are left for
+the builder, with a warning to check the new part's datasheet.

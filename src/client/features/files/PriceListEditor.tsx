@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Code2, ExternalLink, Link2, Plus, Receipt, Save, Search, Trash2 } from "lucide-react";
+import { Code2, ExternalLink, Link2, Repeat2, Plus, Receipt, Save, Search, Trash2 } from "lucide-react";
 import {
   effectivePrice,
   priceListSchema,
@@ -16,6 +16,7 @@ import { Badge, Button, EmptyState, IconButton } from "../../components/ui.js";
 import { Tooltip } from "../../components/Tooltip.js";
 import { SaveState } from "../workspace/panels/OverviewPanel.js";
 import { CodeEditor } from "./CodeEditor.js";
+import { Alternatives } from "./Alternatives.js";
 import { FileStatus } from "./FileStatus.js";
 import { useQueueTask, useSaveFile } from "./useFiles.js";
 
@@ -136,7 +137,7 @@ function Table({ projectId, file, initial, onRaw }: { projectId: string; file: P
             </thead>
             <tbody className="divide-y divide-border-subtle">
               {list.items.map((it) => (
-                <Row key={it.id} item={it} currency={list.currency} onChange={(p) => update(it.id, p)} onRemove={() => setList((l) => ({ ...l, items: l.items.filter((x) => x.id !== it.id) }))} />
+                <Row key={it.id} item={it} currency={list.currency} projectId={projectId} fileId={file.id} canLookUp={!dirty} onChange={(p) => update(it.id, p)} onRemove={() => setList((l) => ({ ...l, items: l.items.filter((x) => x.id !== it.id) }))} />
               ))}
             </tbody>
           </table>
@@ -156,8 +157,9 @@ function Total({ label, value, strong, warn }: { label: string; value: string; s
   );
 }
 
-function Row({ item, currency, onChange, onRemove }: { item: PriceListItem; currency: string; onChange: (p: Partial<PriceListItem>) => void; onRemove: () => void }) {
+function Row({ item, currency, projectId, fileId, canLookUp, onChange, onRemove }: { item: PriceListItem; currency: string; projectId: string; fileId: string; canLookUp: boolean; onChange: (p: Partial<PriceListItem>) => void; onRemove: () => void }) {
   const [manual, setManual] = useState(false);
+  const [alts, setAlts] = useState(false);
   const { unit, source } = effectivePrice(item);
   const offer = item.selectedOffer != null ? item.offers[item.selectedOffer] : undefined;
   const cur = offer?.currency ?? currency;
@@ -213,11 +215,19 @@ function Row({ item, currency, onChange, onRemove }: { item: PriceListItem; curr
         </td>
         <td className="px-2 py-2 align-top">
           <div className="flex">
+            {item.category !== "tool" && (
+              <IconButton icon={Repeat2} label={canLookUp ? "Find alternative parts" : "Save your changes first to look up alternatives"} disabled={!canLookUp} onClick={() => setAlts((v) => !v)} className="h-7 w-7" size={13} />
+            )}
             <IconButton icon={Link2} label="Add your own supplier link and price" onClick={() => setManual((v) => !v)} className="h-7 w-7" size={13} />
             <IconButton icon={Trash2} label="Remove part" onClick={onRemove} className="h-7 w-7 hover:text-error" size={13} />
           </div>
         </td>
       </tr>
+      {alts && (
+        <tr className="bg-bg-panel/60">
+          <td colSpan={8} className="px-4 py-3"><Alternatives projectId={projectId} fileId={fileId} item={item} onDone={() => setAlts(false)} /></td>
+        </tr>
+      )}
       {manual && (
         <tr className="bg-bg-panel/60">
           <td colSpan={8} className="px-4 py-2">

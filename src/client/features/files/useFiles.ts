@@ -35,6 +35,7 @@ export function useSaveFile(projectId: string) {
     onSuccess: (f) => {
       qc.setQueryData(["file", projectId, f.id], f);
       qc.invalidateQueries({ queryKey: ["files", projectId] });
+      qc.invalidateQueries({ queryKey: ["buildability", projectId] });
       qc.invalidateQueries({ queryKey: ["revisions", projectId, f.id] });
       // The build plan is a file too: keep the Build panel in step with edits.
       if (f.path === "build/plan.json") qc.invalidateQueries({ queryKey: ["build", projectId] });

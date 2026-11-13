@@ -40,7 +40,7 @@ const rules: [RegExp, Bucket][] = [
   [/^\/api\/v1\/projects\/[^/]+\/firmware\/(build|verify)$/, "build"],
   [/^\/api\/v1\/projects\/[^/]+\/assets$/, "upload"],
   [
-    /^\/api\/v1\/(projects\/[^/]+\/(assistant\/messages|generate-files|research|firmware\/plan|build\/plan|bom\/source|assets\/generate|troubleshooting\/[^/]+\/diagnose)|account\/credentials\/[^/]+\/test)$/,
+    /^\/api\/v1\/(projects\/[^/]+\/(assistant\/messages|generate-files|research|firmware\/plan|build\/plan|bom\/(source|[^/]+\/(alternatives|swap))|assets\/generate|troubleshooting\/[^/]+\/diagnose)|account\/credentials\/[^/]+\/test)$/,
     "ai",
   ],
 ];

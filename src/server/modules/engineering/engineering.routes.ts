@@ -5,9 +5,11 @@ import { authGuard, requireAuth } from "../../plugins/auth.js";
 import { KitService } from "./kit.service.js";
 import { SourcingService } from "../procurement/sourcing.service.js";
 import { FirmwareService } from "../firmware/firmware.service.js";
+import { BuildabilityService } from "../procurement/buildability.service.js";
+import { AlternativesService } from "../procurement/alternatives.service.js";
 import { ExportService } from "../export/export.service.js";
 
-type P = { id: string; buildId: string };
+type P = { id: string; buildId: string; itemId: string };
 
 const planBodySchema = z
   .object({
@@ -24,6 +26,8 @@ export async function engineeringRoutes(app: FastifyInstance, db: Db): Promise<v
   const sourcing = new SourcingService(db);
   const firmware = new FirmwareService(db);
   const exporter = new ExportService(db);
+  const buildability = new BuildabilityService(db);
+  const alternatives = new AlternativesService(db);
   const opts = { preHandler: [authGuard] };
   const ctx = (req: FastifyRequest) => ({ u: requireAuth(req).userId, p: req.params as P });
 
@@ -32,6 +36,18 @@ export async function engineeringRoutes(app: FastifyInstance, db: Db): Promise<v
     return reply.status(202).send({ ok: true, data: { taskId: await kit.queue(p.id, u) } });
   });
 
+  app.get("/projects/:id/buildability", opts, async (req, reply) => {
+    const { u, p } = ctx(req);
+    return reply.send({ ok: true, data: await buildability.assess(p.id, u) });
+  });
+  app.post("/projects/:id/bom/:itemId/alternatives", opts, async (req, reply) => {
+    const { u, p } = ctx(req);
+    return reply.send({ ok: true, data: await alternatives.find(p.id, u, p.itemId, req.body) });
+  });
+  app.post("/projects/:id/bom/:itemId/swap", opts, async (req, reply) => {
+    const { u, p } = ctx(req);
+    return reply.send({ ok: true, data: await alternatives.swap(p.id, u, p.itemId, req.body) });
+  });
   app.post("/projects/:id/bom/source", opts, async (req, reply) => {
     const { u, p } = ctx(req);
     return reply.status(202).send({ ok: true, data: { taskId: await sourcing.queue(p.id, u) } });

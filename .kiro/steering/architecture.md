@@ -111,6 +111,8 @@ scripts/dev.mjs               runs server + client dev processes together
   `PATCH /projects/:id/troubleshooting/:issueId`
 - `GET /projects/:id/build`, `POST /projects/:id/build/plan`, `PATCH /projects/:id/build/steps/:stepId`
 - `GET /projects/:id/export` (ZIP)
+- `GET /projects/:id/buildability`, `POST /projects/:id/bom/:itemId/{alternatives,swap}`
+- `GET /auth/config`, `POST /auth/password/{forgot,reset}`, `POST /auth/email/{verify,resend}`
 - `GET /voice/status`, `POST /projects/:id/voice/transcribe` (WAV in), `POST /projects/:id/voice/speak` (audio out)
 
 ## Client structure
@@ -134,6 +136,6 @@ Jobs are idempotent per task. `QUEUE_PREFIX` namespaces Redis keys (tests use
 
 ## Not implemented yet
 
-Browser flashing, emulators beyond the ATmega328P family, component alternatives, buildability, suppliers other than Mouser,
+Browser flashing, emulators beyond the ATmega328P family, suppliers other than Mouser,
 S3 storage, Gemini Files API, password recovery, CSRF/secure headers and
 non-auth rate limits, Phase 5. See `PROJECT_STATUS.md`.

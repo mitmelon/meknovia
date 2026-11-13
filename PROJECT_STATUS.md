@@ -59,15 +59,17 @@ real-browser steps in Chrome, including camera, voice and the build studio) or a
 - **Physical hardware.** Web Serial wasn't exercised with a real board.
 - **Large uploads** and **mobile layout**.
 
+## Recently added
+- Password reset and email confirmation by SMTP (off, and honestly reported as off, until `SMTP_URL` is set). Tested with an in-memory mailer; no real mail server was used.
+- Buildability score (Overview): parts priced and in stock, valid circuit, firmware compiled and not stale, build plan. Computed from real records; saved on the project.
+- Component alternatives: live Mouser listings per parts-list line, and a swap that re-plans the build when an AI provider exists. The circuit and firmware are not edited by a swap.
+
 ## Not implemented
 
 - Flashing from the browser. Today you download the built file and follow the
   flashing steps written for your hardware.
 - Emulating chips other than the ATmega328P family (8051, Z80, 6502 and ARM emulators are not wired up).
-- Component alternatives and buildability score.
 - Suppliers other than Mouser.
-- Password recovery and email verification.
-- Rate limiting beyond login/2FA, CSRF tokens, secure headers.
 - S3 storage adapter (local disk is used).
 - Publishing, forking, community, discovery (Phase 5).
 - Text-to-speech through Meta (no such model) or Bedrock. Speech through Anthropic or Bedrock.
@@ -88,8 +90,7 @@ for firmware builds. Chrome/Edge for Web Serial, voice and the e2e test.
 
 1. Smoke-test Gemini, Muse, Bedrock and Mouser with real keys, then exercise
    camera and voice in Chrome with a provider configured.
-2. Component alternatives and a buildability assessment; the build plan can
-   already take substitutions into account when re-planned.
+2. Try alternatives and swaps against the real Mouser API (only tested with a stubbed supplier).
 3. Browser flashing (Web Serial) for common bootloaders, driven by the flashing
    method the agent writes for each project.
 4. Security baseline beyond auth: rate limits on AI/compile endpoints, secure

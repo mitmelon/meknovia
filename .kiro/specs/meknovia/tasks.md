@@ -49,8 +49,8 @@ Details and evidence: `PROJECT_STATUS.md`.
       validated background job; honest templates without AI.
 - [x] 2.2 Price list: editable BOM with owned/user price/supplier choice/buy links/totals.
 - [~] 2.2a Parts sourcing via Mouser Search API, cheapest in-stock offer (mocked tests; real key untested).
-- [ ] 2.3 Component alternatives + substitution impact warnings.
-- [ ] 2.4 Buildability assessment.
+- [x] 2.3 Component alternatives + substitution impact warnings.
+- [x] 2.4 Buildability assessment.
 - [x] 2.5 Build studio: agent-planned stages and steps, progress persistence, per-step photo evidence, server-enforced safety acknowledgement (R-BUILD).
 - [~] 2.5a Build studio: photo evidence is attached and shown to the assistant on request; the assistant's reading of it is untested with a real vision model.
 - [x] 2.6 Project revisions (per-file history + restore).
