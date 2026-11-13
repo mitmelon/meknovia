@@ -58,7 +58,7 @@ export function CodeEditor({ projectId, file, toolbar }: { projectId: string; fi
     <div className="flex h-full min-h-0 flex-col">
       <div className="flex h-9 shrink-0 items-center gap-2 border-b border-border-subtle bg-bg-panel px-3 text-xs">
         <span className="truncate font-mono text-text-secondary">{file.path}</span>
-        <span className="font-mono text-text-muted">rev {base}</span>
+        <span className="shrink-0 whitespace-nowrap text-text-muted">v{base}</span>
         <FileStatus verification={file.verification} origin={file.origin} />
         <div className="flex-1" />
         <SaveState state={save.isPending ? "saving" : conflict || save.isError ? "error" : dirty ? "dirty" : save.isSuccess ? "saved" : "idle"} />
