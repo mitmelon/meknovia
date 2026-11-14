@@ -149,3 +149,6 @@ Built and tested: NMOS 6502 core (151 documented opcodes, decimal mode, cycle co
 ## Z80 emulator
 Built and tested: Z80 core (main, CB, ED, DD/FD and DDCB/FDCB tables, interrupt modes) in an RC2014-style computer; exhaustive 8-bit ALU flag check, DAA, index registers, block moves, interrupts, and a C program compiled by SDCC -mz80 (printf over the ACIA, recursion, 32-bit arithmetic, initialized globals). Undocumented flag bits 3/5 are not modelled. Not tested on a physical RC2014.
 
+## UI review
+Screens checked by eye from browser-test screenshots: Components, Moderation, Classes (teacher and student), Plugins, notifications popover, account deletion, signed-out publication, flowchart stepper, module explorer, troubleshooting with a device log. Fixed: a clicked icon button re-showed its tooltip because focus opened it (now only keyboard focus does), which covered the notifications popover. Added a browser test for downloading data and deleting the account.
+

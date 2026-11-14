@@ -52,6 +52,7 @@ describe("community: open reading, following, reports, moderation", () => {
     await ada.page.goto(`${e.base}/app`);
     await ada.page.getByRole("button", { name: /Notifications: 1 unread/ }).click();
     await ada.page.getByRole("dialog", { name: "Notifications" }).getByText("Bo Reader started following you").waitFor();
+    await e.shot(ada.page, "notifications");
   });
 
   it("the moderator hides it; it is gone for readers and the author is told why", async () => {

@@ -21,11 +21,14 @@ export function Tooltip({
   label,
   shortcut,
   side = "bottom",
+  disabled = false,
   children,
 }: {
   label: ReactNode;
   shortcut?: string;
   side?: Side;
+  /** Don't show (e.g. while the control's own popover is open). */
+  disabled?: boolean;
   children: ReactElement<Record<string, unknown>>;
 }) {
   const id = useId();
@@ -35,6 +38,7 @@ export function Tooltip({
   const timer = useRef<number | undefined>(undefined);
 
   const show = (delay: number) => {
+    if (disabled) return;
     window.clearTimeout(timer.current);
     timer.current = window.setTimeout(() => setOpen(true), delay);
   };
@@ -77,7 +81,8 @@ export function Tooltip({
     "aria-describedby": open ? id : undefined,
     onMouseEnter: () => show(350),
     onMouseLeave: hide,
-    onFocus: () => show(0),
+    // Keyboard focus shows the tooltip at once; a mouse click (which also focuses) doesn't bring it back.
+    onFocus: (e: FocusEvent) => { if ((e.currentTarget as HTMLElement).matches?.(":focus-visible")) show(0); },
     onBlur: hide,
     onPointerDown: hide,
   });
@@ -86,6 +91,7 @@ export function Tooltip({
     <>
       {trigger}
       {open &&
+        !disabled &&
         pos &&
         createPortal(
           <div

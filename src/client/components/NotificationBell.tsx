@@ -24,7 +24,7 @@ export function NotificationBell() {
   const unread = q.data?.unread ?? 0;
   return (
     <div ref={box} className="relative">
-      <IconButton icon={Bell} label={unread ? `Notifications: ${unread} unread` : "Notifications"} onClick={() => setOpen((v) => !v)} active={open} />
+      <IconButton icon={Bell} label={unread ? `Notifications: ${unread} unread` : "Notifications"} onClick={() => setOpen((v) => !v)} active={open} hideTooltip={open} aria-expanded={open} aria-haspopup="dialog" />
       {unread > 0 && <span className="pointer-events-none absolute right-1 top-1 h-2 w-2 rounded-full bg-accent-primary" />}
       {open && (
         <div role="dialog" aria-label="Notifications" className="absolute right-0 top-10 z-50 w-80 overflow-hidden rounded-xl border border-border-subtle bg-bg-panel shadow-xl">

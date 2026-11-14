@@ -46,6 +46,7 @@ export function IconButton({
   active,
   size = 16,
   className,
+  hideTooltip,
   ...props
 }: ButtonHTMLAttributes<HTMLButtonElement> & {
   icon: LucideIcon;
@@ -54,9 +55,11 @@ export function IconButton({
   side?: "top" | "bottom" | "left" | "right";
   active?: boolean;
   size?: number;
+  /** Suppress the tooltip, e.g. while the button's popover is open. */
+  hideTooltip?: boolean;
 }) {
   return (
-    <Tooltip label={label} shortcut={shortcut} side={side}>
+    <Tooltip label={label} shortcut={shortcut} side={side} disabled={hideTooltip}>
       <button
         type="button"
         aria-label={label}
