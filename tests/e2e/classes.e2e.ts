@@ -29,7 +29,9 @@ describe("classes", () => {
     await t.getByLabel("Class name").fill("Year 10 Electronics");
     await t.getByRole("button", { name: "Create" }).click();
     await t.getByRole("link", { name: /Year 10 Electronics/ }).click();
-    const code = (await t.getByLabel("Join code", { exact: true }).textContent())!.trim();
+    const codeEl = t.getByLabel("Join code", { exact: true });
+    await expect.poll(async () => ((await codeEl.textContent()) ?? "").trim()).toMatch(/^[A-Z2-9]{8}$/);
+    const code = (await codeEl.textContent())!.trim();
     expect(code).toMatch(/^[A-Z2-9]{8}$/);
 
     await s.goto(`${e.base}/app/classes`);

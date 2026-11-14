@@ -31,7 +31,7 @@ describe("community: open reading, following, reports, moderation", () => {
   it("anyone can read published work without an account", async () => {
     await anon.goto(`${e.base}/discover`);
     await anon.getByRole("link", { name: /Telegraph sounder/ }).click();
-    await anon.getByRole("heading", { name: "Telegraph sounder" }).waitFor();
+    await anon.getByRole("heading", { name: "Telegraph sounder", level: 1 }).waitFor();
     await anon.getByRole("link", { name: "Sign in to fork" }).waitFor();
     await anon.getByText("to join the discussion").waitFor();
     await e.shot(anon, "public-publication");

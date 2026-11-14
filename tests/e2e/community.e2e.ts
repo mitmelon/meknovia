@@ -64,7 +64,7 @@ describe("community (two real browsers)", () => {
     await page.getByText("Nothing matches").waitFor();
     await page.getByLabel("Search shared projects").fill("");
     await page.getByRole("link", { name: /Window plant waterer/ }).click();
-    await page.getByRole("heading", { name: "Window plant waterer" }).waitFor();
+    await page.getByRole("heading", { name: "Window plant waterer", level: 1 }).waitFor();
     await page.getByText("A small pump that waters a plant").first().waitFor();
     await page.getByText("by Ada Publisher").first().waitFor();
     await page.getByRole("button", { name: "firmware/main/main.ino" }).click();
