@@ -6,7 +6,7 @@ import { CodeEditor } from "./CodeEditor.js";
 import { PriceListEditor } from "./PriceListEditor.js";
 import { useFile } from "./useFiles.js";
 import { ModelViewer } from "../cad/ModelViewer.js";
-import { CircuitView } from "../circuit/CircuitView.js";
+import { CircuitEditor } from "../circuit/CircuitEditor.js";
 
 /** Opens a project file in the right view; every structured view can drop to raw JSON. */
 export function FilePane({ projectId, fileId }: { projectId: string; fileId: string }) {
@@ -52,7 +52,7 @@ function Structured({ projectId, file, kind }: { projectId: string; file: Projec
       </div>
       <div className="min-h-0 flex-1">
         {kind === "circuit" ? (
-          <CircuitView circuit={parsed.data as Parameters<typeof CircuitView>[0]["circuit"]} flow />
+          <CircuitEditor projectId={projectId} file={file} circuit={parsed.data as Parameters<typeof CircuitEditor>[0]["circuit"]} />
         ) : (
           <ModelViewer assembly={parsed.data as Parameters<typeof ModelViewer>[0]["assembly"]} />
         )}
