@@ -118,7 +118,9 @@ Details and evidence: `PROJECT_STATUS.md`.
   user-marked suspects. USB and debug-probe reading are not built.
 - [ ] 6.11 Moderation and abuse reporting, following, notifications,
   signed-out browsing for the community.
-- [ ] 6.12 Teacher accounts, classes and assessment helpers.
+- [x] 6.12 Classes: join codes, hand-in from a project (teacher gets an imported
+  private copy), return feedback into the student's project, roster management.
+  Teacher accounts are ordinary accounts; there is no school or admin tier.
 - [ ] 6.13 Real-board verification of browser upload and the emulators.
 - [ ] 6.14 S3 storage, account deletion and export.
 - [x] 6.15 Import projects from ZIP; review and feedback; attach returned feedback (R-IMPORT).

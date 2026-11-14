@@ -44,8 +44,11 @@ const rules: [RegExp, Bucket][] = [
   [/^\/api\/v1\/projects\/[^/]+\/firmware\/(build|verify)$/, "build"],
   [/^\/api\/v1\/projects\/[^/]+\/assets$/, "upload"],
   [/^\/api\/v1\/projects\/(import|[^/]+\/review\/import)$/, "upload"],
+  // Guessing join codes is limited like signing in; submitting and returning copy whole projects.
+  [/^\/api\/v1\/classes\/join$/, "auth"],
+  [/^\/api\/v1\/classes\/[^/]+\/submissions(\/[^/]+\/return)?$/, "upload"],
   [
-    /^\/api\/v1\/(projects\/[^/]+\/(assistant\/messages|generate-files|research|firmware\/plan|build\/plan|bom\/(source|[^/]+\/(alternatives|swap))|tools\/[^/]+\/find|assets\/generate|troubleshooting\/[^/]+\/diagnose)|account\/credentials\/[^/]+\/test)$/,
+    /^\/api\/v1\/(projects\/[^/]+\/(assistant\/messages|generate-files|research|firmware\/plan|build\/plan|bom\/(source|[^/]+\/(alternatives|swap))|tools\/[^/]+\/find|assets\/generate|troubleshooting\/[^/]+\/diagnose|modules\/analyze)|account\/credentials\/[^/]+\/test)$/,
     "ai",
   ],
 ];

@@ -80,7 +80,7 @@ real-browser steps in Chrome, including camera, voice and the build studio) or a
 - S3 storage adapter (local disk is used).
 - Device diagnostics over USB or a debug probe (serial-log diagnostics are built).
 - Plugins that run code (suppliers, emulators, AI providers, panels) and their sandbox; only data plugins exist (6.4, 6.5).
-- Teacher accounts and classes (hand-in and marking work without them), account deletion and account export (6.12, 6.14).
+- Account deletion and account export (6.14). A school or admin tier for classes.
 - A step-by-step runner for flowcharts (charts run through Firmware build and emulation).
 - Text-to-speech through Meta (no such model) or Bedrock. Speech through Anthropic or Bedrock.
 - **Kiro models.** There's no public Kiro inference API.
@@ -134,4 +134,7 @@ Deployment: `npm run demo:seed`, `Dockerfile` (image builds), `docker-compose.de
 
 ## Device diagnostics (serial)
 Built and tested: problem reports attach the serial log; `analyzeDeviceLog` finds known failure messages (unit and property tests); findings and the AI diagnosis point at modules from `hardware/modules.json` (integration test with a fake provider; invented module ids are dropped); "Mark suspect" in the browser (e2e). The capture and reset run only with a real board and have not been tried on one.
+
+## Classes
+Built and tested: create, join by code, hand in (teacher copy via the importer), return feedback, remove a student (integration test with access checks; two-browser e2e). Join and hand-in routes are rate limited. Not verified: classes with many students or large projects.
 

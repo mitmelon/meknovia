@@ -25,6 +25,7 @@ import { taskRoutes } from "./modules/tasks/tasks.routes.js";
 import { credentialRoutes } from "./modules/credentials/credentials.routes.js";
 import { fileRoutes } from "./modules/files/files.routes.js";
 import { importRoutes } from "./modules/export/import.routes.js";
+import { classRoutes } from "./modules/classes/classes.routes.js";
 import { explorerRoutes } from "./modules/explorer/explorer.routes.js";
 import { pluginRoutes } from "./modules/plugins/plugins.routes.js";
 import { communityRoutes } from "./modules/community/community.routes.js";
@@ -129,6 +130,7 @@ export async function buildApp(opts: BuildAppOptions = {}): Promise<FastifyInsta
       await api.register(async (a) => importRoutes(a, db));
       await api.register(async (a) => pluginRoutes(a, db));
       await api.register(async (a) => explorerRoutes(a, db));
+      await api.register(async (a) => classRoutes(a, db));
     },
     { prefix: "/api/v1" },
   );

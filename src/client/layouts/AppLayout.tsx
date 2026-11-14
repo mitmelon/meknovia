@@ -5,6 +5,7 @@ import {
   Compass,
   Cpu,
   FolderKanban,
+  GraduationCap,
   HelpCircle,
   Home,
   Library as LibraryIcon,
@@ -36,6 +37,7 @@ const RAIL = [
   { to: "/app/library", icon: LibraryIcon, label: "Library" },
   { to: "/app/components", icon: Cpu, label: "Components" },
   { to: "/app/community", icon: Users, label: "Community" },
+  { to: "/app/classes", icon: GraduationCap, label: "Classes" },
 ];
 
 export function AppLayout() {

@@ -9,6 +9,7 @@ import { useAuthStore } from "../../state/auth.js";
 import { fileTab, useWorkspace } from "../../state/workspace.js";
 import { Badge, Button, EmptyState, IconButton, PanelHeader, Skeleton } from "../../components/ui.js";
 import { SaveState } from "../workspace/panels/OverviewPanel.js";
+import { HandInToClass } from "../classes/HandInToClass.js";
 import { useCreateFile, useFileByPath, useFileList, useSaveFile } from "../files/useFiles.js";
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
@@ -109,6 +110,7 @@ export function ReviewPanel({ projectId }: { projectId: string }) {
           </div>
         }
       />
+      <HandInToClass projectId={projectId} />
       {note && <p role="status" className="mb-3 flex items-center gap-1.5 text-xs text-success"><Check size={13} /> {note}</p>}
       {error && <p role="alert" className="mb-3 text-xs text-error">{error}</p>}
 

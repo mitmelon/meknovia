@@ -18,3 +18,4 @@ export * from "./exchange.js";
 export * from "./flow.js";
 export * from "./plugin.js";
 export * from "./modules.js";
+export * from "./classes.js";

@@ -24,6 +24,7 @@ const Publication = named(() => import("./pages/Publication.js"), "Publication")
 const Library = named(() => import("./pages/Library.js"), "Library");
 const ComponentsPage = named(() => import("./pages/Components.js"), "ComponentsPage");
 const Community = named(() => import("./pages/Community.js"), "Community");
+const Classes = named(() => import("./pages/Classes.js"), "Classes");
 const Settings = named(() => import("./pages/Settings.js"), "Settings");
 
 export default function App() {
@@ -49,6 +50,8 @@ export default function App() {
           <Route path="library" element={<Library />} />
           <Route path="components" element={<ComponentsPage />} />
           <Route path="community" element={<Community />} />
+          <Route path="classes" element={<Classes />} />
+          <Route path="classes/:classId" element={<Classes />} />
           <Route path="settings" element={<Settings />} />
           <Route path="settings/:tab" element={<Settings />} />
         </Route>

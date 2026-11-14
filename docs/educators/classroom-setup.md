@@ -63,3 +63,15 @@ Decide your policy up front. Students should know that what they type and attach
 | Assignments | give each student a starting project to **fork** from a published template of yours |
 
 If you'd like these built, say so: they're candidates for the roadmap.
+
+## Classes in MEKNOVIA
+
+Open **Classes** in the left rail.
+
+1. **Create a class.** It gets an 8-character join code. Only you see it. Share it with your students.
+2. **Students join** with the code on their own Classes page.
+3. **Students hand in** from a project's **Review & feedback** section by choosing the class. You receive a private copy, made exactly like importing a hand-in ZIP: everything re-validated, nothing marked verified, their project untouched.
+4. **Mark the copy:** open it from the class page and use Review & feedback.
+5. **Return feedback.** The review is copied into the student's own project, where they see it in Review & feedback. You can return again after changing the marks.
+
+Removing a student keeps the work they already handed in. Classes don't replace ZIP hand-in: students and teachers on different MEKNOVIA installations still exchange ZIPs (see [Hand in, mark, return](../guides/hand-in.md)).

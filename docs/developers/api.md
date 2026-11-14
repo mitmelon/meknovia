@@ -114,3 +114,15 @@ Server-sent events: `GET /projects/:id/tasks/stream` streams task updates (resea
 | `POST /projects/:id/modules/analyze` | Queue the module explorer agent for photos in the project (`{ assetIds, instruction? }`). Returns a task id. 503 when no AI provider can read images. The result is `hardware/modules.proposal.json`. |
 
 Flowchart and module files are ordinary project files under `/projects/:id/files`; writes are validated by their schemas.
+
+## Classes
+
+| Method and path | What it does |
+|---|---|
+| `GET /classes` | Classes you teach and classes you are in. The join code is returned only to the teacher. |
+| `POST /classes` | `{ name }`. Creates a class with a random join code. |
+| `POST /classes/join` | `{ code }`. Rate limited like sign-in. |
+| `GET /classes/:id` | Teacher: students and all hand-ins. Student: their own hand-ins. Others: 404. |
+| `POST /classes/:id/submissions` | Student: `{ projectId }` of their own project. The teacher gets a private copy through the importer. |
+| `POST /classes/:id/submissions/:submissionId/return` | Teacher: copies `review/feedback.json` from their copy into the student's project. |
+| `DELETE /classes/:id/members/:memberId` | Teacher removes a student. |
