@@ -557,3 +557,12 @@ The module explorer agent writes `hardware/modules.proposal.json`. Accepting it 
 a user action. `sanitizeAgentModel` downgrades "measured" to "assumed", resets
 condition to unknown, and drops regions that point at photos it was not given.
 
+
+## TD-49 · The MCP server wraps the shared checks and touches nothing else
+`src/server/mcp/index.ts` exposes `checkFileContent`, `checkCircuit`,
+`connectionSteps`, `compileFlow`, `flashTargetFor`/`emulatorFor` and the part
+catalog over stdio. It has no database, network, file or key access, and every
+tool is read-only, so it is safe to auto-approve in `.kiro/settings/mcp.json` and
+to ship as a Kiro power. File-format validation moved from the files service into
+`checkFileContent` in shared, so the API and the MCP tool apply one rule. Agents
+that need project data get it from the user, not from the server.
