@@ -73,7 +73,7 @@ real-browser steps in Chrome, including camera, voice and the build studio) or a
 ## Not implemented
 
 - Browser upload for boards that need a debug probe (ST-Link/SWD/JTAG), STM32 USB-DFU, ESP8266, RP2350, nRF and retro hardware. These keep the written steps.
-- Emulating other chips: ESP32 (no usable in-browser emulator), STM32, ATmega2560/32U4 and other AVRs beyond the 328P family, Z80, 6502, PIC. These get the flow view, not a firmware run.
+- Emulating other chips: ESP32 (no usable in-browser emulator), STM32, ATmega2560/32U4 and other AVRs beyond the 328P family, Z80, PIC, and 6502 machines other than the Ben Eater-style computer. These get the flow view, not a firmware run.
 - Suppliers other than Mouser.
 - Device diagnostics over USB or a debug probe (serial-log diagnostics are built).
 - Plugins that run code (suppliers, emulators, AI providers, panels) and their sandbox; only data plugins exist (6.4, 6.5).
@@ -142,4 +142,7 @@ Built and tested: integration tests (following filter, notifications never sent 
 
 ## Components page
 Built and tested: live supplier search (integration test against a stubbed Mouser API; 503 without a key), chip check and parts list (e2e). The Library page was folded into Discover (`/app/library` redirects). Fixed: a Mouser stock of "0" was read as "unknown" instead of "out of stock".
+
+## 6502 emulator
+Built and tested: NMOS 6502 core (151 documented opcodes, decimal mode, cycle counts) in a Ben Eater-style computer; exhaustive binary ADC/SBC check, documented BCD cases, and a ROM assembled by ca65/ld65 in the native toolchain image producing ACIA serial text and a blinking VIA pin. Not tested on a physical 6502 board.
 

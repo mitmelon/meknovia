@@ -34,6 +34,7 @@ These uploaders are tested against simulated bootloaders, not yet broadly on rea
 | ATmega328P family | avr8js | GPIO, timers, Serial: LED blink, button logic, serial output |
 | RP2040 | rp2040js | GPIO, timers, UART, **USB serial**. Real arduino-pico programs run |
 | 8051 / 8052 | MEKNOVIA's 8051 core | the full instruction set, ports, timers 0–2, UART, interrupts. Tested on SDCC output |
+| 6502 | MEKNOVIA's 6502 core, Ben Eater-style computer | documented NMOS opcodes, decimal mode, VIA ports and ACIA serial out. Tested on ca65/ld65 output |
 
 Nothing else is emulated yet: ESP32, STM32, the Mega 2560 and Leonardo, ATtiny, Z80, 6502, PIC. For those the **Flow** view still works, and you test on the real board.
 

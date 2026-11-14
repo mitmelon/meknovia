@@ -139,5 +139,5 @@ Jobs are idempotent per task. `QUEUE_PREFIX` namespaces Redis keys (tests use
 ## Not implemented yet
 
 browser flashing for probe/DFU boards,
-emulators other than AVR 328P/RP2040/8051, suppliers other than Mouser, S3 storage,
+emulators other than AVR 328P/RP2040/8051/6502, suppliers other than Mouser, S3 storage,
 Gemini Files API, device diagnostics, code plugins, teacher accounts. See `PROJECT_STATUS.md`.

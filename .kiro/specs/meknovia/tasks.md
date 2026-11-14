@@ -81,7 +81,8 @@ Details and evidence: `PROJECT_STATUS.md`.
 - [x] 4.2 3D assembly viewer + parametric component library + printable enclosure STL.
 - [x] 4.3 Simulation: illustrative flow animation + real AVR firmware emulation (avr8js).
 - [~] 4.4 Procurement integrations: Mouser only; manual entry always available.
-- [~] 4.6 Emulators beyond the ATmega328P family: RP2040 (ARM Cortex-M0+) and 8051 done; Z80 and 6502 not started.
+- [~] 4.6 Emulators beyond the ATmega328P family: RP2040 (ARM Cortex-M0+), 8051 and
+  6502 (Ben Eater-style computer) done; Z80 not started.
 - [ ] 4.5 Hardware bridge / local USB access beyond Web Serial.
 
 ## Phase 5 — Knowledge network

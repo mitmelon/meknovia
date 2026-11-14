@@ -4,6 +4,8 @@ import type { Engine, EngineHandlers } from "./engine.js";
 export interface EngineInput {
   /** The built file's bytes. */
   artifact: Uint8Array;
+  /** File name of the artifact, which tells ROM images from Intel HEX. */
+  artifactName?: string | null;
   /** Crystal / core clock from build.json, if the agent found it. */
   clockHz: number | null;
 }
@@ -23,6 +25,10 @@ export async function createEngine(engine: string, input: EngineInput, handlers:
     case "mcs51": {
       const { Mcs51Runner } = await import("./mcs51-runner.js");
       return new Mcs51Runner(text(), input.clockHz, handlers);
+    }
+    case "mos6502": {
+      const { Mos6502Runner } = await import("./mos6502-runner.js");
+      return new Mos6502Runner(input.artifact, input.artifactName && /\.(hex|ihx)$/i.test(input.artifactName) ? "hex" : "bin", input.clockHz, handlers);
     }
     default:
       throw new Error(`There is no emulator called ${engine}.`);

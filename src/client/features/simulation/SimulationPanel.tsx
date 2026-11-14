@@ -82,7 +82,7 @@ export function SimulationPanel({ projectId }: { projectId: string }) {
         const artifact = new Uint8Array(await res.arrayBuffer());
         runner.current?.stop();
         setSerial([]);
-        runner.current = await createEngine(emulator!.engine, { artifact, clockHz: cfg?.hardware.clockHz ?? null }, { onPins: setPins, onSerial: (line) => setSerial((s) => [...s.slice(-499), line]) });
+        runner.current = await createEngine(emulator!.engine, { artifact, artifactName: build.artifactName, clockHz: cfg?.hardware.clockHz ?? null }, { onPins: setPins, onSerial: (line) => setSerial((s) => [...s.slice(-499), line]) });
         runner.current.speed = speed;
       } catch (e) {
         setError((e as Error).message);

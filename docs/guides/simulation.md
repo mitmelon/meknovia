@@ -19,14 +19,16 @@ Which emulator is used is chosen from the chip in `build.json` and the file the 
 | ATmega328P family (Uno, Nano, Pro Mini) | avr8js | `.hex` | CPU, timers (so `delay()` and `millis()` work), GPIO, Serial (USART0) |
 | Raspberry Pi Pico (RP2040) | rp2040js, with the Pico's boot ROM | `.uf2` | Cortex-M0+ CPU, timers, GPIO, UART0/1, and **USB serial** (what `Serial.print` uses on a Pico) |
 | 8051 / 8052 family (AT89S52, AT89C51, P89V51…) | MEKNOVIA's own 8051 core | `.hex` or `.ihx` | every instruction, ports P0–P3, timers 0–2, the UART, interrupts |
+| 6502 (MOS 6502, W65C02 running NMOS code) | MEKNOVIA's own 6502 core in a Ben Eater-style computer | ROM image `.bin`/`.rom` (ends at $FFFF) or `.hex`/`.ihx` | all documented opcodes and decimal mode; RAM $0000–$3FFF, 6551 ACIA serial out at $5000, 6522 VIA ports A/B at $6000, ROM $8000–$FFFF |
 
-Pin names are the chip's own: `D13`, `A0` on an Uno; `GP25` on a Pico; `P1.0` on an 8051. The circuit's `mcuPin` names must match them for LEDs and wires to react.
+Pin names are the chip's own: `D13`, `A0` on an Uno; `GP25` on a Pico; `P1.0` on an 8051; `PA0`–`PA7` and `PB0`–`PB7` (the VIA ports) on the 6502. The circuit's `mcuPin` names must match them for LEDs and wires to react.
 
 ### What is not simulated
 
 - Anything connected to the pins: sensors, displays on I²C or SPI, motors, analogue inputs, buttons. Pins are digital outputs only.
 - For the Pico: the second core, PIO programs, I²C/SPI devices, ADC input, PWM going to real parts.
 - For the 8051: counter inputs, external interrupts, serial **receive**, Timer 2 capture and baud-rate modes, chip-specific extras (ADC, SPI, watchdog), external memory beyond 64 KB. LED pins show the **output latch**: *high* means the program wrote a 1 (a weak pull-up on a real chip).
+- For the 6502: the VIA's timers, shift register and interrupts, serial receive, undocumented opcodes (the CPU stops and says so), 65C02-only instructions, and the hardware of other 6502 machines (C64, Apple II, NES, BBC Micro).
 - Timing is cycle-based, not electrical. Timer accuracy around register writes is within a couple of machine cycles on the 8051.
 - Other chips, including ESP32, STM32, the Mega 2560 and Leonardo, Z80 and 6502, have no emulator yet. The panel says so and **Flow** still works.
 

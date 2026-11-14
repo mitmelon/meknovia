@@ -370,6 +370,9 @@ export function emulatorFor(mcu: string, artifactName: string | null): { engine:
   if (/\.(hex|ihx)$/.test(file) && /^(at89[a-z0-9]*|p89[a-z0-9]*|s?80(31|32|51|52)[a-z0-9]*|mcs-?51|intel80(31|32|51|52)|8051|8052|8031|8032)/.test(m)) {
     return { engine: "mcs51", note: "Instruction-level 8051/8052 emulation: all instructions, ports P0-P3, timers 0-2, UART and interrupts. Chip-specific extras (ADC, SPI, watchdog), external memory beyond 64 KB and anything wired to the pins are not modelled." };
   }
+  if (/\.(bin|rom|hex|ihx)$/.test(file) && /^((mos|r|w|wdc)?65c?02|6502)/.test(m)) {
+    return { engine: "mos6502", note: "Instruction-level 6502 (NMOS, documented opcodes, decimal mode) in a Ben Eater-style computer: RAM $0000-$3FFF, 6551 ACIA serial at $5000, 6522 VIA ports A/B at $6000, ROM $8000-$FFFF. VIA timers and interrupts, and other 6502 machines (C64, Apple II, NES), are not modelled." };
+  }
   return null;
 }
 
