@@ -108,3 +108,10 @@ for firmware builds. Chrome/Edge for Web Serial, voice and the e2e test.
 - **Documentation** (`docs/`, GitBook layout with `.gitbook.yaml`): vision, getting started, learning path, user guide, educators, developers, reference, roadmap, plugin design.
 - Default API port is now 4000 everywhere (it was 3000 in `.env.example` while the dev proxy used 4000).
 - **Planned, not built** (see the spec, Phase 6): plugin system, interactive circuit builder, guided 3D wiring, flow-chart visual programming, hardware explorer and device diagnostics.
+
+## Hackathon tooling
+
+- License: MIT (`LICENSE`, `package.json`).
+- Kiro hooks in `.kiro/hooks/`: no-secrets-in-commits (script verified to block a staged fake key), typecheck-after-task, honest-status-on-stop, schema-change-checklist. Only the no-secrets script was run by hand. The hooks themselves have not been observed firing, because hooks load at session start.
+- Property-based tests (fast-check) in `tests/unit/flashers.test.ts`: Intel HEX round trip, MD5, uploaders on fake boards, price extraction. They pass.
+- Not yet done: demo seed, deploy Dockerfile, KIRO_USAGE.md, demo script.
