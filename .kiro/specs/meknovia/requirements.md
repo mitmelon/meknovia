@@ -375,3 +375,17 @@ current implementation status:
   not worked around.
 - [ ] R-DIAG.4 Dangerous states (mains, high voltage, charged parts) are
   flagged before any step that needs the user to touch the device.
+
+## 34. Import, review and return (R-IMPORT)
+- [x] R-IMPORT.1 A ZIP exported from MEKNOVIA can be imported as a new private
+  project. The ZIP carries a manifest with checksums. The import validates every
+  file as a save would, ignores the claimed evidence level, and reports what it
+  skipped and what changed since the export.
+- [x] R-IMPORT.2 Imports are bounded (ZIP size, entry count, expanded size) and
+  never trust paths or content.
+- [x] R-IMPORT.3 A reviewer can record a mark, criteria, a summary and comments
+  (optionally tied to a file and line) inside the project. The review travels in
+  the export.
+- [x] R-IMPORT.4 The owner of a project can attach only the review from a
+  returned ZIP, leaving their files untouched.
+- [x] R-IMPORT.5 Reviews are plain text and unsigned; the UI says so.

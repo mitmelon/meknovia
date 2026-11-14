@@ -1,6 +1,6 @@
 # Assessing student work
 
-MEKNOVIA records the *process*, so you can assess more than a final demo. Everything below is something a student's project actually holds. Ask for an **export ZIP** (with its `DOSSIER.md`) or a link to a published project.
+MEKNOVIA records the *process*, so you can assess more than a final demo. Everything below is something a student's project actually holds. Ask for an **export ZIP** (with its `DOSSIER.md`) and **import it** into your own account ([Hand in, mark, return](../guides/hand-in.md)), or a link to a published project. Record the mark and comments in **Review & feedback** and send the ZIP back.
 
 ## What there is to look at
 

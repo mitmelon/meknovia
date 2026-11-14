@@ -2,6 +2,7 @@
 
 * [Welcome](README.md)
 * [What MEKNOVIA is for](about/vision.md)
+* [Use cases](about/use-cases.md)
 
 ## Getting started
 
@@ -32,6 +33,7 @@
 * [Troubleshooting a problem](guides/troubleshooting.md)
 * [The assistant, voice and camera](guides/assistant.md)
 * [Export](guides/export.md)
+* [Hand in, mark, return](guides/hand-in.md)
 * [Verify and share](guides/share.md)
 * [Settings and account security](guides/settings.md)
 * [Safety](guides/safety.md)

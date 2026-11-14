@@ -515,3 +515,14 @@ model and the rule that plugin output is validated, labelled and never changes
 a project unconfirmed. Today's Mouser client, search function, AI adapters,
 flash tables, emulators and toolchain recipes are shaped to be loaded through
 those interfaces first, so third parties are not second-class later.
+
+## TD-43 · Import is "bring it in as mine", not "restore it"
+An import creates a new private project for the importer and re-validates
+everything: paths with `filePathSchema`, structured files with their schemas,
+uploads through the normal ingest checks (type by content, size). The manifest's
+checksums detect edits made outside MEKNOVIA (reported, not blocked: a lecturer
+may legitimately edit) but are not authenticity: nothing is signed. The claimed
+evidence level is ignored, as with forks. ZIP handling is bounded before
+decompression (entry count, declared expanded size). A review is an ordinary
+project file (`review/feedback.json`) so it exports and versions like anything
+else, and the owner can pull only that file from a returned ZIP.

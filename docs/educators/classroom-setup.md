@@ -57,8 +57,8 @@ Decide your policy up front. Students should know that what they type and attach
 
 | You'd like | Today |
 |---|---|
-| A roster and gradebook | keep your own; students share a link to their published project or export a ZIP |
-| To see a student's private project | the student exports the ZIP (it includes a dossier) or publishes it for you |
+| A roster and gradebook | keep your own; students send you their exported ZIP |
+| To see a student's private project | the student exports a ZIP; you **import** it, read and edit your copy, **mark it in Review & feedback** and **export it back**. See [Hand in, mark, return](../guides/hand-in.md) |
 | Group projects | one account owns the project; others fork and report, or work from the shared export |
 | Assignments | give each student a starting project to **fork** from a published template of yours |
 

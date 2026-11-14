@@ -10,6 +10,8 @@ MEKNOVIA exists so that **anyone can make, repair and understand real hardware a
 
 It does this as a **workspace**, not a chatbot. A project persists, you can open every file, and every claim says how much it has been checked.
 
+See [Use cases](use-cases.md) for what people actually do with it.
+
 ## Who it is for
 
 | If you are… | MEKNOVIA helps you… |

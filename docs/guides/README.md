@@ -30,6 +30,7 @@ The layout you choose (which panels are open, how wide) is remembered per browse
 | [**Testing**](testing.md) | Record what you measured. |
 | [**Troubleshooting**](troubleshooting.md) | Work through a problem with ranked checks. |
 | [**Export**](export.md) | Download the whole project as a ZIP. |
+| [**Review & feedback**](hand-in.md) | Mark an imported hand-in, comment on files and lines, and send it back. |
 | [**Verify & share**](share.md) | See your evidence level and publish a snapshot. |
 | **Project history** | The timeline of what happened, rebuilt from stored records. |
 

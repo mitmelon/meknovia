@@ -23,6 +23,7 @@ This page is the honest status. The authoritative, always-current version is `PR
 | Uploads with content-type checks; generated images | ✅ (image generation needs a capable provider) |
 | Project files with revisions, conflict detection, schema validation | ✅ |
 | Overview, history timeline, export ZIP with dossier | ✅ |
+| **Import** a ZIP export as a new project; **review and feedback** with marks and comments; attach returned feedback | ✅ tested with two real browsers |
 | Object storage on S3 | ❌ (local disk only) |
 
 ## AI-driven features (need a provider)

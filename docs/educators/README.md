@@ -24,7 +24,7 @@ MEKNOVIA works well in a classroom, a makerspace or a repair café because it ma
 
 ## What it does not do
 
-- It has **no teacher accounts, classes, rosters or grading** yet. Each student has an ordinary account. See [Setting up a classroom](classroom-setup.md) for how to work with that today.
+- It has **no teacher accounts, classes or rosters** yet. Each student has an ordinary account, and work moves by **ZIP: students export, you import, mark and export back** ([Hand in, mark, return](../guides/hand-in.md)). See [Setting up a classroom](classroom-setup.md).
 - It is **not certified safety equipment** and doesn't replace supervision.
 - It doesn't simulate analogue circuit behaviour. It runs firmware on emulators for a few chip families and records what you measure on real hardware.
 

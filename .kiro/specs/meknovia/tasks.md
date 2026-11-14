@@ -117,3 +117,4 @@ Details and evidence: `PROJECT_STATUS.md`.
 - [ ] 6.12 Teacher accounts, classes and assessment helpers.
 - [ ] 6.13 Real-board verification of browser upload and the emulators.
 - [ ] 6.14 S3 storage, account deletion and export.
+- [x] 6.15 Import projects from ZIP; review and feedback; attach returned feedback (R-IMPORT).
