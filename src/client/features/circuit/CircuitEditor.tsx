@@ -32,7 +32,8 @@ export function CircuitEditor({ projectId, file, circuit, extraParts = [] }: { p
     if (!def) return;
     const n = draft.components.length;
     try {
-      change(addComponent(draft, def, { x: 300 + Math.floor((n - 2) / 4) * 200, y: ((n - 2) % 4) * 120 }).circuit);
+      const k = Math.max(0, n - 1);
+      change(addComponent(draft, def, { x: 300 + Math.floor(k / 4) * 200, y: (k % 4) * 120 }).circuit);
     } catch (e) {
       console.error(e);
     }
