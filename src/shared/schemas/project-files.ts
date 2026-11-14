@@ -373,6 +373,9 @@ export function emulatorFor(mcu: string, artifactName: string | null): { engine:
   if (/\.(bin|rom|hex|ihx)$/.test(file) && /^((mos|r|w|wdc)?65c?02|6502)/.test(m)) {
     return { engine: "mos6502", note: "Instruction-level 6502 (NMOS, documented opcodes, decimal mode) in a Ben Eater-style computer: RAM $0000-$3FFF, 6551 ACIA serial at $5000, 6522 VIA ports A/B at $6000, ROM $8000-$FFFF. VIA timers and interrupts, and other 6502 machines (C64, Apple II, NES), are not modelled." };
   }
+  if (/\.(bin|rom|hex|ihx)$/.test(file) && /^(z80|z84c00|z0840|zilogz80)/.test(m)) {
+    return { engine: "z80", note: "Instruction-level Z80 (all documented instructions incl. IX/IY, interrupt modes 0-2) in an RC2014-style computer: ROM $0000-$7FFF, RAM $8000-$FFFF, 68B50 ACIA serial at ports $80/$81, digital outputs at port $00. Undocumented flag bits, serial receive and other Z80 machines (ZX Spectrum, MSX, CP/M systems) are not modelled." };
+  }
   return null;
 }
 

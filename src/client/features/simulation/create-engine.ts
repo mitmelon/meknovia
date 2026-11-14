@@ -30,6 +30,10 @@ export async function createEngine(engine: string, input: EngineInput, handlers:
       const { Mos6502Runner } = await import("./mos6502-runner.js");
       return new Mos6502Runner(input.artifact, input.artifactName && /\.(hex|ihx)$/i.test(input.artifactName) ? "hex" : "bin", input.clockHz, handlers);
     }
+    case "z80": {
+      const { Z80Runner } = await import("./z80-runner.js");
+      return new Z80Runner(input.artifact, input.artifactName && /\.(hex|ihx)$/i.test(input.artifactName) ? "hex" : "bin", input.clockHz, handlers);
+    }
     default:
       throw new Error(`There is no emulator called ${engine}.`);
   }
