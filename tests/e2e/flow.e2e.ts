@@ -56,6 +56,14 @@ describe("flowcharts", () => {
 
     await page().getByRole("button", { name: "Save", exact: true }).click();
     await page().getByRole("button", { name: "Saved" }).waitFor();
+    // Step through: start, then set pin 8 HIGH, then the wait.
+    const stepper = page().getByLabel("Step through");
+    await stepper.getByRole("button", { name: "Step", exact: true }).click();
+    await stepper.getByRole("button", { name: "Step", exact: true }).click();
+    await expect.poll(async () => await stepper.getByLabel("Program state").textContent()).toContain("8=1");
+    await stepper.getByRole("button", { name: "Step", exact: true }).click();
+    await expect.poll(async () => await stepper.getByLabel("Program state").textContent()).toContain("500 ms waited");
+    await e.shot(page(), "flowchart-stepping");
     page().once("dialog", (d) => void d.accept());
     await page().getByRole("button", { name: "Use as main firmware" }).click();
     await expect.poll(() => fileContent(me, projectId, "firmware/main/main.ino")).toContain("digitalWrite(8, HIGH);");

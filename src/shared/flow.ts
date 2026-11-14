@@ -172,3 +172,98 @@ export function compileFlow(charts: readonly FlowChart[]): FlowCompileResult {
   ].join("\n");
   return { ok: true, code, warnings };
 }
+
+// ---------------------------------------------------------------------------
+// Stepping through charts (logic preview)
+// ---------------------------------------------------------------------------
+
+/** Where the program is and what it has done. Pins are logical levels, not voltages. */
+export type FlowState = {
+  /** Chart name and block id about to run; null when setup has finished and nothing loops. */
+  at: { chart: string; node: string } | null;
+  stack: { chart: string; node: string | null }[];
+  phase: "setup" | "loop";
+  setupQueue: string[];
+  loopIndex: number;
+  vars: Record<string, number>;
+  pins: Record<string, number>;
+  serial: string[];
+  /** Virtual milliseconds spent in wait blocks. */
+  timeMs: number;
+  steps: number;
+};
+
+export type FlowRunner = {
+  state: () => FlowState;
+  /** Run one block. Returns the block that ran, or null when there is nothing left to run. */
+  step: () => { chart: string; node: string } | null;
+};
+
+/**
+ * Interpret charts block by block, in the same order the generated sketch runs
+ * them: setup charts once, then loop charts forever. `inputs` gives the value a
+ * read_pin block sees (default 0). Only charts that compile can be run.
+ */
+export function createFlowRunner(charts: readonly FlowChart[], inputs: Record<string, number> = {}): { ok: true; runner: FlowRunner } | { ok: false; errors: string[] } {
+  const compiled = compileFlow(charts);
+  if (!compiled.ok) return compiled;
+  const byName = new Map(charts.map((c) => [c.name, c]));
+  const setups = charts.filter((c) => c.trigger === "setup").map((c) => c.name).sort();
+  const loops = charts.filter((c) => c.trigger === "loop").map((c) => c.name).sort();
+  const startOf = (name: string) => byName.get(name)!.nodes.find((n) => n.kind === "start")!.id;
+  const next = (chart: string, id: string, port: "next" | "yes" | "no") => byName.get(chart)!.edges.find((e) => e.from === id && e.port === port)?.to ?? null;
+
+  const s: FlowState = { at: null, stack: [], phase: "setup", setupQueue: [...setups], loopIndex: 0, vars: {}, pins: {}, serial: [], timeMs: 0, steps: 0 };
+  const enterTop = () => {
+    if (s.phase === "setup") {
+      const first = s.setupQueue.shift();
+      if (first) return void (s.at = { chart: first, node: startOf(first) });
+      s.phase = "loop";
+    }
+    if (!loops.length) return void (s.at = null);
+    const name = loops[s.loopIndex % loops.length]!;
+    s.loopIndex++;
+    s.at = { chart: name, node: startOf(name) };
+  };
+  /** Move on after a block; when a chart ends, return to its caller or start the next top-level chart. */
+  const advance = (to: string | null) => {
+    if (to) return void (s.at = { chart: s.at!.chart, node: to });
+    for (;;) {
+      const frame = s.stack.pop();
+      if (!frame) return enterTop();
+      if (frame.node) return void (s.at = { chart: frame.chart, node: frame.node });
+    }
+  };
+  enterTop();
+
+  const step = () => {
+    const at = s.at;
+    if (!at) return null;
+    const n = byName.get(at.chart)!.nodes.find((x) => x.id === at.node)!;
+    s.steps++;
+    switch (n.kind) {
+      case "start": break;
+      case "set_pin": s.pins[n.pin] = n.value === "HIGH" ? 1 : 0; break;
+      case "pwm": s.pins[n.pin] = n.value; break;
+      case "wait": s.timeMs += n.ms; break;
+      case "read_pin": s.vars[n.into] = inputs[n.pin] ?? 0; break;
+      case "set_var": s.vars[n.name] = n.value; break;
+      case "change_var": s.vars[n.name] = (s.vars[n.name] ?? 0) + n.by; break;
+      case "print": s.serial = [...s.serial, n.value ? `${n.text} ${s.vars[n.value] ?? 0}` : n.text].slice(-200); break;
+      case "call":
+        s.stack.push({ chart: at.chart, node: next(at.chart, at.node, "next") });
+        s.at = { chart: n.chart, node: startOf(n.chart) };
+        return at;
+      case "if": {
+        const v = s.vars[n.left] ?? 0;
+        const r = n.right;
+        const ok = n.op === "==" ? v === r : n.op === "!=" ? v !== r : n.op === "<" ? v < r : n.op === ">" ? v > r : n.op === "<=" ? v <= r : v >= r;
+        advance(next(at.chart, at.node, ok ? "yes" : "no"));
+        return at;
+      }
+    }
+    advance(next(at.chart, at.node, "next"));
+    return at;
+  };
+  return { ok: true, runner: { state: () => ({ ...s, vars: { ...s.vars }, pins: { ...s.pins }, stack: [...s.stack] }), step } };
+}

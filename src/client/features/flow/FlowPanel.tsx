@@ -1,11 +1,11 @@
-import { memo, useEffect, useMemo, useState } from "react";
+import { memo, useEffect, useMemo, useRef, useState } from "react";
 import { useQueries } from "@tanstack/react-query";
 import { Background, BackgroundVariant, Controls, Handle, Position, ReactFlow, type Connection, type Edge, type Node, type NodeChange, type NodeProps } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
-import { AlertTriangle, CircleAlert, Cpu, Plus, RotateCcw, Save, Workflow } from "lucide-react";
+import { AlertTriangle, CircleAlert, Cpu, Play, Plus, RotateCcw, Save, SkipForward, Workflow } from "lucide-react";
 import {
-  FLOW_OPS, compileFlow, emptyFlowChart, flowChartSchema, flowNodeSchema, flowPath, isFlowPath,
-  type FlowChart, type FlowNode, type FlowNodeKind, type ProjectFile,
+  FLOW_OPS, compileFlow, createFlowRunner, emptyFlowChart, flowChartSchema, flowNodeSchema, flowPath, isFlowPath,
+  type FlowChart, type FlowNode, type FlowNodeKind, type FlowRunner, type FlowState, type ProjectFile,
 } from "@meknovia/shared";
 import { api } from "../../lib/api.js";
 import { cn } from "../../lib/cn.js";
@@ -61,11 +61,11 @@ const FIELDS: Record<FlowNodeKind, Field[]> = {
   call: [{ key: "chart", label: "Chart", type: "select" }],
 };
 
-type NodeData = { node: FlowNode; valid: boolean };
+type NodeData = { node: FlowNode; valid: boolean; current?: boolean };
 const FlowBlock = memo(function FlowBlock({ data, selected }: NodeProps<Node<NodeData>>) {
   const n = data.node;
   return (
-    <div className={cn("min-w-[130px] rounded-md border bg-bg-panel px-2 py-1.5 text-[11px] shadow", n.kind === "start" ? "border-accent-primary/70" : "border-border-subtle", selected && "ring-2 ring-accent-primary", !data.valid && "border-error")}>
+    <div className={cn("min-w-[130px] rounded-md border bg-bg-panel px-2 py-1.5 text-[11px] shadow", n.kind === "start" ? "border-accent-primary/70" : "border-border-subtle", selected && "ring-2 ring-accent-primary", !data.valid && "border-error", data.current && "bg-accent-primary/15 shadow-[0_0_14px_rgba(245,179,1,.45)]")}>
       {n.kind !== "start" && <Handle type="target" position={Position.Top} />}
       <div className="font-medium text-text-primary">{LABEL[n.kind]}</div>
       <div className="font-mono text-[10px] text-text-secondary">{summary(n)}</div>
@@ -130,15 +130,31 @@ export function FlowPanel({ projectId }: { projectId: string }) {
   const nodeValid = (n: FlowNode) => flowNodeSchema.safeParse(n).success;
 
   // Compile from the saved charts, with the draft in place of the one being edited.
-  const compiled = useMemo(() => {
+  const allCharts = useMemo(() => {
     const charts: FlowChart[] = [];
     for (const [path, v] of saved) {
       if (path === current && validation?.success) charts.push(validation.data);
       else if (v.chart) charts.push(v.chart);
     }
-    if (charts.length === 0) return null;
-    return compileFlow(charts);
+    return charts;
   }, [saved, current, validation]);
+  const compiled = useMemo(() => (allCharts.length ? compileFlow(allCharts) : null), [allCharts]);
+
+  // Stepping: a logic preview of the charts, block by block.
+  const readPins = useMemo(() => [...new Set(allCharts.flatMap((c) => c.nodes.flatMap((n) => (n.kind === "read_pin" ? [n.pin] : []))))], [allCharts]);
+  const [inputs, setInputs] = useState<Record<string, number>>({});
+  const runner = useRef<FlowRunner | null>(null);
+  const [run, setRun] = useState<FlowState | null>(null);
+  const resetRun = () => {
+    const r = compiled?.ok ? createFlowRunner(allCharts, inputs) : null;
+    runner.current = r?.ok ? r.runner : null;
+    setRun(runner.current?.state() ?? null);
+  };
+  useEffect(resetRun, [allCharts, inputs]); // eslint-disable-line react-hooks/exhaustive-deps
+  const stepRun = (n: number) => {
+    for (let i = 0; i < n; i++) if (!runner.current?.step()) break;
+    setRun(runner.current?.state() ?? null);
+  };
 
   const update = (next: FlowChart) => { setDraft(next); setDirty(true); };
   const addNode = (kind: FlowNodeKind) => {
@@ -155,7 +171,7 @@ export function FlowPanel({ projectId }: { projectId: string }) {
 
   const rfNodes: Node<NodeData>[] = (draft?.nodes ?? []).map((n, i) => ({
     id: n.id, type: "block", position: n.position ?? { x: 40, y: i * 90 }, selected: n.id === selected, deletable: n.kind !== "start",
-    data: { node: n, valid: nodeValid(n) },
+    data: { node: n, valid: nodeValid(n), current: run?.at?.chart === draft?.name && run?.at?.node === n.id },
   }));
   const rfEdges: Edge[] = (draft?.edges ?? []).map((e) => ({
     id: e.id, source: e.from, target: e.to, sourceHandle: e.port, label: e.port === "next" ? undefined : e.port, type: "smoothstep",
@@ -320,6 +336,31 @@ export function FlowPanel({ projectId }: { projectId: string }) {
                     </>
                   )}
                 </div>
+
+                {compiled?.ok && run && (
+                  <div className="mt-3 border-t border-border-subtle pt-2" aria-label="Step through">
+                    <div className="mb-1 font-medium">Step through</div>
+                    <p className="mb-2 text-[10px] text-text-muted">A logic preview of what the charts do, block by block. Pins are on/off levels, not voltages; waits pass instantly.</p>
+                    {readPins.map((pin) => (
+                      <label key={pin} className="mb-1 flex items-center gap-2">
+                        <span className="w-24 text-text-muted">Pin {pin} reads</span>
+                        <input type="number" aria-label={`Value read on pin ${pin}`} value={inputs[pin] ?? 0} onChange={(e) => setInputs({ ...inputs, [pin]: Number(e.target.value) || 0 })} className="input h-7 w-24 font-mono text-xs" />
+                      </label>
+                    ))}
+                    <div className="my-2 flex gap-1.5">
+                      <Button size="xs" variant="secondary" onClick={() => stepRun(1)} disabled={!run.at}><SkipForward size={12} /> Step</Button>
+                      <Button size="xs" variant="ghost" onClick={() => stepRun(20)} disabled={!run.at}><Play size={12} /> Run 20 steps</Button>
+                      <Button size="xs" variant="ghost" onClick={resetRun}><RotateCcw size={12} /> Reset</Button>
+                    </div>
+                    <dl className="grid grid-cols-[5rem_1fr] gap-x-2 gap-y-0.5 font-mono text-[10px]" aria-label="Program state">
+                      <dt className="text-text-muted">next</dt><dd>{run.at ? `${run.at.chart} › ${run.at.node}` : "finished"}</dd>
+                      <dt className="text-text-muted">steps</dt><dd>{run.steps} · {run.timeMs} ms waited</dd>
+                      <dt className="text-text-muted">pins</dt><dd>{Object.entries(run.pins).map(([p, v]) => `${p}=${v}`).join("  ") || "—"}</dd>
+                      <dt className="text-text-muted">variables</dt><dd>{Object.entries(run.vars).map(([k, v]) => `${k}=${v}`).join("  ") || "—"}</dd>
+                    </dl>
+                    {run.serial.length > 0 && <pre aria-label="Serial output" className="mt-2 max-h-24 overflow-auto rounded border border-border-subtle bg-bg-workspace p-1.5 font-mono text-[10px]">{run.serial.slice(-12).join("\n")}</pre>}
+                  </div>
+                )}
               </aside>
             </div>
           </div>

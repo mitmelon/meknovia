@@ -175,3 +175,69 @@ describe("flow properties", () => {
     if (g) expect(g.ok, g.out).toBe(true);
   });
 });
+
+describe("stepping through charts", () => {
+  it("runs setup once, then loops; calls return to the caller; branches follow the input", async () => {
+    const { createFlowRunner } = await import("../../src/shared/index.js");
+    const init = chain("init", "setup", [{ id: "p", kind: "print", text: "ready" }]);
+    const sensor = chain("check_light", "called", [
+      { id: "r", kind: "read_pin", pin: "A0", mode: "analog", into: "light" },
+      { id: "i", kind: "if", left: "light", op: "<", right: 300 },
+      { id: "on", kind: "set_pin", pin: "9", value: "HIGH" },
+      { id: "off", kind: "set_pin", pin: "9", value: "LOW" },
+    ], [["start", "r"], ["r", "i"], ["i", "on", "yes"], ["i", "off", "no"]]);
+    const main = chain("main", "loop", [{ id: "c", kind: "call", chart: "check_light" }, { id: "w", kind: "wait", ms: 100 }, { id: "n", kind: "change_var", name: "count", by: 1 }]);
+    const dark = createFlowRunner([main, sensor, init], { A0: 120 });
+    expect(dark.ok).toBe(true);
+    if (!dark.ok) return;
+    const visited: string[] = [];
+    for (let i = 0; i < 12; i++) visited.push(`${dark.runner.step()!.chart}.${dark.runner.state().at?.node ?? ""}`);
+    const st = dark.runner.state();
+    expect(st.serial).toEqual(["ready"]);
+    expect(st.pins["9"]).toBe(1);
+    expect(st.vars).toMatchObject({ light: 120 });
+    expect(st.timeMs).toBe(100);
+    expect(st.phase).toBe("loop");
+    const bright = createFlowRunner([main, sensor, init], { A0: 800 });
+    if (!bright.ok) return;
+    for (let i = 0; i < 12; i++) bright.runner.step();
+    expect(bright.runner.state().pins["9"]).toBe(0);
+  });
+
+  it("refuses charts that don't compile, and stops when nothing loops", async () => {
+    const { createFlowRunner } = await import("../../src/shared/index.js");
+    expect(createFlowRunner([chain("a", "loop", [{ id: "c", kind: "call", chart: "nope" }])]).ok).toBe(false);
+    const once = createFlowRunner([chain("only", "setup", [{ id: "p", kind: "print", text: "hi" }])]);
+    if (!once.ok) return;
+    once.runner.step(); once.runner.step();
+    expect(once.runner.step()).toBeNull();
+    expect(once.runner.state().serial).toEqual(["hi"]);
+  });
+
+  it("property: a random straight-line loop chart does the same thing on every pass", async () => {
+    const { createFlowRunner } = await import("../../src/shared/index.js");
+    const node = fc.oneof(
+      fc.record({ kind: fc.constant("set_pin" as const), pin: fc.constantFrom("2", "13"), value: fc.constantFrom("HIGH" as const, "LOW" as const) }),
+      fc.record({ kind: fc.constant("wait" as const), ms: fc.nat(1000) }),
+      fc.record({ kind: fc.constant("set_var" as const), name: fc.constantFrom("a", "b"), value: fc.integer({ min: -50, max: 50 }) }),
+      fc.record({ kind: fc.constant("print" as const), text: fc.constantFrom("x", "y") }),
+    );
+    fc.assert(
+      fc.property(fc.array(node, { minLength: 1, maxLength: 10 }), (ns) => {
+        const r = createFlowRunner([chain("main", "loop", ns.map((n, i) => ({ id: `n${i}`, ...n })))]);
+        expect(r.ok).toBe(true);
+        if (!r.ok) return;
+        const pass = ns.length + 1; // start block + blocks
+        for (let i = 0; i < pass; i++) r.runner.step();
+        const a = r.runner.state();
+        for (let i = 0; i < pass; i++) r.runner.step();
+        const b = r.runner.state();
+        expect(b.pins).toEqual(a.pins);
+        expect(b.vars).toEqual(a.vars);
+        expect(b.timeMs).toBe(a.timeMs * 2);
+        expect(b.serial.length).toBe(Math.min(200, a.serial.length * 2));
+      }),
+      { numRuns: 200 },
+    );
+  });
+});

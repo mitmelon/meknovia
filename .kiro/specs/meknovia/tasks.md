@@ -107,9 +107,9 @@ Details and evidence: `PROJECT_STATUS.md`.
 - [x] 6.6 Circuit builder with live checks (R-CIRCUIT): rule checks, not simulation.
 - [x] 6.7 3D circuit view with labels, wires, click-to-zoom and step-by-step
   connection hints (R-3D). Wire ends are approximate (no pin positions on models).
-- [x] 6.8 (partly) Flow-chart blocks, module charts that call each other, code
-  generation to Arduino (R-FLOW). Emulator run goes through Firmware; no
-  dedicated flowchart stepper.
+- [x] 6.8 Flow-chart blocks, module charts that call each other, code generation
+  to Arduino, and a block-by-block stepper (logic preview) (R-FLOW). Electrical
+  behaviour is checked through Firmware build and the emulators.
 - [x] 6.9 Hardware explorer: module breakdown agent (proposal only), module
   viewer with hints and explanations (R-EXPLORE.1, .2, .4). Agent path tested
   with a fake provider only.

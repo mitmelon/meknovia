@@ -35,6 +35,8 @@ Open **Flowcharts** in the workspace list. Each chart is one **module** of your 
 
 The **Generated sketch** panel shows the Arduino code for all your charts. **Use as main firmware** replaces `firmware/main/main.ino` after you confirm; the old version stays in its history. Then use **Firmware** to build, emulate and upload as usual.
 
+**Step through** runs the charts block by block, in the same order as the generated sketch: setup charts once, then the loop charts. The current block lights up, and the panel shows the pins (as on/off levels), variables and serial output. Set the value each read pin sees to try both sides of an If. It is a logic preview. Waits pass instantly and nothing electrical is simulated; use the emulator in Simulation for that.
+
 Limits, on purpose: a chart is a one-way path (to repeat something, use the *forever* trigger), charts can't call each other in a circle, and a pin can't be both an input and an output. MEKNOVIA checks the structure of the sketch. Whether it builds for your board is decided by the real compiler in **Firmware**.
 
 ## Module explorer

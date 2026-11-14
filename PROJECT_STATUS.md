@@ -78,7 +78,6 @@ real-browser steps in Chrome, including camera, voice and the build studio) or a
 - Device diagnostics over USB or a debug probe (serial-log diagnostics are built).
 - Plugins that run code (suppliers, emulators, AI providers, panels) and their sandbox; only data plugins exist (6.4, 6.5).
 - A school or admin tier for classes.
-- A step-by-step runner for flowcharts (charts run through Firmware build and emulation).
 - Text-to-speech through Meta (no such model) or Bedrock. Speech through Anthropic or Bedrock.
 - **Kiro models.** There's no public Kiro inference API.
 
