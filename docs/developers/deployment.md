@@ -66,7 +66,7 @@ meknovia.example.org {
 
 ## Things to know
 
-- **One storage location.** Files are on local disk. If you run more than one web process, they must share that folder. S3-compatible storage is planned but not wired.
+- **Storage.** Uploads and builds go to local disk (`LOCAL_STORAGE_DIR`) or, when `OBJECT_STORAGE_BUCKET`, `OBJECT_STORAGE_ACCESS_KEY` and `OBJECT_STORAGE_SECRET_KEY` are set, to S3-compatible object storage (set `OBJECT_STORAGE_ENDPOINT` for MinIO, R2, B2 and similar). Use object storage when you run more than one web process. Existing local files are not migrated automatically.
 - **Rate limits** use Redis, so they work across processes.
 - **Docker access** for the worker is powerful. Run it as a user that can run Docker and nothing else, on a machine you don't mind compiling untrusted-ish code on. Compilation is sandboxed (no network, resource limits), but treat the host accordingly.
 - **Health:** `GET /api/v1/health` reports the database and Redis. Wire it into your monitoring.

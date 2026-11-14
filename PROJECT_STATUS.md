@@ -77,10 +77,9 @@ real-browser steps in Chrome, including camera, voice and the build studio) or a
 - Browser upload for boards that need a debug probe (ST-Link/SWD/JTAG), STM32 USB-DFU, ESP8266, RP2350, nRF and retro hardware. These keep the written steps.
 - Emulating other chips: ESP32 (no usable in-browser emulator), STM32, ATmega2560/32U4 and other AVRs beyond the 328P family, Z80, 6502, PIC. These get the flow view, not a firmware run.
 - Suppliers other than Mouser.
-- S3 storage adapter (local disk is used).
 - Device diagnostics over USB or a debug probe (serial-log diagnostics are built).
 - Plugins that run code (suppliers, emulators, AI providers, panels) and their sandbox; only data plugins exist (6.4, 6.5).
-- Account deletion and account export (6.14). A school or admin tier for classes.
+- A school or admin tier for classes.
 - A step-by-step runner for flowcharts (charts run through Firmware build and emulation).
 - Text-to-speech through Meta (no such model) or Bedrock. Speech through Anthropic or Bedrock.
 - **Kiro models.** There's no public Kiro inference API.
@@ -137,4 +136,7 @@ Built and tested: problem reports attach the serial log; `analyzeDeviceLog` find
 
 ## Classes
 Built and tested: create, join by code, hand in (teacher copy via the importer), return feedback, remove a student (integration test with access checks; two-browser e2e). Join and hand-in routes are rate limited. Not verified: classes with many students or large projects.
+
+## Account data and storage
+Built and tested: account export and deletion (integration test checks every collection is cleared for the user and another user's data survives); Settings UI. S3 adapter: the same contract test runs on local disk and on Adobe S3Mock (a real S3 HTTP server in Docker), including a 6 MB multipart upload and prefix deletion. Not verified against AWS S3, MinIO, R2 or B2 themselves. Local files are not migrated when switching to S3.
 

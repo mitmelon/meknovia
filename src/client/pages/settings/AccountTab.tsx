@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { AuthConfig } from "@meknovia/shared";
+import type { AuthConfig, SecurityStatus } from "@meknovia/shared";
 import { EXPERIENCE_LEVELS, EXPERIENCE_LEVEL_LABELS, type ExperienceLevel, type User } from "@meknovia/shared";
-import { api } from "../../lib/api.js";
+import { api, ApiError } from "../../lib/api.js";
 import { Button } from "../../components/ui.js";
 import { useAuthStore } from "../../state/auth.js";
 import { Group, Note, Page, Row } from "./kit.js";
@@ -117,6 +117,45 @@ export function AccountTab() {
           <Note error={save.error} ok={save.isSuccess ? "Saved" : null} />
         </div>
       </form>
+      <YourData />
     </Page>
+  );
+}
+
+/** Download everything, or delete the account. Deletion asks for the password (and a 2FA code) again. */
+function YourData() {
+  const clear = useAuthStore((s) => s.clear);
+  const security = useQuery({ queryKey: ["security"], queryFn: () => api.get<SecurityStatus>("/auth/security") });
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ password: "", code: "", confirm: "" });
+  const del = useMutation({
+    mutationFn: () => api.post("/account/delete", { password: form.password, confirm: form.confirm, ...(form.code ? { code: form.code } : {}) }),
+    onSuccess: () => { clear(); window.location.assign("/"); },
+  });
+  const totp = !!security.data?.totpEnabled;
+  return (
+    <>
+      <Group title="Your data" footer="The download has your profile, classes, plugins, publications, comments, and every project as a ZIP you can import again. Saved API keys are never included.">
+        <Row label="Download all my data" hint="One ZIP. Large projects take a moment.">
+          <a href="/api/v1/account/export" className="inline-flex h-8 items-center rounded-md border border-border-subtle px-3 text-xs hover:bg-bg-elevated">Download</a>
+        </Row>
+      </Group>
+      <Group title="Delete account" footer="Deletes your projects, uploads, builds, publications (and comments on them), comments you wrote, classes you teach, plugins and saved keys. Teachers keep copies of work you handed in to them. This cannot be undone.">
+        {!open ? (
+          <Row label="Delete my account and everything in it"><Button size="sm" variant="secondary" onClick={() => setOpen(true)}>Delete account…</Button></Row>
+        ) : (
+          <form className="space-y-3 px-4 py-3" onSubmit={(e: FormEvent) => (e.preventDefault(), del.mutate())}>
+            <label className="block text-xs"><span className="text-text-muted">Password</span><input type="password" autoComplete="current-password" aria-label="Password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="input mt-1 w-full" /></label>
+            {totp && <label className="block text-xs"><span className="text-text-muted">Authenticator or recovery code</span><input inputMode="numeric" aria-label="Two-factor code" value={form.code} onChange={(e) => setForm({ ...form, code: e.target.value })} className="input mt-1 w-full" /></label>}
+            <label className="block text-xs"><span className="text-text-muted">Type DELETE to confirm</span><input aria-label="Type DELETE to confirm" value={form.confirm} onChange={(e) => setForm({ ...form, confirm: e.target.value })} className="input mt-1 w-full font-mono" /></label>
+            {del.isError && <p role="alert" className="text-xs text-error">{del.error instanceof ApiError ? del.error.message : "Could not delete the account."}</p>}
+            <div className="flex gap-2">
+              <Button size="sm" variant="danger" type="submit" disabled={form.confirm !== "DELETE" || !form.password || del.isPending}>{del.isPending ? "Deleting…" : "Delete everything"}</Button>
+              <Button size="sm" variant="ghost" type="button" onClick={() => setOpen(false)}>Cancel</Button>
+            </div>
+          </form>
+        )}
+      </Group>
+    </>
   );
 }

@@ -121,6 +121,11 @@ export class ProjectRepository {
     return this.col().findOne({ slug });
   }
 
+  /** Every project id the user owns (account export and deletion). */
+  async idsOwnedBy(ownerId: ObjectId): Promise<ObjectId[]> {
+    return (await this.col().find({ ownerId }, { projection: { _id: 1 } }).toArray()).map((p) => p._id);
+  }
+
   async listForUser(
     userId: ObjectId,
     opts: { page: number; limit: number; search?: string },

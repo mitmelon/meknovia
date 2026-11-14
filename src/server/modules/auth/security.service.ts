@@ -177,6 +177,28 @@ export class SecurityService {
    * Accept a current TOTP code (not reused) or an unused recovery code, and
    * record its use atomically so the same code can't be used twice.
    */
+  /** Re-authenticate before something irreversible: the password, plus a 2FA code when 2FA is on. */
+  async confirmIdentity(userId: string, password: string, code?: string): Promise<void> {
+    const u = await this.user(userId);
+    if (!(await argon2.verify(u.passwordHash, password))) throw unauthorized("Password is incorrect");
+    if (u.totp?.enabled && !(code && (await this.consumeCode(u, code)))) throw new HttpError(400, "INVALID_CODE", "Enter a code from your authenticator app or a recovery code.");
+  }
+
+  /** Account deletion: the user record and everything tied to signing in. Called by AccountService only. */
+  async purgeUser(userId: string): Promise<void> {
+    const uid = new ObjectId(userId);
+    await Promise.all([
+      this.db.collection(COLLECTIONS.sessions).deleteMany({ userId: uid }),
+      this.db.collection(COLLECTIONS.mfaChallenges).deleteMany({ userId: uid }),
+      this.db.collection(COLLECTIONS.authTokens).deleteMany({ userId: uid }),
+      this.db.collection(COLLECTIONS.auditLog).deleteMany({ userId: uid }),
+      this.db.collection(COLLECTIONS.notifications).deleteMany({ userId: uid }),
+      this.db.collection(COLLECTIONS.aiUsage).deleteMany({ userId: uid }),
+      this.db.collection(COLLECTIONS.aiTasks).deleteMany({ userId: uid }),
+    ]);
+    await this.users().deleteOne({ _id: uid });
+  }
+
   private async consumeCode(u: UserDoc, raw: string): Promise<boolean> {
     if (!u.totp) return false;
     const code = raw.trim().toLowerCase();

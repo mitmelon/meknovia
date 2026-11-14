@@ -116,6 +116,11 @@ export class ProjectService {
     return toProject(doc);
   }
 
+  /** Ids of every project the user owns (account export and deletion). */
+  async idsOwnedBy(userId: string): Promise<string[]> {
+    return (await this.repo.idsOwnedBy(new ObjectId(userId))).map(oid);
+  }
+
   async list(userId: string, opts: { page: number; limit: number; search?: string }) {
     const { items, total } = await this.repo.listForUser(
       new ObjectId(userId),

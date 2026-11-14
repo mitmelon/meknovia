@@ -174,4 +174,15 @@ export class ClassesService {
     const r = await this.members.deleteOne({ classId: c._id, userId: new ObjectId(memberId) });
     if (r.deletedCount === 0) throw notFound("Student not found");
   }
+
+  /** Account deletion: classes they teach (with members and hand-in records) and their memberships. Teachers' copies are the teacher's projects and stay. */
+  async purgeUser(userId: string): Promise<void> {
+    const uid = new ObjectId(userId);
+    const teaching = (await this.classes.find({ ownerId: uid }, { projection: { _id: 1 } }).toArray()).map((c) => c._id);
+    await Promise.all([
+      this.classes.deleteMany({ _id: { $in: teaching } }),
+      this.members.deleteMany({ $or: [{ classId: { $in: teaching } }, { userId: uid }] }),
+      this.submissions.deleteMany({ $or: [{ classId: { $in: teaching } }, { studentId: uid }] }),
+    ]);
+  }
 }

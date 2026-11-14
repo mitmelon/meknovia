@@ -122,7 +122,8 @@ Details and evidence: `PROJECT_STATUS.md`.
   private copy), return feedback into the student's project, roster management.
   Teacher accounts are ordinary accounts; there is no school or admin tier.
 - [ ] 6.13 Real-board verification of browser upload and the emulators.
-- [ ] 6.14 S3 storage, account deletion and export.
+- [x] 6.14 S3-compatible storage (contract-tested on local disk and a real S3 HTTP
+  server), account export (ZIP of every project) and account deletion (re-auth).
 - [x] 6.15 Import projects from ZIP; review and feedback; attach returned feedback (R-IMPORT).
 - [x] 6.16 MCP server exposing the shared engineering checks (read-only); Kiro
   custom agents and a Kiro power that use it.

@@ -90,6 +90,7 @@ export const AUDIT_EVENT_LABELS = {
   two_factor_disabled: "Two-factor turned off",
   recovery_codes_regenerated: "New recovery codes generated",
   sessions_revoked: "Signed out other devices",
+  account_exported: "Downloaded all account data",
   api_key_saved: "API key saved",
   api_key_removed: "API key removed",
 } as const;
@@ -119,3 +120,8 @@ export const verifyEmailSchema = z.object({ token: z.string().min(20).max(200) }
 /** What this server can do, so the sign-in page only offers what works. */
 export const authConfigSchema = z.object({ passwordReset: z.boolean(), emailVerification: z.boolean() });
 export type AuthConfig = z.infer<typeof authConfigSchema>;
+
+/** Deleting an account is irreversible: password (and 2FA code if on) plus typing DELETE. */
+export const deleteAccountSchema = z
+  .object({ password: z.string().min(1).max(200), code: z.string().max(20).optional(), confirm: z.literal("DELETE") })
+  .strict();

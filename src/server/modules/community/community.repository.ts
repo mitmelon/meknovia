@@ -68,6 +68,31 @@ export class CommunityRepository {
   private comments() { return this.db.collection<CommentDoc>(COLLECTIONS.publicationComments); }
   private repros() { return this.db.collection<ReproductionDoc>(COLLECTIONS.publicationReproductions); }
 
+  /** Account deletion: the user's publications (with their versions, comments and reports) and everything they wrote on others'. */
+  async purgeUser(userId: ObjectId): Promise<{ publications: number }> {
+    const mine = await this.pubs().find({ ownerId: userId }, { projection: { _id: 1 } }).toArray();
+    const ids = mine.map((p) => p._id);
+    // Keep comment counts on other people's publications right.
+    const theirComments = await this.comments().aggregate<{ _id: ObjectId; n: number }>([{ $match: { authorId: userId, publicationId: { $nin: ids } } }, { $group: { _id: "$publicationId", n: { $sum: 1 } } }]).toArray();
+    await Promise.all(theirComments.map((c) => this.pubs().updateOne({ _id: c._id }, { $inc: { commentCount: -c.n } })));
+    await Promise.all([
+      this.pubs().deleteMany({ _id: { $in: ids } }),
+      this.versions().deleteMany({ publicationId: { $in: ids } }),
+      this.comments().deleteMany({ $or: [{ publicationId: { $in: ids } }, { authorId: userId }] }),
+      this.repros().deleteMany({ $or: [{ publicationId: { $in: ids } }, { authorId: userId }] }),
+    ]);
+    return { publications: ids.length };
+  }
+  /** Account export: what the user published and wrote. */
+  async dataOf(userId: ObjectId) {
+    const [publications, comments, reproductions] = await Promise.all([
+      this.pubs().find({ ownerId: userId }).toArray(),
+      this.comments().find({ authorId: userId }).toArray(),
+      this.repros().find({ authorId: userId }).toArray(),
+    ]);
+    return { publications, comments, reproductions };
+  }
+
   findBySlug(slug: string) { return this.pubs().findOne({ slug }); }
   findById(id: ObjectId) { return this.pubs().findOne({ _id: id }); }
   findBySourceProject(projectId: ObjectId) { return this.pubs().findOne({ sourceProjectId: projectId }); }

@@ -57,6 +57,11 @@ export class CredentialsService {
     return this.db.collection<CredentialDoc>(COLLECTIONS.userCredentials);
   }
 
+  /** Account deletion. */
+  async purgeUser(userId: string): Promise<void> {
+    await this.col().deleteMany({ userId: new ObjectId(userId) });
+  }
+
   async list(userId: string): Promise<CredentialSummary[]> {
     return (await this.col().find({ userId: new ObjectId(userId) }).sort({ provider: 1 }).toArray()).map(toSummary);
   }

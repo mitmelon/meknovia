@@ -126,3 +126,11 @@ Flowchart and module files are ordinary project files under `/projects/:id/files
 | `POST /classes/:id/submissions` | Student: `{ projectId }` of their own project. The teacher gets a private copy through the importer. |
 | `POST /classes/:id/submissions/:submissionId/return` | Teacher: copies `review/feedback.json` from their copy into the student's project. |
 | `DELETE /classes/:id/members/:memberId` | Teacher removes a student. |
+
+## Account
+
+| Method and path | What it does |
+|---|---|
+| `GET /account/export` | ZIP of `account.json` plus each owned project's export ZIP. No saved keys. |
+| `POST /account/delete` | `{ password, code?, confirm: "DELETE" }`. Deletes the account and everything it owns, then clears the session cookie. |
+

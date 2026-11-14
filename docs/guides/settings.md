@@ -52,3 +52,11 @@ What this server can do right now: API and database health, whether an AI provid
 ## Keyboard shortcuts and About
 
 The full shortcut list (also in [Keyboard shortcuts](../reference/shortcuts.md)) and version information.
+
+## Your data
+
+**Settings → Account → Your data**
+
+- **Download all my data** gives one ZIP. It has `account.json` (profile, classes, plugins, publications and comments) and every project as a ZIP you can import again. Saved API keys are never included.
+- **Delete account** removes your projects, uploads, builds, publications (with their comments), comments you wrote, classes you teach, plugins and saved keys. It asks for your password, a two-factor code if 2FA is on, and for you to type DELETE. Teachers keep copies of work you handed in to them. This cannot be undone.
+

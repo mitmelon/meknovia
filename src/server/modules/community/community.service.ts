@@ -269,4 +269,13 @@ export class CommunityService {
     await this.repo.updatePublication(pub._id, { repro, verificationRank: rankOf(pub.verification, repro.reproduced) });
     return this.reproductions(slug, userId);
   }
+
+  /** Account deletion (called by AccountService only). */
+  purgeUser(userId: string) {
+    return this.repo.purgeUser(new ObjectId(userId));
+  }
+  /** Account export (called by AccountService only). */
+  dataOf(userId: string) {
+    return this.repo.dataOf(new ObjectId(userId));
+  }
 }

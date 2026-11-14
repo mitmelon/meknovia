@@ -566,3 +566,17 @@ tool is read-only, so it is safe to auto-approve in `.kiro/settings/mcp.json` an
 to ship as a Kiro power. File-format validation moved from the files service into
 `checkFileContent` in shared, so the API and the MCP tool apply one rule. Agents
 that need project data get it from the user, not from the server.
+
+## TD-50 · Account deletion goes through the owning modules
+`AccountService` deletes each project with `ProjectService.delete` (the same
+cascade as deleting one project, including storage) and asks community, classes,
+plugins, credentials and security to purge what they own. Teachers keep the
+private copies of work a student handed in: those are the teacher's projects.
+Deletion needs the password, a 2FA code when 2FA is on, and the word DELETE.
+
+## TD-51 · S3 storage: write-once, checksums only when required
+`S3Storage` implements the same contract as local disk (validated keys,
+write-once, ranged reads, prefix delete) and is tested against a real S3 HTTP
+server. Default SDK checksums are limited to `WHEN_REQUIRED` because the newer
+CRC32 defaults break multipart uploads on many S3-compatible services. A
+partly configured bucket stops start-up rather than silently using local disk.

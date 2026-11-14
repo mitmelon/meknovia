@@ -58,4 +58,8 @@ export class PluginService {
     const r = await this.col.deleteOne({ userId: new ObjectId(userId), pluginId: id.data });
     if (r.deletedCount === 0) throw notFound("Plugin not installed");
   }
+
+  async purgeUser(userId: string): Promise<void> {
+    await this.col.deleteMany({ userId: new ObjectId(userId) });
+  }
 }
