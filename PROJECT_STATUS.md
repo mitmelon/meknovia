@@ -125,7 +125,7 @@ Built and checked by tests, including real-browser tests for each:
 - Module explorer: module model, manual editing, photo regions, agent proposals. The agent path is tested with a fake provider; it has not been run against a real AI provider.
 
 Not built: device diagnostics (reading a connected device, finding a failing part), code plugins, a flowchart stepper.
-Agent tooling: MCP server (`npm run mcp`, six read-only tools over the shared checks), tested in memory and as a stdio process; `.kiro/settings/mcp.json`; custom agents `hardware-reviewer` and `meknovia-developer` in `.kiro/agents/`; Kiro power `powers/meknovia-hardware`. The agents and the power have not been loaded inside a Kiro session yet; their JSON parses and the exact server commands they use were started and listed all six tools.
+Agent tooling: MCP server (`npm run mcp`, six read-only tools over the shared checks), tested in memory and as a stdio process; `.kiro/settings/mcp.json`; custom agents `hardware-reviewer` and `meknovia-developer` in `.kiro/agents/`; Kiro power `powers/meknovia-hardware`. Verified in a Kiro session: the MCP tools load and answer, the hardware-reviewer agent runs with them, the no-secrets hook blocked a commit containing a fake key, and the Stop hook fires. Not yet observed: the Kiro power (needs installing from the Powers panel), the PostTaskExec and PostFileSave hooks. A running MCP server must be restarted from the MCP panel to pick up code changes.
 Deployment: `npm run demo:seed`, `Dockerfile` (image builds), `docker-compose.deploy.yml` (config validates). Not deployed to a public host.
 
 ## Device diagnostics (serial)

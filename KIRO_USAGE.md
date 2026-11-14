@@ -38,6 +38,12 @@ The agent applied both without reminders, which is why every unavailable integra
 | `honest-status-on-stop` | Stop | Has the agent update the status docs and state what it did not verify. |
 | `schema-change-checklist` | PostFileSave on `src/shared/schemas/*.ts` | Reminds the agent that schemas are the client/server contract, so tests, docs and both sides get updated. |
 
+Observed inside a Kiro session:
+
+- **no-secrets-in-commits** blocked a real `git commit` of a staged file containing a fake AWS-style key. Kiro reported "Blocked: staged changes look like they contain secrets" and the commit did not run.
+- **honest-status-on-stop** fired at the end of every agent turn, and its reminder made the agent correct out-of-date status lines.
+- **typecheck-after-task** only fires when a spec task is run from the task list. **schema-change-checklist** only fires when a schema file is saved in the editor. Neither has been observed yet.
+
 ## MCP
 
 MEKNOVIA ships its own MCP server (`npm run mcp`, `src/server/mcp/index.ts`). It exposes the app's engineering checks to agents:
@@ -49,18 +55,20 @@ MEKNOVIA ships its own MCP server (`npm run mcp`, `src/server/mcp/index.ts`). It
 - `hardware_support`
 - `list_parts`
 
-The server calls the same shared functions the app runs, so an agent checks its work with the product's rules instead of re-implementing them. `.kiro/settings/mcp.json` registers it for this workspace. Without it, an agent writing a circuit or flowchart file could only find out it was invalid when a save was rejected. With it, the agent validates and fixes the file before saving. See [docs/developers/mcp.md](docs/developers/mcp.md).
+The server calls the same shared functions the app runs, so an agent checks its work with the product's rules instead of re-implementing them. `.kiro/settings/mcp.json` registers it for this workspace. In the Kiro IDE the six tools load as `meknovia::*`, and calling `check_circuit` returned the app's own LED series-resistor warning. Without it, an agent writing a circuit or flowchart file could only find out it was invalid when a save was rejected. With it, the agent validates and fixes the file before saving. See [docs/developers/mcp.md](docs/developers/mcp.md).
 
 ## Custom agents
 
 `.kiro/agents/` defines two agents that use the MCP server:
 
 - **hardware-reviewer** is read-only: writes and shell are denied by its permission rules. It validates a project's structured files, runs the wiring checks, produces beginner wiring steps and reports hazards. It is not allowed to call a design safe or working.
+In a Kiro session the hardware-reviewer was given a circuit file. It validated the file, ran the wiring check, listed the wiring steps, refused to invent a resistor value without a datasheet, and edited nothing.
+
 - **meknovia-developer** builds MEKNOVIA under the steering docs. File writes are limited to source, tests and docs; `.env` and the lockfile are denied. The shell is limited to the project's own checks, and `git push` is denied. Its prompt requires it to validate engineering files through the MCP tools.
 
 ## Kiro power
 
-`powers/meknovia-hardware/` packages the MCP server with a `review-hardware-project` skill (`plugin.json`, `mcp.json`, `skills/`). Builders can use MEKNOVIA's checks in their own Kiro workspaces without opening the app. See the install steps in [docs/developers/mcp.md](docs/developers/mcp.md).
+`powers/meknovia-hardware/` (not yet installed through the Powers panel) packages the MCP server with a `review-hardware-project` skill (`plugin.json`, `mcp.json`, `skills/`). Builders can use MEKNOVIA's checks in their own Kiro workspaces without opening the app. See the install steps in [docs/developers/mcp.md](docs/developers/mcp.md).
 
 ## Property-based testing
 
