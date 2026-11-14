@@ -589,3 +589,11 @@ app, so nobody can grant themselves moderation. Moderation hides, never deletes,
 and every decision notifies the author. Hidden work is a 404 for everyone except
 its author and moderators. Notifications are written best-effort (a failure is
 logged and never fails the action) and expire after 90 days.
+
+## TD-53 · Retro CPUs are emulated inside one named, real machine each
+A 6502 or Z80 has no on-chip I/O, so "emulate the CPU" says nothing about what
+a program's pins and serial port are. Each engine models one widely built hobby
+machine with a documented memory map: the Ben Eater 6502 breadboard computer and
+the RC2014. `emulatorFor` names that machine and lists what it doesn't model, so
+a C64 or ZX Spectrum program is never presented as working because the CPU runs.
+Undocumented opcodes halt the 6502 rather than guessing.

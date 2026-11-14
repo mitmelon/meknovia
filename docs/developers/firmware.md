@@ -73,12 +73,14 @@ Each serial uploader is written against a small `Transport` interface (`write`, 
 - `avr-runner.ts`: avr8js (ATmega328P family).
 - `rp2040-runner.ts`: rp2040js with the vendored boot ROM (`public/emulators/`), including USB serial.
 - `mcs51-core.ts`, `mcs51-runner.ts`: an 8051/8052 core written in-house.
+- `mos6502-core.ts`, `mos6502-runner.ts`: an NMOS 6502 core in a Ben Eater-style computer (RAM, 6551 ACIA, 6522 VIA, ROM).
+- `z80-core.ts`, `z80-runner.ts`: a Z80 core in an RC2014-style computer (ROM, RAM, 68B50 ACIA, digital I/O).
 
 ### Adding an emulator
 
 1. Implement `Engine`. Report pin names the way the chip's documentation spells them: the circuit's `mcuPin` must match.
 2. Add the case to `emulatorFor` (with an honest note of what is *not* modelled) and to `create-engine.ts`.
-3. **Test it on real compiler output.** The 8051 core is tested against code built by SDCC in the sandbox; the RP2040 runner against a real arduino-pico sketch. Hand-assembled snippets alone aren't enough.
+3. **Test it on real compiler output.** The 8051 core is tested against code built by SDCC in the sandbox, the 6502 against a ca65/ld65 ROM, the Z80 against an SDCC -mz80 C program; the RP2040 runner against a real arduino-pico sketch. Hand-assembled snippets alone aren't enough.
 4. Document what isn't simulated in [Simulation and emulators](../guides/simulation.md).
 
 ## Verified, and not yet
