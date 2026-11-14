@@ -1,14 +1,13 @@
 import { ObjectId, type Db } from "mongodb";
 import { MODULES_FORMAT, MODULES_PROPOSAL_PATH, analyzeBoardSchema, moduleModelSchema, type ModuleModel } from "@meknovia/shared";
-import { AiProviderError } from "../../ai/types.js";
-import { AiUnavailableError, type AiRegistry } from "../../ai/registry.js";
+import type { AiRegistry } from "../../ai/registry.js";
+import { chatForValid, zodProblem } from "../../ai/structured.js";
 import { createTaskRecord, getQueue, updateTaskProgress } from "../../queues/index.js";
 import { HttpError, badRequest } from "../../utils/index.js";
 import { CredentialsService } from "../credentials/credentials.service.js";
 import { FilesService } from "../files/files.service.js";
 import { ProjectRepository } from "../projects/project.repository.js";
 import { ProjectService } from "../projects/project.service.js";
-import { parseJsonObject } from "../research/research.service.js";
 import { UploadRepository } from "../uploads/upload.repository.js";
 import { UploadService } from "../uploads/upload.service.js";
 import { EXPLORER_SHAPE, EXPLORER_SYSTEM_PROMPT } from "./explorer.prompt.js";
@@ -74,38 +73,24 @@ export class ExplorerService {
     const context = `Project: ${project.title}\nBrief: ${project.description.slice(0, 1200)}
 Photos you can point at, by id: ${job.assetIds.map((id, i) => `${id} (${attachments[i]?.name ?? "file"})`).join("; ")}
 ${job.instruction ? `The user adds: ${job.instruction}\n` : ""}Return JSON of this shape:\n${EXPLORER_SHAPE}`;
-    const messages: { role: "system" | "user" | "assistant"; content: string }[] = [
-      { role: "system", content: EXPLORER_SYSTEM_PROMPT },
-      { role: "user", content: context },
-    ];
-    let model: ModuleModel | null = null;
-    let problem = "";
-    let modelName = "agent";
-    try {
-      for (let attempt = 1; attempt <= 2 && !model; attempt++) {
-        await updateTaskProgress(job.taskId, { progress: attempt === 1 ? 35 : 70, message: attempt === 1 ? "Splitting the board into modules" : "Fixing problems in the answer" });
-        const res = await registry.chat({ capability: "reasoning", messages, attachments: attempt === 1 ? attachments : undefined, json: true, maxTokens: 10_000, timeoutMs: 240_000 });
-        modelName = res.model;
-        messages.push({ role: "assistant", content: res.content });
-        const out = parseJsonObject(res.content);
+    const { value: model, model: modelName } = await chatForValid<ModuleModel>({
+      registry,
+      messages: [
+        { role: "system", content: EXPLORER_SYSTEM_PROMPT },
+        { role: "user", content: context },
+      ],
+      attachments,
+      taskId: job.taskId,
+      progress: (attempt) => ({ progress: attempt === 1 ? 35 : 70, message: attempt === 1 ? "Splitting the board into modules" : "Fixing problems in the answer" }),
+      accept: (out) => {
         const r = moduleModelSchema.safeParse({ format: MODULES_FORMAT, board: out.board ?? "", source: "agent", modules: out.modules ?? [], connections: out.connections ?? [], facts: out.facts ?? [] });
-        if (r.success && r.data.modules.length) model = r.data;
-        else {
-          problem = r.success ? "There are no modules" : r.error.issues.slice(0, 6).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
-          messages.push({ role: "user", content: `That is not valid: ${problem}. Return the corrected JSON object.` });
-        }
-      }
-    } catch (err) {
-      const message = err instanceof Error ? err.message : "Analysis failed";
-      await updateTaskProgress(job.taskId, { status: "failed", progress: 100, error: message });
-      if (err instanceof AiUnavailableError || (err instanceof AiProviderError && !err.retryable)) throw new HttpError(err instanceof AiUnavailableError ? 503 : 502, err instanceof AiUnavailableError ? "AI_UNAVAILABLE" : "AI_PROVIDER_ERROR", message);
-      throw err;
-    }
-    if (!model) {
-      const message = `The model couldn't produce a valid module list: ${problem}`;
-      await updateTaskProgress(job.taskId, { status: "failed", progress: 100, error: message, message });
-      throw new HttpError(502, "MODULES_INVALID", message);
-    }
+        if (!r.success) return { ok: false, problem: zodProblem(r.error.issues) };
+        return r.data.modules.length ? { ok: true, value: r.data } : { ok: false, problem: "There are no modules" };
+      },
+      invalid: { code: "MODULES_INVALID", message: (problem) => `The model couldn't produce a valid module list: ${problem}` },
+      maxTokens: 10_000,
+      timeoutMs: 240_000,
+    });
     const clean = sanitizeAgentModel(model, allowed);
     await this.files.writeAsAgent({ projectId: project._id, path: MODULES_PROPOSAL_PATH, content: `${JSON.stringify(clean, null, 2)}\n`, taskId: job.taskId, message: `Module proposal by ${modelName}` });
     const message = `Proposed ${clean.modules.length} modules. Review them in the module explorer before accepting.`;

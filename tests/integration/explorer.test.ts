@@ -1,10 +1,8 @@
 import type { FastifyInstance } from "fastify";
 import { ObjectId } from "mongodb";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { FIXTURES, createProject, multipart, registerUser, setupApp, teardownApp } from "../helpers.js";
+import { FIXTURES, createProject, multipart, registerUser, setupApp, teardownApp, fakeRegistry } from "../helpers.js";
 import { getDb } from "../../src/server/db/mongo.js";
-import { AiRegistry } from "../../src/server/ai/registry.js";
-import type { AiAdapter } from "../../src/server/ai/types.js";
 import { ExplorerService, sanitizeAgentModel } from "../../src/server/modules/explorer/explorer.service.js";
 import { moduleModelSchema, MODULES_PATH, MODULES_PROPOSAL_PATH } from "../../src/shared/index.js";
 
@@ -20,15 +18,6 @@ async function uploadAsset(projectId: string): Promise<string> {
   const up = await app.inject({ method: "POST", url: `/api/v1/projects/${projectId}/assets`, headers: { cookie: owner.cookie, ...m.headers }, payload: m.payload });
   expect(up.statusCode, up.body).toBe(201);
   return (await api("GET", `/projects/${projectId}/assets`)).json().data[0].id as string;
-}
-function fakeRegistry(replies: string[], vision = true): AiRegistry {
-  let n = 0;
-  const adapter: AiAdapter = {
-    meta: () => ({ provider: "google", models: { primary: "fake", fast: "fake", image: null }, capabilities: vision ? ["reasoning", "coding", "fast", "vision"] : ["reasoning", "fast"], configured: true, available: true, source: "server" }),
-    modelFor: () => "fake",
-    chat: async () => ({ content: replies[Math.min(n++, replies.length - 1)]!, model: "fake", provider: "google", tokensIn: 1, tokensOut: 1, costUsd: null }),
-  };
-  return new AiRegistry([adapter]);
 }
 const answer = (over: object = {}) => JSON.stringify({
   board: "Mystery board",

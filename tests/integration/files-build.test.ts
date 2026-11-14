@@ -2,11 +2,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { FastifyInstance } from "fastify";
 import { unzipSync, strFromU8 } from "fflate";
 import { ObjectId } from "mongodb";
-import { FIXTURES, createProject, multipart, registerUser, setupApp, teardownApp } from "../helpers.js";
+import { FIXTURES, createProject, multipart, registerUser, setupApp, teardownApp, fakeRegistry } from "../helpers.js";
 import { getDb } from "../../src/server/db/mongo.js";
 import { env } from "../../src/server/config/env.js";
-import { AiRegistry } from "../../src/server/ai/registry.js";
-import type { AiAdapter } from "../../src/server/ai/types.js";
 import { KitService } from "../../src/server/modules/engineering/kit.service.js";
 import { SourcingService } from "../../src/server/modules/procurement/sourcing.service.js";
 import { FirmwareService } from "../../src/server/modules/firmware/firmware.service.js";
@@ -60,21 +58,6 @@ const UNO_CONFIG = {
 };
 const PLAN = { config: UNO_CONFIG, files: { "main.ino": BLINK }, notes: "Uno from the brief" };
 
-/** Fake provider: answers the kit generator and the hardware planner differently, like a real model would. */
-function fakeRegistry(reply: string | ((system: string, calls: number) => string), seen: string[][] = []): AiRegistry {
-  let calls = 0;
-  const adapter: AiAdapter = {
-    meta: () => ({ provider: "google", models: { primary: "fake", fast: "fake", image: null }, capabilities: ["coding", "reasoning", "fast", "vision"], configured: true, available: true, source: "server" }),
-    modelFor: () => "fake",
-    chat: async (req) => {
-      seen.push(req.messages.map((m) => m.content));
-      const system = req.messages[0]?.content ?? "";
-      const content = typeof reply === "string" ? reply : reply(system, calls++);
-      return { content, model: "fake", provider: "google", tokensIn: 1, tokensOut: 1, costUsd: null };
-    },
-  };
-  return new AiRegistry([adapter]);
-}
 const kitAndPlan = (system: string) => (system.includes("hardware engineer") ? JSON.stringify(PLAN) : JSON.stringify(KIT));
 
 beforeAll(async () => {
@@ -291,7 +274,7 @@ describe("agent hardware planning", () => {
     if (await toolchainUnavailable("arduino-cli")) return;
     const seen: string[][] = [];
     const wrong = { ...PLAN, config: { ...UNO_CONFIG, toolchain: { ...UNO_CONFIG.toolchain, fqbn: "arduino:avr:arduino_uno" } } };
-    const registry = fakeRegistry((_s, n) => JSON.stringify(n === 0 ? wrong : PLAN), seen);
+    const registry = fakeRegistry((_s, n) => JSON.stringify(n === 0 ? wrong : PLAN), { seen });
     const project = (await new ProjectRepository(await getDb()).findById(projectId))!;
     const plan = await planFirmware({ db: await getDb(), registry, project, taskId: new ObjectId().toString() });
     expect(plan.verification.ok).toBe(true);

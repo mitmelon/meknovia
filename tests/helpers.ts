@@ -4,6 +4,8 @@ import { buildApp } from "../src/server/app.js";
 import { getDb, closeDb } from "../src/server/db/mongo.js";
 import { closeRedis } from "../src/server/db/redis.js";
 import { closeQueues } from "../src/server/queues/index.js";
+import { AiRegistry } from "../src/server/ai/registry.js";
+import type { AiAdapter } from "../src/server/ai/types.js";
 
 /** Boot the real application against the isolated test database. */
 export async function setupApp(): Promise<FastifyInstance> {
@@ -93,4 +95,32 @@ export function wav(seconds = 1, rate = 16_000): Buffer {
   h.writeUInt32LE(rate, 24); h.writeUInt32LE(rate * 2, 28); h.writeUInt16LE(2, 32); h.writeUInt16LE(16, 34);
   h.write("data", 36, "ascii"); h.writeUInt32LE(data.length, 40);
   return Buffer.concat([h, data]);
+}
+
+/**
+ * A fake AI provider for agent tests. `reply` is a fixed answer, a list used in
+ * order (the last one repeats; an Error is thrown), or a function of the system
+ * prompt and call number. Every request's messages are recorded in `seen`.
+ */
+export function fakeRegistry(
+  reply: string | (string | Error)[] | ((system: string, calls: number) => string),
+  opts: { vision?: boolean; seen?: string[][] } = {},
+): AiRegistry {
+  let calls = 0;
+  const adapter: AiAdapter = {
+    meta: () => ({
+      provider: "google", models: { primary: "fake", fast: "fake", image: null },
+      capabilities: opts.vision === false ? ["coding", "reasoning", "fast"] : ["coding", "reasoning", "fast", "vision"],
+      configured: true, available: true, source: "server",
+    }),
+    modelFor: () => "fake",
+    chat: async (req) => {
+      opts.seen?.push(req.messages.map((m) => m.content));
+      const n = calls++;
+      const r = typeof reply === "string" ? reply : Array.isArray(reply) ? reply[Math.min(n, reply.length - 1)]! : reply(req.messages[0]?.content ?? "", n);
+      if (r instanceof Error) throw r;
+      return { content: r, model: "fake", provider: "google", tokensIn: 1, tokensOut: 1, costUsd: null };
+    },
+  };
+  return new AiRegistry([adapter]);
 }

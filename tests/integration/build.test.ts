@@ -2,10 +2,8 @@ import type { FastifyInstance } from "fastify";
 import { unzipSync, strFromU8 } from "fflate";
 import { ObjectId } from "mongodb";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { FIXTURES, createProject, multipart, registerUser, setupApp, teardownApp } from "../helpers.js";
+import { FIXTURES, createProject, multipart, registerUser, setupApp, teardownApp, fakeRegistry } from "../helpers.js";
 import { getDb } from "../../src/server/db/mongo.js";
-import { AiRegistry } from "../../src/server/ai/registry.js";
-import type { AiAdapter } from "../../src/server/ai/types.js";
 import { BuildService } from "../../src/server/modules/build/build.service.js";
 import { buildSystemPrompt } from "../../src/server/modules/assistant/assistant.context.js";
 
@@ -43,19 +41,6 @@ const savePlan = async (plan: unknown, pid = projectId) => {
 };
 const progress = (stepId: string, body: object, cookie = owner.cookie, pid = projectId) => api("PATCH", `/projects/${pid}/build/steps/${stepId}`, body, cookie);
 
-function fakeRegistry(replies: (string | Error)[]): AiRegistry {
-  let n = 0;
-  const adapter: AiAdapter = {
-    meta: () => ({ provider: "google", models: { primary: "fake", fast: "fake", image: null }, capabilities: ["reasoning", "coding", "fast", "vision"], configured: true, available: true, source: "server" }),
-    modelFor: () => "fake",
-    chat: async () => {
-      const r = replies[Math.min(n++, replies.length - 1)]!;
-      if (r instanceof Error) throw r;
-      return { content: r, model: "fake", provider: "google", tokensIn: 1, tokensOut: 1, costUsd: null };
-    },
-  };
-  return new AiRegistry([adapter]);
-}
 
 beforeAll(async () => {
   app = await setupApp();
