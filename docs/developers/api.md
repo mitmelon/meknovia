@@ -102,3 +102,15 @@ curl -b jar -H 'content-type: application/json' \
 ```
 
 Server-sent events: `GET /projects/:id/tasks/stream` streams task updates (research, builds, price search) as they change.
+
+## Plugins, module explorer
+
+| Method and path | What it does |
+|---|---|
+| `GET /plugins` | The signed-in user's installed plugins. |
+| `POST /plugins` | Install or update a data-only plugin (body: the plugin JSON, at most 512 KB). Refuses anything that is not valid `meknovia.plugin/1`; 409 over 20 plugins. |
+| `PATCH /plugins/:pluginId` | `{ "enabled": boolean }` |
+| `DELETE /plugins/:pluginId` | Remove it. |
+| `POST /projects/:id/modules/analyze` | Queue the module explorer agent for photos in the project (`{ assetIds, instruction? }`). Returns a task id. 503 when no AI provider can read images. The result is `hardware/modules.proposal.json`. |
+
+Flowchart and module files are ordinary project files under `/projects/:id/files`; writes are validated by their schemas.

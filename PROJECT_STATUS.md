@@ -115,3 +115,16 @@ for firmware builds. Chrome/Edge for Web Serial, voice and the e2e test.
 - Kiro hooks in `.kiro/hooks/`: no-secrets-in-commits (script verified to block a staged fake key), typecheck-after-task, honest-status-on-stop, schema-change-checklist. Only the no-secrets script was run by hand. The hooks themselves have not been observed firing, because hooks load at session start.
 - Property-based tests (fast-check) in `tests/unit/flashers.test.ts`: Intel HEX round trip, MD5, uploaders on fake boards, price extraction. They pass.
 - Not yet done: demo seed, deploy Dockerfile, KIRO_USAGE.md, demo script.
+
+## Recently added (builders)
+
+Built and checked by tests, including real-browser tests for each:
+- Circuit builder: add parts, drag to wire, delete, save; rule checks; unit and property tests; e2e (`tests/e2e/circuit.e2e.ts`).
+- 3D wiring view: wires, labels, click to zoom, step-by-step hints (asserted in `journey.e2e.ts`). Wire ends are approximate.
+- Flowcharts: editor, compiler to Arduino C++, "use as main firmware"; unit tests (compiled with g++ against a stub header), property tests, e2e (`flow.e2e.ts`). The sketch has not been compiled for a real board by these tests.
+- Data-only plugins: Settings tab, API, parts in the circuit builder; integration and e2e tests.
+- Module explorer: module model, manual editing, photo regions, agent proposals. The agent path is tested with a fake provider; it has not been run against a real AI provider.
+
+Not built: device diagnostics (reading a connected device, finding a failing part), code plugins, a flowchart stepper.
+Hackathon extras: `npm run demo:seed`, `Dockerfile` and `docker-compose.deploy.yml` (not deployed anywhere), `KIRO_USAGE.md`, `docs/hackathon/`.
+

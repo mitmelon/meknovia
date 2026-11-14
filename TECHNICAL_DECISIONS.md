@@ -305,7 +305,7 @@ Monaco loads from the bundle (no CDN), so no code goes to a third-party host
 just to open the editor. It imports `editor.api` plus the editor features and
 only the languages project files use. The full entry pulled in the
 TypeScript/CSS/HTML language services (~9 MB of workers) and pointed the
-TypeScript worker at the wrong worker. Heavy panels are `React.lazy`.
+TypeScript worker a+t the wrong worker. Heavy panels are `React.lazy`.
 
 ## TD-29 · TOTP 2FA without a dependency
 
@@ -526,3 +526,34 @@ evidence level is ignored, as with forks. ZIP handling is bounded before
 decompression (entry count, declared expanded size). A review is an ordinary
 project file (`review/feedback.json`) so it exports and versions like anything
 else, and the owner can pull only that file from a returned ZIP.
+
+## TD-44 · Circuit checks are wiring rules, and editing is a set of pure functions
+`src/shared/circuit.ts` holds the part catalog, the edit operations (`connect`,
+`disconnect`, `addComponent`, `removeComponent`) and `checkCircuit`. Operations keep
+the document valid for any sequence of edits (property-tested: nets of two or more
+pins, a pin in at most one net, no dangling references). Checks only flag common
+mistakes; the UI says it is not a simulation. Net kind is inferred from pin names.
+
+## TD-45 · The 3D wiring view estimates pin positions
+Models have no pin geometry, so wire ends are spread along the top edge of each
+part in pin order, and the UI says so. The step-by-step hints come from the nets,
+not from the drawing, so they stay correct. Wires to parts without a 3D model are
+counted, not hidden.
+
+## TD-46 · Flowcharts are data with fixed parameters, compiled by one function
+Blocks have validated parameters (identifiers, pins, integers, printable text), so
+no chart content is emitted as raw code; the only free text is escaped. Charts are
+one-way paths (no cycles), calls between charts are acyclic, and expansion is
+bounded. The compiler is checked with `g++ -fsyntax-only` against a stub Arduino
+header in tests; the real compile is the Firmware panel.
+
+## TD-47 · Data-only plugins first, stored per user
+Plugins are JSON validated by a strict schema (no entry points, HTTPS-only links,
+at most 20 per user). They are installed per user, can be switched off, and
+everything they add is labelled with their name. Code plugins stay a design.
+
+## TD-48 · Agent output about hardware is a proposal and cannot claim measurement
+The module explorer agent writes `hardware/modules.proposal.json`. Accepting it is
+a user action. `sanitizeAgentModel` downgrades "measured" to "assumed", resets
+condition to unknown, and drops regions that point at photos it was not given.
+

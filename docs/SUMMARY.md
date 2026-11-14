@@ -27,6 +27,7 @@
 * [Tools and equipment](guides/tools.md)
 * [Build studio](guides/build-studio.md)
 * [Hardware and serial monitor](guides/hardware.md)
+* [Circuits, 3D wiring, flowcharts, module explorer](guides/circuits-flowcharts-explorer.md)
 * [Firmware, builds and uploading](guides/firmware.md)
 * [Simulation and emulators](guides/simulation.md)
 * [Testing](guides/testing.md)

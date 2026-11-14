@@ -110,6 +110,61 @@ async function project(cookie: string, title: string, type: string, description:
   return id;
 }
 
+
+const pins = (...n: string[]) => n.map((x) => ({ id: x, name: x }));
+const CIRCUIT = {
+  format: "meknovia.circuit/1",
+  board: "arduino-uno",
+  components: [
+    { id: "uno", type: "arduino-uno", label: "Arduino Uno", pins: pins("D2", "D8", "5V", "GND"), props: {}, position: { x: 0, y: 0 } },
+    { id: "button1", type: "button", label: "Telegraph key", pins: pins("1", "2"), props: {}, position: { x: 320, y: 0 } },
+    { id: "buzzer1", type: "buzzer", label: "Buzzer", pins: pins("+", "-"), props: {}, position: { x: 320, y: 160 } },
+  ],
+  nets: [
+    { id: "key", name: "D2", kind: "signal", mcuPin: "D2", connections: [{ component: "uno", pin: "D2" }, { component: "button1", pin: "1" }] },
+    { id: "tone", name: "D8", kind: "signal", mcuPin: "D8", connections: [{ component: "uno", pin: "D8" }, { component: "buzzer1", pin: "+" }] },
+    { id: "gnd", name: "GND", kind: "ground", mcuPin: null, connections: [{ component: "uno", pin: "GND" }, { component: "button1", pin: "2" }, { component: "buzzer1", pin: "-" }] },
+  ],
+  notes: "The key uses the board's internal pull-up, so it needs no resistor.",
+};
+const chart = (name: string, trigger: string, nodes: object[], chain: string[]) => ({
+  format: "meknovia.flow/1", name, title: "", trigger,
+  nodes: [{ id: "start", kind: "start", position: { x: 0, y: 0 } }, ...nodes],
+  edges: chain.slice(1).map((to, i) => ({ id: `e${i}`, from: chain[i], port: "next", to })),
+});
+const CHARTS = {
+  beep: chart("beep", "called", [
+    { id: "on", kind: "set_pin", pin: "8", value: "HIGH", position: { x: 0, y: 90 } },
+    { id: "w1", kind: "wait", ms: 200, position: { x: 0, y: 180 } },
+    { id: "off", kind: "set_pin", pin: "8", value: "LOW", position: { x: 0, y: 270 } },
+    { id: "w2", kind: "wait", ms: 200, position: { x: 0, y: 360 } },
+  ], ["start", "on", "w1", "off", "w2"]),
+  main: chart("main", "loop", [
+    { id: "go", kind: "call", chart: "beep", position: { x: 0, y: 90 } },
+    { id: "gap", kind: "wait", ms: 800, position: { x: 0, y: 180 } },
+  ], ["start", "go", "gap"]),
+};
+const MODULES = {
+  format: "meknovia.modules/1", board: "Arduino Uno (general knowledge, not from a photo)", source: "user",
+  modules: [
+    { id: "power", name: "Power input", role: "power", explanation: "Takes USB or barrel-jack power and makes the steady 5 V the chip needs.", hint: "Look near the barrel jack for the voltage regulator.", parts: [], evidence: "assumed", status: "unknown", notes: "" },
+    { id: "mcu", name: "Main chip", role: "processing", explanation: "Runs your program and reads and drives the pins.", hint: "The large black rectangle with writing on it.", parts: [], evidence: "assumed", status: "unknown", notes: "" },
+    { id: "usb", name: "USB interface", role: "communication", explanation: "Lets the computer upload programs and talk to the board.", hint: "Next to the USB socket.", parts: [], evidence: "assumed", status: "unknown", notes: "" },
+  ],
+  connections: [{ from: "power", to: "mcu", signal: "5 V supply" }, { from: "usb", to: "mcu", signal: "serial" }],
+  facts: [],
+};
+async function extras(cookie: string, id: string) {
+  const put = async (path: string, content: unknown) => {
+    const r = await call(cookie, "POST", `/projects/${id}/files`, { path, content: JSON.stringify(content, null, 2) });
+    if (r.statusCode !== 201 && r.statusCode !== 409) throw new Error(`file ${path}: ${r.statusCode} ${r.body}`);
+  };
+  await put("hardware/circuit.json", CIRCUIT);
+  await put("software/charts/beep.json", CHARTS.beep);
+  await put("software/charts/main.json", CHARTS.main);
+  await put("hardware/modules.json", MODULES);
+}
+
 try {
   const judge = await account("judge");
   const student = await account("student");
@@ -122,6 +177,7 @@ try {
     "Rebuild a 19th-century telegraph key with a button and a buzzer.",
     { tags: ["resurrection", "arduino"] },
   );
+  await extras(judge, showcase);
   const handin = await project(student, "Night telegraph (hand-in)", "reconstruction", "My coursework: a telegraph key.", { tags: ["coursework"] });
 
   const pub = await call(judge, "POST", `/projects/${showcase}/publish`, {

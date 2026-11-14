@@ -117,3 +117,19 @@ See the [build.json reference](../reference/build-json.md).
 ## Verification levels
 
 `proposed < simulated < built < tested < reproduced`. A project's recorded level is `project.verification.level`. A publication's level is its latest version's recorded level, raised to `reproduced` when at least one independent report says it was reproduced.
+
+## Flowcharts (`software/charts/<name>.json`)
+
+Format `meknovia.flow/1`. One file per module. Fields: `name` (must match the file name), `trigger` (`setup`, `loop` or `called`), `nodes` and `edges`. Node kinds: `start`, `set_pin`, `pwm`, `wait`, `read_pin`, `set_var`, `change_var`, `if`, `print`, `call`. Every parameter is validated (pins like `13`, `A0` or `LED_BUILTIN`; identifiers; integers; printable text), unknown keys are refused, and there is no raw-code block. Edges leave a node on the port `next`, or `yes`/`no` for `if`. `compileFlow` in `src/shared/flow.ts` turns all charts into one Arduino sketch.
+
+## Module model (`hardware/modules.json`, `hardware/modules.proposal.json`)
+
+Format `meknovia.modules/1`: `board`, `source` (`user` or `agent`), `modules` (id, name, role, explanation, hint, parts, optional `region` as fractions of a photo, `evidence` of `read`, `photo`, `assumed` or `measured`, `status`, notes), `connections` and `facts`. The agent writes only the `.proposal.json` file. Accepting it copies it to `modules.json`.
+
+## Plugins (`meknovia.plugin/1`)
+
+A JSON document with `id` (reverse-domain style), `name`, `version`, and `provides.parts` / `provides.chips`. Stored per user in the `user_plugins` collection. Unknown keys, duplicate pin ids and non-HTTPS links are refused. See `examples/plugins/`.
+
+## Circuit file
+
+`hardware/circuit.json` is edited by the circuit builder through the pure functions in `src/shared/circuit.ts`. `checkCircuit` returns rule findings (not a simulation) and `connectionSteps` returns the wiring steps shown in the 3D view.
