@@ -385,6 +385,21 @@ export const STRUCTURED_FILES: { match: (path: string) => boolean; schema: z.Zod
   { match: (p) => p === MODULES_PATH || p === MODULES_PROPOSAL_PATH, schema: moduleModelSchema, kind: "config" },
 ];
 
+/** Problems with a project file's content, checked against its format. Used by the API and the MCP tools. */
+export type FileContentProblem = { code: "INVALID_JSON" | "INVALID_FILE_FORMAT"; message: string; details?: { path: string; message: string }[] };
+export function checkFileContent(path: string, content: string): FileContentProblem | null {
+  const spec = STRUCTURED_FILES.find((s) => s.match(path));
+  if (!spec) return null;
+  let json: unknown;
+  try {
+    json = JSON.parse(content);
+  } catch (err) {
+    return { code: "INVALID_JSON", message: `${path} is not valid JSON: ${(err as Error).message}` };
+  }
+  const res = spec.schema.safeParse(json);
+  if (res.success) return null;
+  return { code: "INVALID_FILE_FORMAT", message: `${path} doesn't match its format`, details: res.error.issues.slice(0, 10).map((i) => ({ path: i.path.join("."), message: i.message })) };
+}
 export function kindForPath(path: string): ProjectFileKind {
   const structured = STRUCTURED_FILES.find((s) => s.match(path));
   if (structured) return structured.kind;

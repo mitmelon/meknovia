@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "meknovia": {
+      "command": "npx",
+      "args": ["--no-install", "tsx", "src/server/mcp/index.ts"],
+      "disabled": false,
+      "autoApprove": ["validate_project_file", "check_circuit", "wiring_steps", "compile_flowcharts", "hardware_support", "list_parts"]
+    }
+  }
+}

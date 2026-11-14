@@ -1,0 +1,24 @@
+{
+  "name": "meknovia-developer",
+  "description": "Builds MEKNOVIA itself: follows the steering docs and the spec, checks engineering file formats through the MEKNOVIA MCP tools, and may only run the project's own npm and read-only git commands.",
+  "prompt": "file://./meknovia-developer.prompt.md",
+  "tools": ["read", "write", "shell", "@meknovia"],
+  "permissions": {
+    "rules": [
+      { "capability": "fs_write", "match": ["src/**", "tests/**", "docs/**", "scripts/**", "examples/**", ".kiro/specs/**", "PROJECT_STATUS.md", "TECHNICAL_DECISIONS.md", "README.md"], "effect": "allow" },
+      { "capability": "fs_write", "match": [".env", ".env.*", "package-lock.json"], "effect": "deny" },
+      { "capability": "shell", "match": ["npm run typecheck", "npm test", "npm run build", "npm run test:e2e", "npx vitest run *", "git status", "git diff *", "git log *"], "effect": "allow" },
+      { "capability": "shell", "match": ["git push *", "git reset --hard *", "rm -rf *", "npm publish *"], "effect": "deny" },
+      { "capability": "shell", "match": ["*"], "effect": "ask" }
+    ]
+  },
+  "resources": [
+    "file://.kiro/steering/product.md",
+    "file://.kiro/steering/architecture.md",
+    "file://.kiro/steering/standards.md",
+    "file://.kiro/specs/meknovia/tasks.md",
+    "file://PROJECT_STATUS.md"
+  ],
+  "includeMcpJson": true,
+  "welcomeMessage": "Which spec task or bug should I work on?"
+}

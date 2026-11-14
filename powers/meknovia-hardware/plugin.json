@@ -1,0 +1,10 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "meknovia-hardware",
+  "version": "0.1.0",
+  "description": "Check hardware project files with MEKNOVIA's own rules: circuit wiring checks, beginner wiring steps, flowchart-to-Arduino compiler, project file validation, browser upload and emulator support per chip.",
+  "author": { "name": "MEKNOVIA contributors" },
+  "keywords": ["meknovia", "circuit", "arduino", "flowchart", "wiring", "firmware", "hardware"],
+  "repository": "https://github.com/mitmelon/meknovia",
+  "license": "MIT"
+}

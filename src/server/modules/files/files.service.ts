@@ -1,7 +1,7 @@
 import { ObjectId, type Db } from "mongodb";
 import {
   MAX_FILE_BYTES,
-  STRUCTURED_FILES,
+  checkFileContent,
   createProjectFileSchema,
   filePathSchema,
   kindForPath,
@@ -75,18 +75,8 @@ export function validateFileContent(path: string, content: string): void {
   if (Buffer.byteLength(content, "utf8") > MAX_FILE_BYTES) {
     throw new HttpError(413, "FILE_TOO_LARGE", `Files are limited to ${MAX_FILE_BYTES / 1024} KB`);
   }
-  const spec = STRUCTURED_FILES.find((s) => s.match(path));
-  if (!spec) return;
-  let json: unknown;
-  try {
-    json = JSON.parse(content);
-  } catch (err) {
-    throw new HttpError(400, "INVALID_JSON", `${path} is not valid JSON: ${(err as Error).message}`);
-  }
-  const res = spec.schema.safeParse(json);
-  if (!res.success) {
-    throw new HttpError(400, "INVALID_FILE_FORMAT", `${path} doesn't match its format`, res.error.issues.slice(0, 10).map((i) => ({ path: i.path.join("."), message: i.message })));
-  }
+  const problem = checkFileContent(path, content);
+  if (problem) throw new HttpError(400, problem.code, problem.message, problem.details);
 }
 
 /**
