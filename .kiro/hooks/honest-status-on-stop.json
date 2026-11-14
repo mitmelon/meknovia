@@ -1,0 +1,14 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Keep status docs honest when work stops",
+      "trigger": "Stop",
+      "description": "At the end of an agent run, reminds the agent to update the status docs and to report unverified work honestly.",
+      "action": {
+        "type": "agent",
+        "prompt": "Before finishing: if you changed behaviour in this session, make sure PROJECT_STATUS.md, TECHNICAL_DECISIONS.md (only for a real decision), the spec task checkboxes in .kiro/specs/meknovia/tasks.md and the matching page under docs/ say what is now true. Mark something verified only if it was actually run. In your final message, state plainly what you did NOT verify (real hardware, real providers, browser rendering you did not look at)."
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Typecheck after each spec task",
+      "trigger": "PostTaskExec",
+      "description": "After a spec task is marked complete, run the TypeScript check so a task never leaves the tree broken.",
+      "action": {
+        "type": "command",
+        "command": "npm run typecheck",
+        "timeout": 180
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "Shared schema changed: check both sides",
+      "trigger": "PostFileSave",
+      "description": "When a shared schema file is saved, the agent verifies both sides of the contract and the tests and docs that depend on it.",
+      "matcher": "src/shared/schemas/.*\\.ts$",
+      "action": {
+        "type": "agent",
+        "prompt": "A shared Zod schema in src/shared/schemas was just changed. It is the single contract for client and server. Check that: (1) every server service and client component that uses it still type-checks (run npm run typecheck); (2) input schemas are still .strict(); (3) there is a test for the new or changed behaviour including the refusal path; (4) docs/developers/data-model.md or the API page mentions the change if it is user-visible."
+      }
+    }
+  ]
+}

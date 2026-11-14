@@ -498,3 +498,108 @@ describe("ESP32 (esptool-js)", () => {
     expect(code(await flashEsp({} as SerialPort, new Uint8Array(0x3000), flashTargetFor("ESP32") as FlashTarget, 115200).then(() => null, (e) => e))).toBe("BAD_IMAGE");
   });
 });
+
+// ---------------------------------------------------------------------------
+// Properties: what must hold for ANY program, not just the ones we thought of
+// ---------------------------------------------------------------------------
+import fc from "fast-check";
+import { extractPrices, singlePrice } from "../../src/server/modules/search/prices.js";
+
+/** A byte array that isn't all 0xFF (all-0xFF is indistinguishable from erased flash). */
+const programBytes = (max: number) => fc.uint8Array({ minLength: 1, maxLength: max }).filter((a) => a.some((b) => b !== 0xff));
+
+describe("properties", () => {
+  it("Intel HEX: encoding any bytes and parsing them back returns the same bytes at the same address", () => {
+    fc.assert(
+      fc.property(fc.uint8Array({ minLength: 1, maxLength: 600 }), fc.integer({ min: 0, max: 0x3ff }), (data, page) => {
+        const start = page * 16;
+        const img = parseIntelHex(hexOf([...data], start));
+        expect(img.start).toBe(start);
+        expect([...img.data]).toEqual([...data]);
+      }),
+      { numRuns: 150 },
+    );
+  });
+
+  it("MD5 matches the reference for any input", () => {
+    fc.assert(fc.property(fc.uint8Array({ maxLength: 3000 }), (d) => md5(d) === createHash("md5").update(d).digest("hex")), { numRuns: 300 });
+  });
+
+  it("STK500v2 (Mega): whatever fits is written and verified exactly, and the rest of flash stays erased", async () => {
+    const t = avrTarget("ATmega2560");
+    await fc.assert(
+      fc.asyncProperty(programBytes(1500), async (data) => {
+        const b = fakeMega();
+        await flashStk500v2(b.t, parseIntelHex(hexOf([...data])), t);
+        expect([...b.flash.subarray(0, data.length)]).toEqual([...data]);
+        const pageEnd = Math.ceil(data.length / 256) * 256;
+        expect(b.flash.subarray(data.length, pageEnd).every((x) => x === 0xff)).toBe(true);
+        expect(b.flash[pageEnd]).toBe(0xff);
+      }),
+      { numRuns: 40 },
+    );
+  });
+
+  it("AVR109 (Leonardo): same for any program", async () => {
+    const t = avrTarget("ATmega32U4");
+    await fc.assert(
+      fc.asyncProperty(programBytes(1200), async (data) => {
+        const b = fakeCaterina();
+        await flashAvr109(b.io, parseIntelHex(hexOf([...data])), t);
+        expect([...b.flash.subarray(0, data.length)]).toEqual([...data]);
+      }),
+      { numRuns: 40 },
+    );
+  });
+
+  it("STM32 serial bootloader: any program is erased-then-written and reads back identical", async () => {
+    const t = flashTargetFor("STM32F103C8") as FlashTarget;
+    await fc.assert(
+      fc.asyncProperty(programBytes(1100), async (data) => {
+        const b = fakeStm32();
+        const img = parseIntelHex(`:020000040800F2\n${hexOf([...data]).split("\n").slice(0, -1).join("\n")}\n:00000001FF`);
+        await flashStm32(b.io, img, t);
+        expect([...b.flash.subarray(0, data.length)]).toEqual([...data]);
+      }),
+      { numRuns: 30 },
+    );
+  });
+
+  it("a program that doesn't fit is always refused before anything is written", async () => {
+    const t = avrTarget("ATmega32U4");
+    await fc.assert(
+      fc.asyncProperty(fc.integer({ min: 32768 - 4096 + 1, max: 32768 }), async (end) => {
+        const b = fakeCaterina();
+        const err = await flashAvr109(b.io, parseIntelHex(hexOf([1], end - 1 - ((end - 1) % 16)).replace(/^/, "")), t).then(() => null, (e: unknown) => e);
+        // Anything ending in the bootloader's 4 KB is refused and nothing is written.
+        expect(err).toBeInstanceOf(FlashError);
+        expect(b.programmed).toBe(false);
+      }),
+      { numRuns: 25 },
+    );
+  });
+
+  it("prices: whatever text a page contains, an amount is positive, bounded, in a known currency, and a page with several amounts yields none", () => {
+    fc.assert(
+      fc.property(fc.string({ maxLength: 400 }), (text) => {
+        const all = extractPrices(text);
+        for (const p of all) {
+          expect(p.amount).toBeGreaterThan(0);
+          expect(p.amount).toBeLessThanOrEqual(100_000);
+          expect(["USD", "EUR", "GBP", "NGN", "INR", "AUD", "CAD"]).toContain(p.currency);
+        }
+        const one = singlePrice(text);
+        expect(one.price === null || all.length === 1).toBe(true);
+      }),
+      { numRuns: 300 },
+    );
+    fc.assert(
+      fc.property(fc.integer({ min: 1, max: 9999 }), fc.integer({ min: 1, max: 9999 }), (a, b) => {
+        fc.pre(a !== b);
+        expect(singlePrice(`Item $${a}.00 and another $${b}.00`).price).toBeNull();
+        expect(singlePrice(`Item $${a}.00, only this, $${a}.00`).price?.amount).toBe(a);
+      }),
+      { numRuns: 100 },
+    );
+  });
+});
