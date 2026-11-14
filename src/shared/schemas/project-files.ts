@@ -4,6 +4,7 @@ import { PROCUREMENT_PROVENANCE } from "../constants.js";
 import { isoDateSchema } from "./common.js";
 import { buildPlanSchema } from "./build.js";
 import { reviewSchema } from "./exchange.js";
+import { flowChartSchema, isFlowPath } from "./flow.js";
 
 /**
  * Project files: the editable "source tree" of a project (spec, price list,
@@ -379,6 +380,7 @@ export const STRUCTURED_FILES: { match: (path: string) => boolean; schema: z.Zod
   { match: (p) => p === "firmware/build.json", schema: firmwareBuildConfigSchema, kind: "config" },
   { match: (p) => p === "build/plan.json", schema: buildPlanSchema, kind: "config" },
   { match: (p) => p === "review/feedback.json", schema: reviewSchema, kind: "config" },
+  { match: isFlowPath, schema: flowChartSchema, kind: "config" },
 ];
 
 export function kindForPath(path: string): ProjectFileKind {
