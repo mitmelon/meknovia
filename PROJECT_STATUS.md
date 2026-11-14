@@ -78,7 +78,10 @@ real-browser steps in Chrome, including camera, voice and the build studio) or a
 - Emulating other chips: ESP32 (no usable in-browser emulator), STM32, ATmega2560/32U4 and other AVRs beyond the 328P family, Z80, 6502, PIC. These get the flow view, not a firmware run.
 - Suppliers other than Mouser.
 - S3 storage adapter (local disk is used).
-- Publishing, forking, community, discovery (Phase 5).
+- Device diagnostics: reading a connected device, collecting logs and pointing at a failing module (spec 6.10).
+- Plugins that run code (suppliers, emulators, AI providers, panels) and their sandbox; only data plugins exist (6.4, 6.5).
+- Teacher accounts and classes (hand-in and marking work without them), account deletion and account export (6.12, 6.14).
+- A step-by-step runner for flowcharts (charts run through Firmware build and emulation).
 - Text-to-speech through Meta (no such model) or Bedrock. Speech through Anthropic or Bedrock.
 - **Kiro models.** There's no public Kiro inference API.
 
