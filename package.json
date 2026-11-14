@@ -20,7 +20,8 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test": "vitest --run",
     "test:e2e": "vitest --run --config vitest.e2e.config.ts",
-    "docs:screenshots": "tsx scripts/capture.ts"
+    "docs:screenshots": "tsx scripts/capture.ts",
+    "demo:seed": "tsx scripts/demo-seed.ts"
   },
   "dependencies": {
     "@fastify/cookie": "11.1.5",

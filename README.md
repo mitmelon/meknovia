@@ -9,6 +9,28 @@ original inventions, and restorations.
 It is one full-stack TypeScript application. Fastify serves the API and the
 React client, MongoDB stores data, and Redis/BullMQ runs background jobs.
 
+Kiroween 2026 entry, category Resurrection. Built with Kiro: see
+[KIRO_USAGE.md](./KIRO_USAGE.md) and the `.kiro/` directory (specs, steering,
+hooks). Licence: MIT.
+
+## Try it in two minutes
+
+```bash
+export SESSION_SECRET=$(openssl rand -hex 24)
+docker compose -f docker-compose.deploy.yml up -d --build
+docker compose -f docker-compose.deploy.yml exec web npm run demo:seed -- --yes
+```
+
+Open <http://localhost:4000> and sign in as `judge@meknovia.demo` with password
+`meknovia-demo-2026` (also `student@` and `lecturer@meknovia.demo` for the
+hand-in and marking flow). Without an AI provider or supplier key, those
+features say they are unavailable; they never invent results. Firmware builds
+need the toolchain images (see `.env.example`). Without the Docker images they
+report that plainly. Not on Docker? Use the Setup section below, then
+`npm run demo:seed`.
+
+The demo password is public. Never seed a database with real users.
+
 Implementation status: [PROJECT_STATUS.md](./PROJECT_STATUS.md).
 Architecture decisions: [TECHNICAL_DECISIONS.md](./TECHNICAL_DECISIONS.md).
 

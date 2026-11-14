@@ -1,0 +1,10 @@
+node_modules
+dist
+.git
+.env
+storage
+.test-storage
+.e2e-storage
+mongo-data
+redis-data
+docs/assets
