@@ -60,7 +60,7 @@
 * [Testing](developers/testing.md)
 * [Deploying](developers/deployment.md)
 * [Contributing](developers/contributing.md)
-* [Plugins (planned)](developers/plugins.md)
+* [Plugins](developers/plugins.md)
 
 ## Reference
 
