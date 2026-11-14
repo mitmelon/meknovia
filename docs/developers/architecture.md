@@ -53,7 +53,7 @@ Redis holds the BullMQ queues (under `QUEUE_PREFIX`) and the rate-limit counters
 - **API calls** go through `src/client/lib/api.ts` (same-origin, cookies included; sets `Content-Type` only when there is a body).
 - **Heavy panels** (Monaco, three.js, React Flow, emulators) load on demand.
 - **Design tokens** are CSS variables defined in `index.css` (`@theme`), with light and dark values. Don't add raw hex colours; use the token classes (`bg-bg-panel`, `text-text-secondary`, `text-accent-text`…).
-- Every icon-only control uses `IconButton` (tooltip plus `aria-label`).
+- Every icon-only control uses `IconButton` (tooltip plus `aria-label`). Tooltips open on hover or keyboard focus, not after a mouse click; pass `hideTooltip` while the button's own popover is open.
 
 ## Shared code
 
