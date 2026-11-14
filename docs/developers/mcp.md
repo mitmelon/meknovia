@@ -24,6 +24,8 @@ The repository's `.kiro/settings/mcp.json` starts this server for the workspace.
 - **hardware-reviewer** is read-only. It validates a project's files and reports wiring problems and steps in plain language.
 - **meknovia-developer** builds MEKNOVIA itself under the steering docs. It validates any engineering file it writes and runs only the project's own checks.
 
+Kiro starts the server when the workspace opens and keeps it running. After changing code in `src/shared` or `src/server/mcp`, reconnect it from **MCP Servers → meknovia** (or reopen the workspace), otherwise the agent keeps using the old code.
+
 ## As a Kiro power
 
 `powers/meknovia-hardware` packages the server with a skill for reviewing hardware projects, for use in other workspaces:
