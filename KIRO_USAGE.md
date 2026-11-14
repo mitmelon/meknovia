@@ -69,9 +69,17 @@ The server calls the same shared functions the app runs, so an agent checks its 
 - **Uploaders** (`tests/unit/flashers.test.ts`): Intel HEX round trips; MD5 matches Node's crypto; the STK500v2, AVR109 and STM32 uploaders write arbitrary programs to simulated boards and never report success unless read-back matches; oversized programs are refused.
 - **Prices** (same file): text extraction never invents a price. It returns exactly one currency amount or nothing.
 - **Circuit editing** (`tests/unit/circuit.test.ts`): any random sequence of add, wire, unwire and delete keeps the document valid. Every net has two or more pins, a pin is in at most one net, there are no dangling references, and `connect` is symmetric and idempotent.
-- **Flowcharts** (`tests/unit/flow.test.ts`): any printable text survives C-string escaping and cannot break out of its string, and random valid charts always compile. Generated sketches are also compiled with `g++ -fsyntax-only`.
+- **Flowcharts** (`tests/unit/flow.test.ts`): any printable text survives C-string escaping and can't break out of its string; random valid charts always compile; the block-by-block stepper does the same thing on every loop pass. Generated sketches are also compiled with `g++ -fsyntax-only`.
+- **Device logs** (`tests/unit/diagnostics.test.ts`): for any log, every finding quotes lines that really are in the log, and only names modules that exist on the board.
+- **Emulators** (`tests/unit/mos6502.test.ts`, `tests/unit/z80.test.ts`): exhaustive checks rather than samples. Every 8-bit add and subtract (with and without carry) is compared with plain arithmetic, for every result and flag. Real toolchain output runs on top: a ca65/ld65 ROM on the 6502 and an SDCC-compiled C program on the Z80.
 
-**What PBT caught so far.** No bug in shipped code yet. Its value is the guarantee, for example "an uploader never reports success unless read-back matches". A weakness in the series-resistor rule (a resistor with both ends on the LED's wire counted as "in series") was found while writing the circuit browser test, not by a property. The rule was fixed and a unit test was added for it.
+**What the tests caught.** None of the property tests has failed on shipped code yet; their value is the guarantee (for example, "an uploader never reports success unless read-back matches"). Example tests written alongside them found three real bugs:
+
+- a stateful `/g` regular expression reused with `.test()` in the device-log analyser;
+- the Mouser client reading a stock of `"0"` as "unknown" instead of "out of stock";
+- a series-resistor rule that counted a resistor with both ends on the LED's wire as "in series".
+
+All three are fixed and covered by tests.
 
 ## Kiro IDE features used day to day
 

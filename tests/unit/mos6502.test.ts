@@ -90,7 +90,8 @@ describe("6502 core", () => {
     expect(emulatorFor("6502", "rom.bin")?.engine).toBe("mos6502");
     expect(emulatorFor("W65C02S", "rom.bin")?.engine).toBe("mos6502");
     expect(emulatorFor("6502", "rom.bin")?.note).toMatch(/Ben Eater/);
-    expect(emulatorFor("Z80", "rom.bin")).toBeNull();
+    expect(emulatorFor("Z80", "rom.bin")?.engine).toBe("z80"); // its own engine, not the 6502
+    expect(emulatorFor("PIC16F84A", "rom.hex")).toBeNull();
   });
 });
 

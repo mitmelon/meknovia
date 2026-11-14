@@ -23,15 +23,18 @@ don't have a suitable machine.
 | **Research and parts** | Agent-assisted research; a parts list with live supplier prices (Mouser) and where to buy tools (Parallel web search), using your own keys. |
 | **Circuit builder** | Drag to wire parts; live wiring checks (shorts, missing resistors, unpowered modules, motors on pins). |
 | **3D wiring view** | The assembly in 3D with wires and labels; click a part to zoom in and get step-by-step connection instructions. |
-| **Flowcharts** | One chart per program module, charts that call each other, compiled to an Arduino sketch. |
+| **Flowcharts** | One chart per program module, charts that call each other, compiled to an Arduino sketch, with a block-by-block stepper. |
 | **Firmware** | The agent identifies the hardware and configures a sandboxed toolchain (Arduino CLI, PlatformIO, SDCC, cc65 and more). Builds run in Docker with no network. |
-| **Upload and emulate** | Flash from the browser over Web Serial (AVR, ATmega2560, ATmega32U4, STM32, RP2040, ESP32) with read-back checks. Run builds in-browser on AVR, RP2040 and 8051 emulators. |
+| **Upload and emulate** | Flash from the browser over Web Serial (AVR, ATmega2560, ATmega32U4, STM32, RP2040, ESP32) with read-back checks. Run builds in the browser on AVR, RP2040, 8051, 6502 (Ben Eater-style computer) and Z80 (RC2014-style computer) emulators. |
 | **Module explorer** | Split a board into modules with explanations and hints; an agent can propose the split from a photo, and you decide what to accept. |
+| **Device diagnostics** | Attach what a connected board printed; known failure messages (brownouts, crashes, watchdog resets, sensor errors) are found and pointed at the module to check. |
 | **Build studio** | A step-by-step build plan with checklists, photo evidence and safety acknowledgements. |
 | **Testing and troubleshooting** | Test records with evidence levels, and guided diagnosis of faults. |
-| **Hand in and review** | Export a project as a ZIP; a teacher imports it, marks it and returns feedback that travels with the project. |
-| **Community** | Publish snapshots with attribution and hazard warnings; others fork them and report whether they reproduced the build. |
+| **Classes, hand-in and review** | Teachers run classes with join codes; students hand in from a project, teachers mark a private copy and return feedback. ZIP hand-in works between installations. |
+| **Community** | Publish snapshots with attribution and hazard warnings, readable without an account; others fork them and report whether they reproduced the build. Following, notifications, abuse reports and moderation. |
+| **Components** | Live part search with real supplier prices, a chip check (upload and emulation support), and the circuit parts catalogue. |
 | **Plugins** | Data-only plugins add circuit parts and chip profiles. |
+| **Your data** | Download everything as one ZIP, or delete the account and all it owns. Local disk or any S3-compatible storage. |
 | **Assistant** | Project-aware assistant with camera and voice, through Gemini, Bedrock, OpenAI-compatible, Anthropic or Meta models. |
 
 ## Install and run on your computer
