@@ -580,3 +580,12 @@ write-once, ranged reads, prefix delete) and is tested against a real S3 HTTP
 server. Default SDK checksums are limited to `WHEN_REQUIRED` because the newer
 CRC32 defaults break multipart uploads on many S3-compatible services. A
 partly configured bucket stops start-up rather than silently using local disk.
+
+## TD-52 · Open reading, moderated hiding, configured moderators
+Published snapshots were always meant to be shared, so the catalogue and
+publication reads no longer need a session (live projects stay owner-only, TD-39).
+Moderators are configured by `MODERATOR_EMAILS` rather than a role editable in the
+app, so nobody can grant themselves moderation. Moderation hides, never deletes,
+and every decision notifies the author. Hidden work is a 404 for everyone except
+its author and moderators. Notifications are written best-effort (a failure is
+logged and never fails the action) and expire after 90 days.

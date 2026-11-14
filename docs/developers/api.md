@@ -134,3 +134,15 @@ Flowchart and module files are ordinary project files under `/projects/:id/files
 | `GET /account/export` | ZIP of `account.json` plus each owned project's export ZIP. No saved keys. |
 | `POST /account/delete` | `{ password, code?, confirm: "DELETE" }`. Deletes the account and everything it owns, then clears the session cookie. |
 
+
+## Community additions
+
+| Method and path | What it does |
+|---|---|
+| `GET /community/publications`, `GET /community/publications/:slug[/file\|/comments\|/reports]` | Public: no account needed. With a session, also returns `followingAuthor` and accepts `?following=1`. |
+| `PUT` / `DELETE /community/authors/:authorId/follow` | Follow or unfollow an author. |
+| `POST /community/publications/:slug/flags` | `{ reason, details?, commentId? }`: report a publication or a comment. |
+| `GET /moderation/status` | `{ moderator }` for the signed-in account. |
+| `GET /moderation/flags` | Moderators: open reports grouped per item. |
+| `POST /moderation/flags/:flagId` | Moderators: `{ action: "dismiss" \| "hide" \| "restore" \| "remove_comment", note? }`. |
+| `GET /notifications`, `POST /notifications/read` | The latest 50 notifications and the unread count; mark some (`{ ids }`) or all read. |

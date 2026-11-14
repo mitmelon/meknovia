@@ -116,8 +116,8 @@ Details and evidence: `PROJECT_STATUS.md`.
 - [x] 6.10 Device diagnostics over serial (R-DIAG, R-EXPLORE.3): read-only log capture,
   known-failure analysis quoting lines, module localisation in the AI diagnosis,
   user-marked suspects. USB and debug-probe reading are not built.
-- [ ] 6.11 Moderation and abuse reporting, following, notifications,
-  signed-out browsing for the community.
+- [x] 6.11 Abuse reports and moderation (configured moderators; hide/restore,
+  remove comment, dismiss), following, in-app notifications, signed-out reading.
 - [x] 6.12 Classes: join codes, hand-in from a project (teacher gets an imported
   private copy), return feedback into the student's project, roster management.
   Teacher accounts are ordinary accounts; there is no school or admin tier.

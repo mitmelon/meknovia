@@ -18,6 +18,11 @@ export function Login() {
   // Only offer "Forgot password?" when the server can really send email.
   const cfg = useQuery({ queryKey: ["auth-config"], queryFn: () => api.get<AuthConfig>("/auth/config"), staleTime: 60_000 });
 
+  /** Where to go after signing in: only paths inside the app, never another site. */
+  const nextPath = () => {
+    const n = new URLSearchParams(window.location.search).get("next") ?? "";
+    return /^\/app(\/[A-Za-z0-9/_-]*)?$/.test(n) ? n : "/app";
+  };
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     try {
@@ -27,7 +32,7 @@ export function Login() {
         setPassword("");
         return;
       }
-      navigate("/app");
+      navigate(nextPath());
     } catch {
       /* error shown via store */
     }
@@ -38,7 +43,7 @@ export function Login() {
     if (!mfaToken) return;
     try {
       await loginMfa(mfaToken, code);
-      navigate("/app");
+      navigate(nextPath());
     } catch {
       /* error shown via store; an expired challenge needs a fresh password step */
     }

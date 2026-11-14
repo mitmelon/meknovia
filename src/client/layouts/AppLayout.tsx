@@ -1,7 +1,7 @@
 import { Suspense, useEffect } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
-  Bell,
+  ShieldAlert,
   Compass,
   Cpu,
   FolderKanban,
@@ -29,6 +29,8 @@ import { Tooltip } from "../components/Tooltip.js";
 import { IconButton, Spinner } from "../components/ui.js";
 import { Kbd } from "../components/Kbd.js";
 import { ThemeToggle } from "../components/ThemeToggle.js";
+import { NotificationBell } from "../components/NotificationBell.js";
+import { useModerator } from "../pages/Moderation.js";
 
 const RAIL = [
   { to: "/app", icon: Home, label: "Home", end: true },
@@ -46,6 +48,8 @@ export function AppLayout() {
   const { user, checked, fetchMe, logout } = useAuthStore();
   const { setOpen, register, unregister } = useCommands();
   const railCollapsed = useWorkspace((s) => s.railCollapsed);
+  const moderator = useModerator().data?.moderator ?? false;
+  const rail = moderator ? [...RAIL, { to: "/app/moderation", icon: ShieldAlert, label: "Moderation" }] : RAIL;
   const toggle = useWorkspace((s) => s.toggle);
 
   // Restore the session from the HTTP-only cookie (survives refresh).
@@ -111,7 +115,7 @@ export function AppLayout() {
             </Link>
           </Tooltip>
           <ThemeToggle />
-          <IconButton icon={Bell} label="Notifications: planned, not yet available" disabled />
+          <NotificationBell />
           <IconButton icon={HelpCircle} label={`Keyboard shortcuts: ${MOD}+K commands · ${MOD}+B explorer · ${MOD}+J bottom panel · ${MOD}+I assistant`} />
           <Tooltip label={`${user.displayName ?? user.email} · Settings`}>
             <Link to="/app/settings" aria-label="Account settings" className="focus-ring ml-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-bg-elevated text-[11px] font-semibold text-text-primary transition-colors hover:bg-border-subtle">
@@ -138,11 +142,11 @@ export function AppLayout() {
             railCollapsed ? "w-0 overflow-hidden border-r-0 opacity-0" : "w-14 opacity-100",
           )}
         >
-          {RAIL.map(({ to, icon: Icon, label, end }) => (
+          {rail.map(({ to, icon: Icon, label, ...rest }) => (
             <Tooltip key={to} label={label} side="right">
               <NavLink
                 to={to}
-                end={end}
+                end={"end" in rest ? rest.end : undefined}
                 aria-label={label}
                 className={({ isActive }) =>
                   cn(

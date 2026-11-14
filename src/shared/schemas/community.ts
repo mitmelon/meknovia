@@ -84,7 +84,10 @@ export const publicationSummarySchema = z.object({
   hazards: z.array(z.enum(SAFETY_HAZARDS)),
   forks: z.number().int(),
   comments: z.number().int(),
-  status: z.enum(["published", "withdrawn"]),
+  /** hidden: removed from the community by a moderator; only the author and moderators can open it. */
+  status: z.enum(["published", "withdrawn", "hidden"]),
+  /** Does the signed-in reader follow the author? False when signed out. */
+  followingAuthor: z.boolean().default(false),
   publishedAt: isoDateSchema,
   updatedAt: isoDateSchema,
 });
@@ -137,6 +140,8 @@ export const publicationListQuerySchema = z.object({
   license: z.enum(LICENSE_IDS).optional(),
   minVerification: z.enum(VERIFICATION_LEVELS).optional(),
   sort: z.enum(["recent", "verified"]).default("recent"),
+  /** Only authors the reader follows (needs sign-in). */
+  following: z.enum(["1", "true"]).optional(),
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(50).default(20),
 });
@@ -148,3 +153,31 @@ export const VERIFICATION_LABELS: Record<(typeof VERIFICATION_LEVELS)[number], {
   tested: { label: "Tested", meaning: "The author built it and passed hands-on tests." },
   reproduced: { label: "Reproduced", meaning: "Someone other than the author built it from this version and reported that it worked." },
 };
+
+// --- abuse reports and moderation ---------------------------------------------------------------
+export const FLAG_REASONS = ["spam", "unsafe", "copyright", "abusive", "other"] as const;
+export const FLAG_REASON_LABELS: Record<(typeof FLAG_REASONS)[number], string> = {
+  spam: "Spam or advertising",
+  unsafe: "Dangerous instructions without proper warnings",
+  copyright: "Someone else's work without permission",
+  abusive: "Abusive or hateful",
+  other: "Something else",
+};
+export const flagInputSchema = z
+  .object({ reason: z.enum(FLAG_REASONS), details: z.string().trim().max(1000).default(""), commentId: z.string().regex(/^[a-f0-9]{24}$/).optional() })
+  .strict();
+export const moderationActionSchema = z
+  .object({ action: z.enum(["dismiss", "hide", "restore", "remove_comment"]), note: z.string().trim().max(500).default("") })
+  .strict();
+export const contentFlagSchema = z.object({
+  id: z.string(),
+  targetType: z.enum(["publication", "comment"]),
+  publication: z.object({ slug: z.string(), title: z.string(), status: z.string() }),
+  comment: z.object({ id: z.string(), body: z.string() }).nullable(),
+  reason: z.enum(FLAG_REASONS),
+  details: z.string(),
+  reports: z.number().int(),
+  status: z.enum(["open", "dismissed", "actioned"]),
+  createdAt: z.string(),
+});
+export type ContentFlag = z.infer<typeof contentFlagSchema>;

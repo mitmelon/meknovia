@@ -30,7 +30,9 @@ export interface E2E {
   /** Uncaught page errors and CSP violations from every member's page. */
   pageErrors: string[];
   cspViolations: string[];
-  member: (name: string, viewport?: { width: number; height: number }) => Promise<Member>;
+  member: (name: string, viewport?: { width: number; height: number }, email?: string) => Promise<Member>;
+  /** A browser page with no account at all. */
+  anonymous: () => Promise<Page>;
   shot: (page: Page, name: string) => Promise<Buffer>;
   stop: () => Promise<void>;
 }
@@ -60,8 +62,8 @@ export async function startE2E(): Promise<E2E> {
     return { status: res.status, data: json.data as never, headers: res.headers };
   };
 
-  const member = async (name: string, viewport = { width: 1440, height: 900 }): Promise<Member> => {
-    const reg = await request("", "POST", "/auth/register", { email: `${name.replace(/\W/g, "").toLowerCase()}${Date.now()}${Math.random().toString(36).slice(2, 6)}@meknovia.test`, password: "testpass123" });
+  const member = async (name: string, viewport = { width: 1440, height: 900 }, email?: string): Promise<Member> => {
+    const reg = await request("", "POST", "/auth/register", { email: email ?? `${name.replace(/\W/g, "").toLowerCase()}${Date.now()}${Math.random().toString(36).slice(2, 6)}@meknovia.test`, password: "testpass123" });
     const cookie = reg.headers.getSetCookie().find((c) => c.startsWith("mek_session="))!.split(";")[0]!;
     await request(cookie, "PUT", "/auth/onboarding", { displayName: name, country: "NG", currency: "USD", experienceLevel: "beginner", explanationLevel: "detailed", interests: [] });
     const ctx = await browser.newContext({ viewport });
@@ -72,11 +74,18 @@ export async function startE2E(): Promise<E2E> {
     return { name, cookie, ctx, page, call: (method, url, body) => request(cookie, method, url, body) };
   };
 
+  const anonymous = async (): Promise<Page> => {
+    const page = await (await browser.newContext({ viewport: { width: 1440, height: 900 } })).newPage();
+    page.on("pageerror", (e) => pageErrors.push(e.message));
+    return page;
+  };
+
   return {
     base,
     pageErrors,
     cspViolations,
     member,
+    anonymous,
     shot: (page, name) => page.screenshot({ path: join(SHOTS, `${name}.png`) }),
     stop: async () => {
       await browser.close();

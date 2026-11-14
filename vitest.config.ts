@@ -22,6 +22,7 @@ export default defineConfig({
       MONGODB_DATABASE: "meknovia_test",
       QUEUE_PREFIX: "meknovia-test",
       LOCAL_STORAGE_DIR: "./.test-storage",
+      MODERATOR_EMAILS: "moderator@meknovia.test",
       META_API_KEY: "",
       SESSION_SECRET: "test-session-secret-0123456789",
       AI_DEFAULT_PROVIDER: "none",

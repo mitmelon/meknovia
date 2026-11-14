@@ -24,6 +24,8 @@ const Publication = named(() => import("./pages/Publication.js"), "Publication")
 const Library = named(() => import("./pages/Library.js"), "Library");
 const ComponentsPage = named(() => import("./pages/Components.js"), "ComponentsPage");
 const Community = named(() => import("./pages/Community.js"), "Community");
+const Moderation = named(() => import("./pages/Moderation.js"), "Moderation");
+const PublicLayout = named(() => import("./layouts/PublicLayout.js"), "PublicLayout");
 const Classes = named(() => import("./pages/Classes.js"), "Classes");
 const Settings = named(() => import("./pages/Settings.js"), "Settings");
 
@@ -39,6 +41,11 @@ export default function App() {
         <Route path="/reset-password" element={<ResetPassword />} />
         <Route path="/verify-email" element={<VerifyEmail />} />
         <Route path="/onboarding" element={<Onboarding />} />
+        {/* The community catalogue is readable without an account. */}
+        <Route element={<PublicLayout />}>
+          <Route path="/discover" element={<Discover />} />
+          <Route path="/discover/:slug" element={<Publication />} />
+        </Route>
 
         <Route path="/app" element={<AppLayout />}>
           <Route index element={<Dashboard />} />
@@ -52,6 +59,7 @@ export default function App() {
           <Route path="community" element={<Community />} />
           <Route path="classes" element={<Classes />} />
           <Route path="classes/:classId" element={<Classes />} />
+          <Route path="moderation" element={<Moderation />} />
           <Route path="settings" element={<Settings />} />
           <Route path="settings/:tab" element={<Settings />} />
         </Route>

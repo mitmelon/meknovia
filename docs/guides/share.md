@@ -94,3 +94,31 @@ Members can comment on a publication. Comments are plain text. The person who wr
 ## Not built yet
 
 Reporting abuse and moderation tools, following creators, notifications, and reading shared work without signing in. Today only signed-in members can see the catalogue.
+
+## Reading without an account
+
+Published work is open to everyone at `/discover`. Anyone can read the README and files of the published version, the reports and the discussion. Forking, commenting, reporting and following need an account.
+
+## Following and notifications
+
+**Follow** an author from any of their publications, then use **Only people I follow** in Discover. The bell at the top of the app shows notifications:
+
+- someone commented on, forked or reported building your work;
+- someone followed you, or someone you follow published something new;
+- a student handed in to your class, or your teacher returned feedback;
+- a moderator decided on a report.
+
+Notifications are kept for 90 days.
+
+## Reporting a problem
+
+**Report this publication** (at the bottom of a publication) or the flag on a comment sends it to the moderators with a reason: spam, dangerous instructions without proper warnings, someone else's work, abuse, or something else. Each person can report an item once.
+
+Moderators are the accounts listed in the server's `MODERATOR_EMAILS` setting. They can:
+
+- **hide** a publication, which takes it out of the community but keeps it for its author;
+- **restore** a hidden publication;
+- **remove** a comment;
+- **dismiss** a report.
+
+The author is told what was decided and why. Nothing is deleted by moderation.

@@ -1,7 +1,7 @@
 import { ObjectId, type Db } from "mongodb";
 import {
-  LICENSES, VERIFICATION_LEVELS, createCommentSchema, forkInputSchema, publicationListQuerySchema, publishInputSchema, reproductionInputSchema,
-  type PublicationComment, type PublicationDetail, type PublicationSummary, type Reproduction, type VerificationLevel,
+  FLAG_REASON_LABELS, LICENSES, VERIFICATION_LEVELS, createCommentSchema, flagInputSchema, forkInputSchema, moderationActionSchema, publicationListQuerySchema, publishInputSchema, reproductionInputSchema,
+  type ContentFlag, type PublicationComment, type PublicationDetail, type PublicationSummary, type Reproduction, type VerificationLevel,
 } from "@meknovia/shared";
 import { ProjectService } from "../projects/project.service.js";
 import { ProjectRepository } from "../projects/project.repository.js";
@@ -10,6 +10,8 @@ import { AuthService } from "../auth/auth.service.js";
 import { VerificationService } from "./verification.service.js";
 import { CommunityRepository, type PublicationDoc, type VersionDoc } from "./community.repository.js";
 import { HttpError, badRequest, conflict, forbidden, notFound, oid, slugify } from "../../utils/index.js";
+import { env } from "../../config/env.js";
+import { NotificationService } from "../notifications/notifications.service.js";
 
 /** A snapshot larger than this isn't a hand-built hardware project; it's a dump. */
 const MAX_SNAPSHOT_BYTES = 3 * 1024 * 1024;
@@ -31,7 +33,9 @@ export class CommunityService {
   private files: FilesService;
   private auth: AuthService;
   private verification: VerificationService;
+  private notifications: NotificationService;
   constructor(db: Db) {
+    this.notifications = new NotificationService(db);
     this.repo = new CommunityRepository(db);
     this.projects = new ProjectService(db);
     this.projectRepo = new ProjectRepository(db);
@@ -42,21 +46,33 @@ export class CommunityService {
 
   // --- mapping ---------------------------------------------------------------
 
-  private toSummary(d: PublicationDoc, names: Map<string, string>): PublicationSummary {
+  private toSummary(d: PublicationDoc, names: Map<string, string>, followingAuthor = false): PublicationSummary {
     const reproduced = d.repro.reproduced > 0;
     return {
       id: oid(d._id), slug: d.slug, title: d.title, summary: d.summary, category: d.category, license: d.license, tags: d.tags,
       version: d.latestVersion, author: { id: oid(d.ownerId), name: names.get(oid(d.ownerId)) ?? "A MEKNOVIA member" },
       verification: reproduced ? "reproduced" : d.verification, reproductions: d.repro, buildability: d.buildability, hazards: d.hazards,
       forks: d.forkCount, comments: d.commentCount, status: d.status, publishedAt: d.createdAt.toISOString(), updatedAt: d.updatedAt.toISOString(),
+      followingAuthor,
     };
   }
 
-  private async load(slug: string, userId: string): Promise<PublicationDoc> {
+  /** Moderators are configured by email (MODERATOR_EMAILS). */
+  async isModerator(userId: string | null): Promise<boolean> {
+    if (!userId) return false;
+    const list = env.MODERATOR_EMAILS.split(",").map((e) => e.trim().toLowerCase()).filter(Boolean);
+    if (!list.length) return false;
+    const me = await this.auth.getProfile(userId).catch(() => null);
+    return !!me && list.includes(me.email.toLowerCase());
+  }
+
+  /** Signed-out readers pass userId null. Withdrawn work is visible only to its author; hidden work to its author and moderators. */
+  private async load(slug: string, userId: string | null): Promise<PublicationDoc> {
     const d = await this.repo.findBySlug(slug);
     if (!d) throw notFound("That publication doesn't exist");
-    // Withdrawn work is gone for everyone but its author.
-    if (d.status === "withdrawn" && oid(d.ownerId) !== userId) throw notFound("That publication doesn't exist");
+    const owner = userId !== null && oid(d.ownerId) === userId;
+    if (d.status === "withdrawn" && !owner) throw notFound("That publication doesn't exist");
+    if (d.status === "hidden" && !owner && !(await this.isModerator(userId))) throw notFound("That publication doesn't exist");
     return d;
   }
 
@@ -108,6 +124,7 @@ export class CommunityService {
         forkedFrom: project.forkedFrom ? { ...project.forkedFrom } : null, createdAt: now, updatedAt: now,
       };
       await this.repo.insertPublication(doc);
+      await this.notifications.notify(await this.repo.followerIds(new ObjectId(userId)), { type: "followed_published", message: `${me.displayName} published "${body.title}"`, link: `/app/discover/${doc.slug}` });
     }
     await this.projects.recordEvent(project._id, "published", `Published "${body.title}" as version ${version} under ${body.license}`, userId, { slug: doc.slug, version });
     return this.toSummary(doc, new Map([[userId, me.displayName]]));
@@ -117,6 +134,7 @@ export class CommunityService {
     const project = await this.projects.assertWritable(projectId, userId);
     const pub = await this.repo.findBySourceProject(project._id);
     if (!pub || pub.status === "withdrawn") throw notFound("This project isn't published");
+    if (pub.status === "hidden") throw forbidden("A moderator has hidden this publication. Withdrawing it is not possible until it is restored.");
     await this.repo.updatePublication(pub._id, { status: "withdrawn" });
     await this.projects.recordEvent(project._id, "unpublished", `Withdrew "${pub.title}" from the community`, userId);
   }
@@ -138,11 +156,14 @@ export class CommunityService {
 
   // --- reading ---------------------------------------------------------------
 
-  async list(rawQuery: unknown, _userId: string) {
+  async list(rawQuery: unknown, userId: string | null) {
     const q = publicationListQuerySchema.parse(rawQuery);
-    const { items, total } = await this.repo.list({ ...q, minRank: q.minVerification ? rank(q.minVerification) : undefined });
+    if (q.following && !userId) throw new HttpError(401, "UNAUTHORIZED", "Sign in to see work from people you follow.");
+    const following = userId ? await this.repo.followingIds(new ObjectId(userId)) : [];
+    const { items, total } = await this.repo.list({ ...q, minRank: q.minVerification ? rank(q.minVerification) : undefined, ...(q.following ? { ownerIds: following } : {}) });
     const names = await this.auth.publicNames(items.map((i) => oid(i.ownerId)));
-    return { items: items.map((d) => this.toSummary(d, names)), total, page: q.page, limit: q.limit, hasMore: q.page * q.limit < total };
+    const followed = new Set(following.map(oid));
+    return { items: items.map((d) => this.toSummary(d, names, followed.has(oid(d.ownerId)))), total, page: q.page, limit: q.limit, hasMore: q.page * q.limit < total };
   }
 
   private async versionList(pub: PublicationDoc) {
@@ -155,12 +176,13 @@ export class CommunityService {
     return v;
   }
 
-  async get(slug: string, userId: string): Promise<PublicationDetail> {
+  async get(slug: string, userId: string | null): Promise<PublicationDetail> {
     const pub = await this.load(slug, userId);
     const v = await this.versionOf(pub);
     const names = await this.auth.publicNames([oid(pub.ownerId)]);
+    const followingAuthor = userId ? await this.repo.isFollowing(new ObjectId(userId), pub.ownerId) : false;
     return {
-      ...this.toSummary(pub, names),
+      ...this.toSummary(pub, names, followingAuthor),
       readme: v.readme,
       files: v.files.map((f) => ({ path: f.path, kind: f.kind, size: f.size })),
       versions: await this.versionList(pub),
@@ -170,7 +192,7 @@ export class CommunityService {
     };
   }
 
-  async file(slug: string, userId: string, path: string, version?: number): Promise<{ path: string; content: string; version: number }> {
+  async file(slug: string, userId: string | null, path: string, version?: number): Promise<{ path: string; content: string; version: number }> {
     const pub = await this.load(slug, userId);
     const v = await this.versionOf(pub, version);
     const f = v.files.find((x) => x.path === path);
@@ -207,13 +229,15 @@ export class CommunityService {
     }
     await this.files.writeAsAgent({ projectId: doc._id, path: "docs/ATTRIBUTION.md", content: attribution, taskId: null, origin: "forked", verification: "draft", message: "Attribution to the original" });
     await this.repo.incCounters(pub._id, { forkCount: 1 });
+    const forker = (await this.auth.publicNames([userId])).get(userId) ?? "Someone";
+    await this.notifications.notify([pub.ownerId], { type: "fork", message: `${forker} forked "${pub.title}"`, link: `/app/discover/${pub.slug}`, except: userId });
     await this.projects.recordEvent(doc._id, "forked", `Forked "${pub.title}" by ${authorName} (version ${v.version})`, userId, { slug: pub.slug });
     return { projectId: oid(doc._id) };
   }
 
   // --- discussion ---------------------------------------------------------------
 
-  async comments(slug: string, userId: string): Promise<PublicationComment[]> {
+  async comments(slug: string, userId: string | null): Promise<PublicationComment[]> {
     const pub = await this.load(slug, userId);
     const docs = await this.repo.listComments(pub._id);
     const names = await this.auth.publicNames(docs.map((c) => oid(c.authorId)));
@@ -228,6 +252,7 @@ export class CommunityService {
     await this.repo.insertComment(doc);
     await this.repo.incCounters(pub._id, { commentCount: 1 });
     const names = await this.auth.publicNames([userId]);
+    await this.notifications.notify([pub.ownerId], { type: "comment", message: `${names.get(userId) ?? "Someone"} commented on "${pub.title}"`, link: `/app/discover/${pub.slug}`, except: userId });
     return { id: oid(doc._id), author: { id: userId, name: names.get(userId)! }, body, createdAt: doc.createdAt.toISOString(), mine: true };
   }
 
@@ -244,7 +269,7 @@ export class CommunityService {
 
   // --- independent reports ---------------------------------------------------------------
 
-  async reproductions(slug: string, userId: string): Promise<Reproduction[]> {
+  async reproductions(slug: string, userId: string | null): Promise<Reproduction[]> {
     const pub = await this.load(slug, userId);
     const docs = await this.repo.listReproductions(pub._id);
     const names = await this.auth.publicNames(docs.map((r) => oid(r.authorId)));
@@ -267,7 +292,98 @@ export class CommunityService {
     await this.repo.upsertReproduction(pub._id, new ObjectId(userId), { version, result: body.result, notes: body.notes });
     const repro = await this.repo.countReproductions(pub._id, pub.ownerId);
     await this.repo.updatePublication(pub._id, { repro, verificationRank: rankOf(pub.verification, repro.reproduced) });
+    const reporter = (await this.auth.publicNames([userId])).get(userId) ?? "Someone";
+    await this.notifications.notify([pub.ownerId], { type: "reproduction", message: `${reporter} reported "${body.result}" building "${pub.title}"`, link: `/app/discover/${pub.slug}` });
     return this.reproductions(slug, userId);
+  }
+
+  // --- following ---------------------------------------------------------------
+
+  async follow(authorId: string, userId: string, on: boolean): Promise<{ following: boolean }> {
+    if (!ObjectId.isValid(authorId)) throw notFound("Member not found");
+    if (authorId === userId) throw badRequest("You can't follow yourself.");
+    await this.auth.getProfile(authorId).catch(() => { throw notFound("Member not found"); });
+    const names = await this.auth.publicNames([userId]);
+    if (on) {
+      const r = await this.repo.follow(new ObjectId(userId), new ObjectId(authorId));
+      if (r.upsertedCount) await this.notifications.notify([authorId], { type: "follower", message: `${names.get(userId) ?? "Someone"} started following you`, link: null });
+    } else await this.repo.unfollow(new ObjectId(userId), new ObjectId(authorId));
+    return { following: on };
+  }
+
+  // --- abuse reports and moderation ---------------------------------------------------------------
+
+  /** Report a publication (or a comment on it) to the moderators. One report per person per item. */
+  async flag(slug: string, userId: string, input: unknown): Promise<{ reported: true }> {
+    const body = flagInputSchema.parse(input);
+    const pub = await this.load(slug, userId);
+    if (oid(pub.ownerId) === userId && !body.commentId) throw badRequest("You can't report your own publication. Withdraw it instead.");
+    let targetType: "publication" | "comment" = "publication";
+    let targetId = pub._id;
+    if (body.commentId) {
+      const c = await this.repo.findComment(new ObjectId(body.commentId));
+      if (!c || !c.publicationId.equals(pub._id)) throw notFound("Comment not found");
+      if (oid(c.authorId) === userId) throw badRequest("You can't report your own comment. Delete it instead.");
+      targetType = "comment";
+      targetId = c._id;
+    }
+    await this.repo.addFlag({ targetType, targetId, publicationId: pub._id, reporterId: new ObjectId(userId), reason: body.reason, details: body.details });
+    return { reported: true };
+  }
+
+  private async assertModerator(userId: string) {
+    if (!(await this.isModerator(userId))) throw forbidden("Only moderators can do this.");
+  }
+
+  async moderationQueue(userId: string): Promise<ContentFlag[]> {
+    await this.assertModerator(userId);
+    const groups = await this.repo.openFlags();
+    const out: ContentFlag[] = [];
+    for (const g of groups) {
+      const pub = await this.repo.findById(g.publicationId);
+      if (!pub) continue;
+      const comment = g._id.targetType === "comment" ? await this.repo.findComment(g._id.targetId) : null;
+      out.push({
+        id: oid(g.flagId), targetType: g._id.targetType, publication: { slug: pub.slug, title: pub.title, status: pub.status },
+        comment: comment ? { id: oid(comment._id), body: comment.body } : null,
+        reason: g.reason, details: g.details, reports: g.reports, status: "open", createdAt: g.createdAt.toISOString(),
+      });
+    }
+    return out;
+  }
+
+  /** Act on a report. Every action closes all open reports on that item and tells the author what happened. */
+  async moderate(flagId: string, userId: string, input: unknown): Promise<{ done: true }> {
+    await this.assertModerator(userId);
+    const { action, note } = moderationActionSchema.parse(input);
+    if (!ObjectId.isValid(flagId)) throw notFound("Report not found");
+    const f = await this.repo.findFlag(new ObjectId(flagId));
+    if (!f) throw notFound("Report not found");
+    const pub = await this.repo.findById(f.publicationId);
+    if (!pub) throw notFound("Publication not found");
+    const why = note ? ` Note from the moderators: ${note}` : "";
+    if (action === "dismiss") {
+      await this.repo.closeFlags(f.targetType, f.targetId, "dismissed");
+    } else if (action === "hide" || action === "restore") {
+      if (f.targetType !== "publication") throw badRequest("Hide and restore apply to publications.");
+      await this.repo.updatePublication(pub._id, { status: action === "hide" ? "hidden" : "published" });
+      await this.repo.closeFlags(f.targetType, f.targetId, "actioned");
+      await this.notifications.notify([pub.ownerId], {
+        type: "moderation",
+        message: action === "hide" ? `"${pub.title}" was hidden from the community after a report (${FLAG_REASON_LABELS[f.reason]}).${why}` : `"${pub.title}" is visible in the community again.${why}`,
+        link: `/app/discover/${pub.slug}`,
+      });
+    } else {
+      if (f.targetType !== "comment") throw badRequest("This report is about a publication, not a comment.");
+      const c = await this.repo.findComment(f.targetId);
+      if (c) {
+        await this.repo.deleteComment(c._id);
+        await this.repo.incCounters(pub._id, { commentCount: -1 });
+        await this.notifications.notify([c.authorId], { type: "moderation", message: `Your comment on "${pub.title}" was removed after a report (${FLAG_REASON_LABELS[f.reason]}).${why}`, link: `/app/discover/${pub.slug}` });
+      }
+      await this.repo.closeFlags(f.targetType, f.targetId, "actioned");
+    }
+    return { done: true };
   }
 
   /** Account deletion (called by AccountService only). */

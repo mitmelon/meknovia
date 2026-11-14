@@ -49,6 +49,8 @@ const envSchema = z.object({
 
   SESSION_SECRET: z.string().min(16),
 
+  /** Comma-separated emails of accounts that can review abuse reports and hide content. */
+  MODERATOR_EMAILS: z.string().default(""),
   OBJECT_STORAGE_ENDPOINT: z.string().optional(),
   OBJECT_STORAGE_BUCKET: z.string().optional(),
   OBJECT_STORAGE_ACCESS_KEY: z.string().optional(),

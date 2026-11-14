@@ -9,6 +9,7 @@ import { HttpError, badRequest, forbidden, notFound, oid } from "../../utils/ind
 import { AuthService } from "../auth/auth.service.js";
 import { ExportService } from "../export/export.service.js";
 import { ImportService } from "../export/import.service.js";
+import { NotificationService } from "../notifications/notifications.service.js";
 import { ProjectService } from "../projects/project.service.js";
 
 interface ClassDoc { _id: ObjectId; ownerId: ObjectId; name: string; joinCode: string; createdAt: Date }
@@ -144,6 +145,7 @@ export class ClassesService {
     await this.submissions.insertOne(doc);
     await this.projects.recordEvent(project._id, "class_submitted", `Handed in to ${c.name}`, userId);
     const names = await this.auth.publicNames([userId]);
+    await new NotificationService(this.db).notify([c.ownerId], { type: "class_submission", message: `${names.get(userId) ?? "A student"} handed in "${project.title}" to ${c.name}`, link: `/app/classes/${classId}` });
     return {
       id: oid(doc._id), classId, studentId: userId, studentName: names.get(userId) ?? "Student", projectTitle: doc.projectTitle,
       submittedAt: doc.submittedAt.toISOString(), returnedAt: null, teacherProjectId: null, sourceProjectId: projectId,
@@ -163,6 +165,7 @@ export class ClassesService {
     await new ImportService(this.db).importReview(oid(s.sourceProjectId), oid(s.studentId), zip);
     const returnedAt = new Date();
     await this.submissions.updateOne({ _id: s._id }, { $set: { returnedAt } });
+    await new NotificationService(this.db).notify([s.studentId], { type: "class_feedback", message: `Feedback on "${s.projectTitle}" is back from ${c.name}`, link: `/app/projects/${oid(s.sourceProjectId)}` });
     return { returnedAt: returnedAt.toISOString() };
   }
 

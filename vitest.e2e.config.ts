@@ -19,6 +19,7 @@ export default defineConfig({
       MONGODB_DATABASE: "meknovia_e2e",
       QUEUE_PREFIX: "meknovia-e2e",
       LOCAL_STORAGE_DIR: "./.e2e-storage",
+      MODERATOR_EMAILS: "moderator@meknovia.test",
       // The voice test points a provider at a local stub server.
       ALLOW_PRIVATE_PROVIDER_URLS: "true",
     },

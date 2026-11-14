@@ -100,7 +100,13 @@ describe("publishing", () => {
     expect((await api(visitor, "GET", `/community/publications/${slug}/file?path=nope.txt`)).statusCode).toBe(404);
     // Publishing doesn't open the live project.
     expect((await api(visitor, "GET", `/projects/${pid}/files`)).statusCode).toBe(403);
-    expect((await api(null, "GET", `/community/publications/${slug}`)).statusCode).toBe(401);
+    // Signed-out readers can read published work, but can't act on it.
+    const anon = await api(null, "GET", `/community/publications/${slug}`);
+    expect(anon.statusCode).toBe(200);
+    expect(anon.json().data).toMatchObject({ mine: false, followingAuthor: false });
+    expect((await api(null, "POST", `/community/publications/${slug}/fork`, {})).statusCode).toBe(401);
+    expect((await api(null, "POST", `/community/publications/${slug}/comments`, { body: "hi" })).statusCode).toBe(401);
+    expect((await api(null, "GET", "/community/publications?following=1")).statusCode).toBe(401);
   });
   it("is a snapshot: later edits don't change it until you publish again", async () => {
     const list = (await api(owner, "GET", `/projects/${pid}/files`)).json().data as { path: string; id: string; revision: number }[];

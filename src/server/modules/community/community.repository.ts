@@ -13,7 +13,7 @@ export interface PublicationDoc {
   license: LicenseId;
   tags: string[];
   latestVersion: number;
-  status: "published" | "withdrawn";
+  status: "published" | "withdrawn" | "hidden";
   /** Level of the latest version (a claim backed by the project's records at publish time). */
   verification: VerificationLevel;
   /** Used for sorting: independent reproduction outranks everything else. */
@@ -26,6 +26,18 @@ export interface PublicationDoc {
   forkedFrom: { publicationId: string; slug: string; title: string; authorName: string; version: number; license: string } | null;
   createdAt: Date;
   updatedAt: Date;
+}
+export interface FollowDoc { _id: ObjectId; followerId: ObjectId; authorId: ObjectId; createdAt: Date }
+export interface FlagDoc {
+  _id: ObjectId;
+  targetType: "publication" | "comment";
+  targetId: ObjectId;
+  publicationId: ObjectId;
+  reporterId: ObjectId;
+  reason: "spam" | "unsafe" | "copyright" | "abusive" | "other";
+  details: string;
+  status: "open" | "dismissed" | "actioned";
+  createdAt: Date;
 }
 export interface VersionDoc {
   _id: ObjectId;
@@ -67,6 +79,41 @@ export class CommunityRepository {
   private versions() { return this.db.collection<VersionDoc>(COLLECTIONS.publicationVersions); }
   private comments() { return this.db.collection<CommentDoc>(COLLECTIONS.publicationComments); }
   private repros() { return this.db.collection<ReproductionDoc>(COLLECTIONS.publicationReproductions); }
+  private follows() { return this.db.collection<FollowDoc>(COLLECTIONS.follows); }
+  private flags() { return this.db.collection<FlagDoc>(COLLECTIONS.contentFlags); }
+
+  // --- following ---
+  follow(followerId: ObjectId, authorId: ObjectId) {
+    return this.follows().updateOne({ followerId, authorId }, { $setOnInsert: { createdAt: new Date() } }, { upsert: true });
+  }
+  unfollow(followerId: ObjectId, authorId: ObjectId) { return this.follows().deleteOne({ followerId, authorId }); }
+  async isFollowing(followerId: ObjectId, authorId: ObjectId) { return !!(await this.follows().findOne({ followerId, authorId })); }
+  async followingIds(followerId: ObjectId) { return (await this.follows().find({ followerId }).toArray()).map((f) => f.authorId); }
+  async followerIds(authorId: ObjectId) { return (await this.follows().find({ authorId }).limit(5000).toArray()).map((f) => f.followerId); }
+
+  // --- flags ---
+  /** One open report per person per target; reporting again updates the reason. */
+  addFlag(f: Omit<FlagDoc, "_id" | "createdAt" | "status">) {
+    return this.flags().updateOne(
+      { targetType: f.targetType, targetId: f.targetId, reporterId: f.reporterId },
+      { $set: { reason: f.reason, details: f.details, publicationId: f.publicationId, status: "open" }, $setOnInsert: { createdAt: new Date() } },
+      { upsert: true },
+    );
+  }
+  /** Open reports grouped by target, most reported first. */
+  async openFlags(limit = 100) {
+    return this.flags().aggregate<{ _id: { targetType: FlagDoc["targetType"]; targetId: ObjectId }; publicationId: ObjectId; reason: FlagDoc["reason"]; details: string; reports: number; createdAt: Date; flagId: ObjectId }>([
+      { $match: { status: "open" } },
+      { $sort: { createdAt: -1 } },
+      { $group: { _id: { targetType: "$targetType", targetId: "$targetId" }, publicationId: { $first: "$publicationId" }, reason: { $first: "$reason" }, details: { $first: "$details" }, reports: { $sum: 1 }, createdAt: { $max: "$createdAt" }, flagId: { $first: "$_id" } } },
+      { $sort: { reports: -1, createdAt: -1 } },
+      { $limit: limit },
+    ]).toArray();
+  }
+  findFlag(id: ObjectId) { return this.flags().findOne({ _id: id }); }
+  closeFlags(targetType: FlagDoc["targetType"], targetId: ObjectId, status: "dismissed" | "actioned") {
+    return this.flags().updateMany({ targetType, targetId, status: "open" }, { $set: { status } });
+  }
 
   /** Account deletion: the user's publications (with their versions, comments and reports) and everything they wrote on others'. */
   async purgeUser(userId: ObjectId): Promise<{ publications: number }> {
@@ -80,6 +127,8 @@ export class CommunityRepository {
       this.versions().deleteMany({ publicationId: { $in: ids } }),
       this.comments().deleteMany({ $or: [{ publicationId: { $in: ids } }, { authorId: userId }] }),
       this.repros().deleteMany({ $or: [{ publicationId: { $in: ids } }, { authorId: userId }] }),
+      this.follows().deleteMany({ $or: [{ followerId: userId }, { authorId: userId }] }),
+      this.flags().deleteMany({ $or: [{ publicationId: { $in: ids } }, { reporterId: userId }] }),
     ]);
     return { publications: ids.length };
   }
@@ -100,8 +149,9 @@ export class CommunityRepository {
   updatePublication(id: ObjectId, set: Partial<PublicationDoc>) { return this.pubs().updateOne({ _id: id }, { $set: { ...set, updatedAt: new Date() } }); }
   incCounters(id: ObjectId, inc: { forkCount?: number; commentCount?: number }) { return this.pubs().updateOne({ _id: id }, { $inc: inc }); }
 
-  async list(opts: { q?: string; category?: string; license?: string; minRank?: number; sort: "recent" | "verified"; page: number; limit: number }) {
+  async list(opts: { q?: string; category?: string; license?: string; minRank?: number; sort: "recent" | "verified"; page: number; limit: number; ownerIds?: ObjectId[] }) {
     const filter: Filter<PublicationDoc> = { status: "published" };
+    if (opts.ownerIds) filter.ownerId = { $in: opts.ownerIds };
     if (opts.category) filter.category = opts.category as CategoryId;
     if (opts.license) filter.license = opts.license as LicenseId;
     if (opts.minRank) filter.verificationRank = { $gte: opts.minRank };

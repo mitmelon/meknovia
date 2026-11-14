@@ -71,7 +71,6 @@ real-browser steps in Chrome, including camera, voice and the build studio) or a
 - **Knowledge network (Phase 5):** publish a snapshot (licence, category, hazards acknowledged, versions), Discover catalogue with search/filters, fork with attribution and lineage (nothing inherits verified status), comments, independent "I built it" reports, and evidence-based verification levels (proposed, simulated, built, tested; "reproduced" only from someone else's report). Live projects are now owner-only: the old per-project `visibility` setting (which would have exposed every resource of a "public" project) is gone.
 
 ## Not implemented
-- Community moderation tools (report abuse, admin review), following creators, notifications, and anonymous (signed-out) browsing of shared work. Today only signed-in members can read the catalogue.
 - Library and Components pages (still planned placeholders).
 
 - Browser upload for boards that need a debug probe (ST-Link/SWD/JTAG), STM32 USB-DFU, ESP8266, RP2350, nRF and retro hardware. These keep the written steps.
@@ -139,4 +138,7 @@ Built and tested: create, join by code, hand in (teacher copy via the importer),
 
 ## Account data and storage
 Built and tested: account export and deletion (integration test checks every collection is cleared for the user and another user's data survives); Settings UI. S3 adapter: the same contract test runs on local disk and on Adobe S3Mock (a real S3 HTTP server in Docker), including a 6 MB multipart upload and prefix deletion. Not verified against AWS S3, MinIO, R2 or B2 themselves. Local files are not migrated when switching to S3.
+
+## Community: moderation, following, notifications, open reading
+Built and tested: integration tests (following filter, notifications never sent to yourself, flags one per person, moderator-only queue, hide/restore/remove-comment and the author's view of hidden work) and a four-session browser test (signed-out reader, member, author, moderator). Email notifications are not sent; notifications are in-app only.
 

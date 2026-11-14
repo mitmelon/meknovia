@@ -10,6 +10,8 @@ import { api } from "../lib/api.js";
 import { timeAgo } from "../lib/format.js";
 import { Badge, EmptyState, Skeleton } from "../components/ui.js";
 import { LevelBadge } from "../features/community/bits.js";
+import { useAuthStore } from "../state/auth.js";
+import { useDiscoverBase } from "./Publication.js";
 
 interface Page { items: PublicationSummary[]; total: number; hasMore: boolean }
 
@@ -20,7 +22,10 @@ export function Discover() {
   const [min, setMin] = useState("");
   const [sort, setSort] = useState<"recent" | "verified">("recent");
   const [page, setPage] = useState(1);
+  const [following, setFollowing] = useState(false);
+  const signedIn = !!useAuthStore((s) => s.user);
   const params = new URLSearchParams({ sort, page: String(page) });
+  if (following && signedIn) params.set("following", "1");
   if (q.trim()) params.set("q", q.trim());
   if (category) params.set("category", category);
   if (license) params.set("license", license);
@@ -48,6 +53,11 @@ export function Discover() {
           <Select label="Category" value={category} onChange={reset(setCategory)} options={CATEGORY_IDS.map((c) => [c, PUBLICATION_CATEGORIES[c]])} all="All categories" />
           <Select label="Licence" value={license} onChange={reset(setLicense)} options={LICENSE_IDS.map((l) => [l, LICENSES[l].label])} all="Any licence" />
           <Select label="Evidence" value={min} onChange={reset(setMin)} options={VERIFICATION_LEVELS.slice(1).map((l) => [l, `${VERIFICATION_LABELS[l].label} or better`])} all="Any evidence" />
+          {signedIn && (
+            <label className="flex items-center gap-1.5 text-xs text-text-secondary">
+              <input type="checkbox" checked={following} onChange={(e) => { setFollowing(e.target.checked); setPage(1); }} /> Only people I follow
+            </label>
+          )}
           <Select label="Sort" value={sort} onChange={(v) => { setSort(v as typeof sort); setPage(1); }} options={[["recent", "Most recent"], ["verified", "Most verified"]]} />
         </div>
 
@@ -88,10 +98,11 @@ function Select({ label, value, onChange, options, all }: { label: string; value
 }
 
 export function Card({ p }: { p: PublicationSummary }) {
+  const base = useDiscoverBase();
   const hazards = p.hazards.filter((h) => h !== "none");
   return (
     <li>
-      <Link to={`/app/discover/${p.slug}`} className="focus-ring block rounded-xl border border-border-subtle bg-bg-panel p-4 transition-colors hover:bg-bg-elevated">
+      <Link to={`${base}/${p.slug}`} className="focus-ring block rounded-xl border border-border-subtle bg-bg-panel p-4 transition-colors hover:bg-bg-elevated">
         <div className="flex flex-wrap items-center gap-2">
           <h2 className="text-base font-semibold">{p.title}</h2>
           <LevelBadge level={p.verification} />
