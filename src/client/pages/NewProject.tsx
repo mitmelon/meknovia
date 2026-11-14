@@ -29,11 +29,13 @@ import { api, ApiError } from "../lib/api.js";
 import { uploadFiles, type UploadResult } from "../lib/upload.js";
 import { cn } from "../lib/cn.js";
 import { formatBytes } from "../lib/format.js";
+import type { SafetyHazard } from "@meknovia/shared";
 import { useAuthStore } from "../state/auth.js";
 import { useAiStatus } from "../hooks/useAiStatus.js";
 import { Button } from "../components/ui.js";
 import { FileDropzone, type PendingFile } from "../components/FileDropzone.js";
 import { LogoMark } from "../components/Logo.js";
+import { HazardPicker } from "../features/safety/HazardPicker.js";
 import { TYPE_META } from "./Dashboard.js";
 
 const TOOLS = ["Soldering iron", "Multimeter", "Breadboard", "Hand tools", "3D printer", "Oscilloscope", "Bench power supply", "Laser cutter", "CNC"];
@@ -81,6 +83,7 @@ export function NewProject() {
 
   const [run, setRun] = useState<RunState>({ create: "idle", upload: "idle", research: "idle" });
   const [progress, setProgress] = useState(0);
+  const [hazards, setHazards] = useState<Exclude<SafetyHazard, "none">[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<{ project: Project; upload: UploadResult | null } | null>(null);
 
@@ -103,6 +106,7 @@ export function NewProject() {
         ...(user?.country ? { country: user.country } : {}),
         ...(user?.currency ? { currency: user.currency } : {}),
         ...(budget ? { budget: Number(budget) } : {}),
+        ...(hazards.length ? { safetyHazards: hazards } : {}),
         ...(tools.length ? { tags: tools.map((t) => `tool:${t.toLowerCase().replace(/\s+/g, "-")}`) } : {}),
       });
       setRun((r) => ({ ...r, create: "done" }));
@@ -243,6 +247,11 @@ export function NewProject() {
                     );
                   })}
                 </div>
+              </fieldset>
+              <fieldset>
+                <legend className="mb-1 text-xs font-medium text-text-secondary">Could it involve any of these hazards?</legend>
+                <p className="mb-2 text-[11px] text-text-muted">Hover a hazard for what it means. Declared hazards add warnings and need your acknowledgement before dangerous steps. You can change this later.</p>
+                <HazardPicker value={hazards} onChange={setHazards} />
               </fieldset>
               <div className="grid gap-4 sm:grid-cols-2">
                 <label className="block">

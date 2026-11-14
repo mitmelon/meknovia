@@ -2,7 +2,7 @@ import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
 export type SectionId =
-  | "overview" | "files" | "research" | "engineering" | "components" | "build"
+  | "overview" | "files" | "research" | "engineering" | "components" | "build" | "tools"
   | "hardware" | "software" | "simulation" | "testing" | "troubleshooting"
   | "documentation" | "share" | "history";
 

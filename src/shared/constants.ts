@@ -141,6 +141,24 @@ export const SAFETY_HAZARDS = [
   "none",
 ] as const;
 export type SafetyHazard = (typeof SAFETY_HAZARDS)[number];
+/** The hazards a person can declare (everything except the "none" placeholder). */
+export const DECLARABLE_HAZARDS = [
+  "mains_electricity", "high_voltage", "high_current", "lithium_battery", "laser", "high_temperature",
+  "pressurized_system", "moving_machinery", "hazardous_chemicals", "medical_device", "automotive_safety",
+] as const satisfies readonly SafetyHazard[];
+export const SAFETY_HAZARD_LABELS: Record<Exclude<SafetyHazard, "none">, { label: string; hint: string }> = {
+  mains_electricity: { label: "Mains electricity", hint: "Wall power (100–240 V AC). Can kill. Needs an isolated, fused design and an enclosure." },
+  high_voltage: { label: "High voltage", hint: "Above about 50 V, or anything that stores charge: CRTs, flyback transformers, photoflash and tube supplies." },
+  high_current: { label: "High current", hint: "Power supplies, motors and batteries that can melt wire or start a fire if shorted." },
+  lithium_battery: { label: "Lithium battery", hint: "Li-ion and LiPo cells can burn if shorted, overcharged or damaged." },
+  laser: { label: "Laser", hint: "Can permanently damage eyes, including from reflections." },
+  high_temperature: { label: "High temperature", hint: "Heaters, soldering and anything that can burn skin or ignite material." },
+  pressurized_system: { label: "Pressure", hint: "Compressed gas or liquid can release violently." },
+  moving_machinery: { label: "Moving machinery", hint: "Motors, blades and gears that can trap or cut." },
+  hazardous_chemicals: { label: "Hazardous chemicals", hint: "Acids, solvents, flux fumes, battery electrolyte." },
+  medical_device: { label: "Medical device", hint: "Anything that diagnoses or treats a person. Not for real use without proper approval." },
+  automotive_safety: { label: "Automotive safety", hint: "Brakes, steering, airbags and other vehicle safety systems." },
+};
 
 /** Test outcome status. */
 export const TEST_OUTCOMES = ["pass", "fail", "inconclusive", "pending"] as const;

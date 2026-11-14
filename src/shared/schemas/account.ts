@@ -29,7 +29,7 @@ export type SecurityStatus = z.infer<typeof securityStatusSchema>;
 // Personal API keys (bring your own key)
 // ---------------------------------------------------------------------------
 
-export const CREDENTIAL_PROVIDERS = ["google", "meta", "openai", "anthropic", "bedrock", "mouser"] as const;
+export const CREDENTIAL_PROVIDERS = ["google", "meta", "openai", "anthropic", "bedrock", "mouser", "parallel"] as const;
 export type CredentialProvider = (typeof CREDENTIAL_PROVIDERS)[number];
 
 export const CREDENTIAL_LABELS: Record<CredentialProvider, string> = {
@@ -39,6 +39,7 @@ export const CREDENTIAL_LABELS: Record<CredentialProvider, string> = {
   anthropic: "Anthropic",
   bedrock: "Amazon Bedrock",
   mouser: "Mouser parts search",
+  parallel: "Parallel web search",
 };
 
 export const saveCredentialSchema = z

@@ -33,6 +33,7 @@ const EngineeringPanel = lazy(() => import("../engineering/EngineeringPanel.js")
 const DocumentationPanel = lazy(() => import("../engineering/EngineeringPanel.js").then((m) => ({ default: m.DocumentationPanel })));
 const BuildPanel = lazy(() => import("../build/BuildPanel.js").then((m) => ({ default: m.BuildPanel })));
 const FirmwarePanel = lazy(() => import("../firmware/FirmwarePanel.js").then((m) => ({ default: m.FirmwarePanel })));
+const ToolsPanel = lazy(() => import("../tools/ToolsPanel.js").then((m) => ({ default: m.ToolsPanel })));
 const VerifyAndShare = lazy(() => import("../community/VerifyAndShare.js").then((m) => ({ default: m.VerifyAndShare })));
 const SimulationPanel = lazy(() => import("../simulation/SimulationPanel.js").then((m) => ({ default: m.SimulationPanel })));
 
@@ -184,6 +185,8 @@ function Workspace({ project }: { project: Project }) {
               <TestingPanel projectId={project.id} />
             ) : active === "troubleshooting" ? (
               <TroubleshootingPanel projectId={project.id} />
+            ) : active === "tools" ? (
+              <ToolsPanel projectId={project.id} />
             ) : active === "share" ? (
               <VerifyAndShare project={project} />
             ) : active === "documentation" ? (

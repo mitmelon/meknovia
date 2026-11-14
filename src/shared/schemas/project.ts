@@ -6,6 +6,7 @@ import {
   VERIFICATION_LEVELS,
   EXPERIENCE_LEVELS,
   SAFETY_HAZARDS,
+  DECLARABLE_HAZARDS,
   ASSET_CATEGORIES,
   FILE_KINDS,
 } from "../constants.js";
@@ -62,6 +63,9 @@ export const projectSchema = z.object({
 
 export type Project = z.infer<typeof projectSchema>;
 
+/** Declared hazards: known categories only, each once. */
+const hazardListSchema = z.array(z.enum(DECLARABLE_HAZARDS)).max(DECLARABLE_HAZARDS.length).transform((l) => [...new Set(l)]);
+
 /** Create project input — intentionally permissive so users can start simple. */
 export const createProjectSchema = z
   .object({
@@ -73,6 +77,7 @@ export const createProjectSchema = z
     currency: z.string().max(3).optional(),
     budget: z.number().min(0).optional(),
     tags: z.array(z.string()).max(20).optional(),
+    safetyHazards: hazardListSchema.optional(),
   })
   .strict();
 
@@ -90,6 +95,7 @@ export const updateProjectSchema = z
     budget: z.number().min(0).optional(),
     currentStage: z.string().optional(),
     tags: z.array(z.string()).max(20).optional(),
+    safetyHazards: hazardListSchema.optional(),
   })
   .strict();
 

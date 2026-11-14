@@ -90,3 +90,30 @@ Details and evidence: `PROJECT_STATUS.md`.
 - [x] 5.2 Forking with attribution and lineage.
 - [x] 5.3 Verification evidence levels (no auto-escalation).
 - [x] 5.4 Community discussions; discovery catalogue.
+
+## Phase 6 — Platform and guided building (additions; nothing above is removed)
+
+- [x] 6.1 Web search provider interface + Parallel adapter; user's own key in
+  Settings (R-SEARCH).
+- [x] 6.2 Project tools and equipment: derive from parts list and build plan,
+  find where to buy, costs only from real pages or the user (R-TOOLS).
+- [ ] 6.3 Plugin API package, manifest schema, permission model, data-only
+  plugins first (R-PLUG.1, .3, .6).
+- [ ] 6.4 Move Mouser, AI providers, flash targets, emulators and toolchain
+  recipes behind the plugin interfaces (R-PLUG.7).
+- [ ] 6.5 Browser plugin sandbox (worker / iframe) and server plugin process
+  (R-PLUG.3, .4, .5).
+- [ ] 6.6 Circuit builder with live checks (R-CIRCUIT).
+- [ ] 6.7 3D circuit view with labels, wires, click-to-zoom and step-by-step
+  connection hints (R-3D).
+- [ ] 6.8 Flow-chart blocks, module charts that connect, code generation,
+  emulator run (R-FLOW).
+- [ ] 6.9 Hardware explorer: module breakdown agent, module viewer with hints
+  and explanations (R-EXPLORE.1, .2, .4).
+- [ ] 6.10 Device diagnostics: read-only agents over serial/USB/debug,
+  logs, fault localisation (R-DIAG, R-EXPLORE.3).
+- [ ] 6.11 Moderation and abuse reporting, following, notifications,
+  signed-out browsing for the community.
+- [ ] 6.12 Teacher accounts, classes and assessment helpers.
+- [ ] 6.13 Real-board verification of browser upload and the emulators.
+- [ ] 6.14 S3 storage, account deletion and export.

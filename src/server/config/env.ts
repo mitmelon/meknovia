@@ -37,7 +37,7 @@ loadDotenv();
  */
 const envSchema = z.object({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
-  PORT: z.coerce.number().default(3000),
+  PORT: z.coerce.number().default(4000),
   HOST: z.string().default("0.0.0.0"),
 
   MONGODB_URI: z.string().default("mongodb://localhost:27017"),
@@ -70,6 +70,8 @@ const envSchema = z.object({
 
   // Parts sourcing
   MOUSER_API_KEY: z.string().optional(),
+  // Web search (tools and equipment: where to buy, what it costs)
+  PARALLEL_API_KEY: z.string().optional(),
 
   // Sandboxed firmware toolchains (see infrastructure/docker/*)
   FIRMWARE_ARDUINO_IMAGE: z.string().default("meknovia/arduino-cli:1.6.0"),

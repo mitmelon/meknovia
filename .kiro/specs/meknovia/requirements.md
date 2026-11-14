@@ -258,3 +258,120 @@ current implementation status:
   uploads. Evidence is labelled as evidence, not verification.
 - [x] R-BUILD.5 The assistant knows the current step; the export includes progress.
 - [x] R-BUILD.6 Concurrent edits to one step don't overwrite each other.
+
+## 25. Product purpose (R-PURPOSE)
+
+- [ ] R-PURPOSE.1 MEKNOVIA lets people of any age and background (young
+  makers, retired people, students, repairers, engineers) build hardware at
+  home, repair what is broken, and test an idea, with explanations at the level
+  they choose. See docs/about/vision.md.
+- [ ] R-PURPOSE.2 It stays useful without any AI provider, search provider or
+  supplier key; features that need one say so plainly.
+- [ ] R-PURPOSE.3 It is extensible: the core capabilities are interfaces that
+  third parties can implement (R-PLUG), so it is not a fixed feature set.
+
+## 26. Plugins (R-PLUG)
+
+- [ ] R-PLUG.1 A plugin is a package with a manifest declaring its id, version,
+  compatible MEKNOVIA and plugin-API versions, what it provides and the
+  permissions it needs. It can import only a small, versioned plugin API.
+- [ ] R-PLUG.2 Extension points: supplier, web search provider, AI provider,
+  chip profile, module library, part model and symbol, template and lesson
+  pack, flash protocol, emulator, toolchain recipe, agent tool, workspace panel.
+- [ ] R-PLUG.3 Three tiers by risk: data-only plugins (no code); browser
+  plugins in a sandbox (worker or sandboxed iframe, permissions applied by a
+  message interface); server plugins in a separate restricted process (declared
+  network hosts only, no filesystem beyond scratch, resource limits), installable
+  only by an administrator.
+- [ ] R-PLUG.4 A plugin never receives provider keys, other users' data or
+  private projects. Its own settings and secrets are declared, stored encrypted
+  per user, and passed only to it.
+- [ ] R-PLUG.5 Everything a plugin returns is validated against the shared
+  schemas, labelled with its source and provenance, and cannot change a project
+  without the same validation and confirmation as AI output. Supplier plugins
+  can only return real listings.
+- [ ] R-PLUG.6 Settings → Plugins lists installed plugins, requested
+  permissions and per-user settings; users can enable or disable data and
+  browser plugins for themselves.
+- [ ] R-PLUG.7 The built-in Mouser supplier, AI providers, chip and flash
+  tables, emulators and toolchains are loaded through the same interfaces.
+
+## 27. Tools and equipment (R-TOOLS)
+
+- [x] R-TOOLS.1 Each project shows the tools and equipment it needs, gathered
+  from the parts list (category tool) and the build plan's steps, with which
+  steps need each.
+- [x] R-TOOLS.2 For each tool: where to get it (real links) and what it costs.
+  A price is shown only if found on a real page (with the link, an excerpt and
+  when it was read) or entered by the user. Never estimated.
+- [x] R-TOOLS.3 The user can mark tools they own; totals separate parts from
+  tools.
+
+## 28. Web search provider (R-SEARCH)
+
+- [x] R-SEARCH.1 Web search goes through a provider interface. The first
+  provider is Parallel (parallel.ai).
+- [x] R-SEARCH.2 Users bring their own search key in Settings, stored encrypted
+  and never shown again, like AI and Mouser keys. A server default may exist.
+  Without a key the feature reports itself unavailable.
+- [x] R-SEARCH.3 Results are treated as data: only URLs and excerpts the
+  provider returned are shown; nothing is invented to fill a gap.
+
+## 29. Circuit builder (R-CIRCUIT)
+
+- [ ] R-CIRCUIT.1 An interactive builder: place parts from a library, draw
+  wires between pins, move and label them, edit properties.
+- [ ] R-CIRCUIT.2 Live checks: unknown pins, floating pins, two outputs on one
+  net, missing ground or power, voltage and logic-level mismatches, series
+  resistor for LEDs. Problems are listed with the cause and a suggestion.
+- [ ] R-CIRCUIT.3 It reads and writes hardware/circuit.json and keeps the file
+  valid at all times.
+
+## 30. Guided 3D wiring (R-3D)
+
+- [ ] R-3D.1 The 3D view can show the circuit: labelled parts and pins, and
+  wires between them.
+- [ ] R-3D.2 Clicking a part zooms to that area and walks through how to
+  connect it, step by step, with a hint for what each pin and the part do.
+- [ ] R-3D.3 Steps are derived from the circuit file and the build plan, never
+  invented; where a dimension or pin position is an estimate, it says so.
+
+## 31. Visual programming with connected flow charts (R-FLOW)
+
+- [ ] R-FLOW.1 A project has modules; each module has its own flow chart built
+  from blocks (read input, compare, wait, set output, send serial, …).
+- [ ] R-FLOW.2 Charts connect to each other: the output of one module's chart
+  feeds another's, based on the project's modules.
+- [ ] R-FLOW.3 Charts compile to real source code for the project's chip,
+  shown beside the chart, validated by the real toolchain, and runnable in the
+  emulator where one exists.
+- [ ] R-FLOW.4 The chart is stored as a project file with revisions, like any
+  other.
+
+## 32. Hardware explorer (R-EXPLORE)
+
+- [ ] R-EXPLORE.1 A user uploads a board (photos, schematic, part numbers). An
+  agent splits it into modules (power, regulation, microcontroller, memory,
+  drivers, transistor stages, connectors …), identifies components from
+  markings, and explains what each does.
+- [ ] R-EXPLORE.2 The user sees the modules on screen with hints and
+  explanations; clicking a module shows its components, connections, relevant
+  datasheets, what it should measure and its role in the whole.
+- [ ] R-EXPLORE.3 For programmable chips, the memory map and, where the chip
+  allows reading it, the contents of memory.
+- [ ] R-EXPLORE.4 Every finding carries how it was learned: read from the
+  device, measured, inferred from a photo, or assumed. Nothing uncertain is
+  shown as certain.
+
+## 33. Device diagnostics (R-DIAG)
+
+- [ ] R-DIAG.1 With a device connected (serial, USB or a debug interface it
+  exposes), agents read what the device exposes, collect logs and data, and
+  compare them with what each module should do.
+- [ ] R-DIAG.2 They point at the component or module that appears to be
+  failing, show the evidence and explain it to the user in their chosen level.
+- [ ] R-DIAG.3 Readings never write to or reprogram the device without the
+  user's explicit confirmation. Read-protected devices are reported as such,
+  not worked around.
+- [ ] R-DIAG.4 Dangerous states (mains, high voltage, charged parts) are
+  flagged before any step that needs the user to touch the device.

@@ -6,6 +6,7 @@ import { KitService } from "./kit.service.js";
 import { SourcingService } from "../procurement/sourcing.service.js";
 import { FirmwareService } from "../firmware/firmware.service.js";
 import { BuildabilityService } from "../procurement/buildability.service.js";
+import { ToolsService } from "../procurement/tools.service.js";
 import { AlternativesService } from "../procurement/alternatives.service.js";
 import { ExportService } from "../export/export.service.js";
 
@@ -28,6 +29,7 @@ export async function engineeringRoutes(app: FastifyInstance, db: Db): Promise<v
   const exporter = new ExportService(db);
   const buildability = new BuildabilityService(db);
   const alternatives = new AlternativesService(db);
+  const tools = new ToolsService(db);
   const opts = { preHandler: [authGuard] };
   const ctx = (req: FastifyRequest) => ({ u: requireAuth(req).userId, p: req.params as P });
 
@@ -36,6 +38,26 @@ export async function engineeringRoutes(app: FastifyInstance, db: Db): Promise<v
     return reply.status(202).send({ ok: true, data: { taskId: await kit.queue(p.id, u) } });
   });
 
+  app.get("/projects/:id/tools", opts, async (req, reply) => {
+    const { u, p } = ctx(req);
+    return reply.send({ ok: true, data: await tools.view(p.id, u) });
+  });
+  app.post("/projects/:id/tools", opts, async (req, reply) => {
+    const { u, p } = ctx(req);
+    return reply.status(201).send({ ok: true, data: await tools.add(p.id, u, req.body) });
+  });
+  app.patch("/projects/:id/tools/:itemId", opts, async (req, reply) => {
+    const { u, p } = ctx(req);
+    return reply.send({ ok: true, data: await tools.update(p.id, u, p.itemId, req.body) });
+  });
+  app.delete("/projects/:id/tools/:itemId", opts, async (req, reply) => {
+    const { u, p } = ctx(req);
+    return reply.send({ ok: true, data: await tools.remove(p.id, u, p.itemId) });
+  });
+  app.post("/projects/:id/tools/:itemId/find", opts, async (req, reply) => {
+    const { u, p } = ctx(req);
+    return reply.send({ ok: true, data: await tools.find(p.id, u, p.itemId, req.body) });
+  });
   app.get("/projects/:id/buildability", opts, async (req, reply) => {
     const { u, p } = ctx(req);
     return reply.send({ ok: true, data: await buildability.assess(p.id, u) });

@@ -44,8 +44,9 @@ npm install
 cp .env.example .env
 ```
 
-`.env` works as-is for development. If port 3000 is taken on your machine, set
-`PORT` in `.env` and update the proxy target in `vite.config.ts` to match.
+`.env` works as-is for development. The API listens on port 4000 and the Vite
+dev server proxies `/api` to it. If 4000 is taken, set `PORT` in `.env` and
+update the proxy target in `vite.config.ts` to match.
 
 AI providers are optional. Without one, the app works normally and AI-driven
 features report that no provider is configured.

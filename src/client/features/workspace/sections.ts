@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Stethoscope,
   Usb,
+  Wrench,
   type LucideIcon,
 } from "lucide-react";
 import type { SectionId } from "../../state/workspace.js";
@@ -44,6 +45,7 @@ export const SECTIONS: SectionDef[] = [
   { id: "research", label: "Research", icon: Search, children: [{ label: "Report" }, { label: "References" }] },
   { id: "engineering", label: "Engineering", icon: CircuitBoard },
   { id: "build", label: "Build", icon: Hammer },
+  { id: "tools", label: "Tools", icon: Wrench },
   { id: "hardware", label: "Hardware", icon: Usb, children: [{ label: "Devices" }, { label: "Serial monitor", filter: "serial" }] },
   { id: "software", label: "Firmware", icon: Code2 },
   { id: "simulation", label: "Simulation", icon: FlaskConical },

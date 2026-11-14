@@ -89,3 +89,53 @@ other database.
 - **Interactive building** (client): on-demand camera frames/clips uploaded as
   evidence; Web Speech voice loop with barge-in and resume (TD-30).
 - **Assistant**: open-file context and confirmed file proposals (TD-21).
+
+## Platform and guided building (design notes for Phase 6)
+
+These are design intentions, recorded before implementation. Nothing above is
+superseded.
+
+### Interfaces first
+
+Each capability that a third party might provide gets a small, schema-validated
+interface in `src/shared` before it gets a plugin loader: `Supplier`,
+`SearchProvider`, `AiAdapter` (exists), `ChipProfile`, `Engine` (exists),
+`FlashProtocol`, `ToolchainRecipe`, `AgentTool`. Built-ins are registered
+through the same interfaces so plugins are not second class.
+
+### Search and tools
+
+`SearchProvider.search({ objective, queries })` returns `{ url, title, excerpt,
+retrievedAt }[]`. The first implementation calls Parallel's search API with the
+user's key (stored like the Mouser key) or a server key. The project tools view
+reads tool lines from the price list plus the tools named in `build/plan.json`
+steps; "find where to buy" stores results as offers with provenance
+`search_result`, the excerpt as the description and the page URL. A price is
+recorded only when an amount is present in the returned excerpt; otherwise the
+offer has no price.
+
+### Circuit builder and guided wiring
+
+The builder edits `hardware/circuit.json` through the same validation as the
+file editor (`circuitProblems` plus electrical rules). The 3D wiring view
+derives wire routes and connection steps from the circuit and the assembly's
+part positions; the order of steps follows the build plan. Pin positions on
+library models become part of the model definition so labels are placed from
+data, not guessed.
+
+### Flow charts
+
+A chart is a project file (`software/charts/<module>.json`) holding blocks and
+connections, with a typed port system so one module's output can connect to
+another's input. A generator turns charts into source for the chip's toolchain.
+The generated source is a normal project file, compiled by the normal pipeline.
+
+### Hardware explorer and diagnostics
+
+The module breakdown is an agent task whose output is validated against a
+`ModuleModel` schema (modules, components, connections, per-item `evidence`:
+`read` | `measured` | `photo` | `assumed`). Diagnostics are read-only agent tools
+that talk to the device through the interfaces the browser can reach (Web
+Serial, WebUSB, WebHID) or a future local bridge, and write findings with their
+evidence class. Anything that would write to the device needs explicit
+confirmation.

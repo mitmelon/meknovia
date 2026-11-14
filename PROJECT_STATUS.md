@@ -101,3 +101,10 @@ for firmware builds. Chrome/Edge for Web Serial, voice and the e2e test.
 3. Try browser upload on real boards (Uno, Mega, Leonardo, an ESP32, a Pico, a Blue Pill with a serial adapter).
 4. Security baseline beyond auth: rate limits on AI/compile endpoints, secure
    headers, CSRF.
+
+## Recently added (tools and documentation)
+- **Tools and equipment** (Tools section): tools come from the parts list and the build plan; *Find where to buy* uses Parallel web search with the user's own key (or `PARALLEL_API_KEY`). A price is recorded only when a page's excerpt states exactly one, shown with its words and time; nothing is used until the user chooses it. Tested against a stubbed Parallel service and in a real browser; **not yet tried against the live service**.
+- **Declared hazards** can now be set when creating a project and on the Overview (previously nothing could set them, so hazard warnings and the publish acknowledgement never triggered outside tests).
+- **Documentation** (`docs/`, GitBook layout with `.gitbook.yaml`): vision, getting started, learning path, user guide, educators, developers, reference, roadmap, plugin design.
+- Default API port is now 4000 everywhere (it was 3000 in `.env.example` while the dev proxy used 4000).
+- **Planned, not built** (see the spec, Phase 6): plugin system, interactive circuit builder, guided 3D wiring, flow-chart visual programming, hardware explorer and device diagnostics.

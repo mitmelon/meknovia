@@ -22,6 +22,7 @@ const PROVIDERS: Record<CredentialProvider, { fields: FieldName[]; required?: Fi
   openai: { fields: ["baseUrl", "model", "fastModel", "sttModel", "ttsModel", "ttsVoice"], required: ["model"], placeholders: { baseUrl: "https://api.openai.com/v1", model: "required", sttModel: "default on api.openai.com", ttsModel: "default on api.openai.com", ttsVoice: "marin" }, note: "OpenAI or any OpenAI-compatible server. A custom address must be https and public." },
   anthropic: { fields: ["model", "fastModel"], required: ["model"], placeholders: { model: "required" }, note: "Anthropic API key." },
   mouser: { fields: [], placeholders: {}, note: "Mouser Search API key. Gives real part prices, stock and buy links." },
+  parallel: { fields: [], placeholders: {}, note: "Parallel web search key (parallel.ai). Finds where to buy tools and equipment, with real links. Prices are only shown when a page really states one." },
 };
 const LABELS: Record<FieldName, string> = { model: "Model", fastModel: "Fast model", baseUrl: "Base URL", region: "AWS region", sttModel: "Speech-to-text model", ttsModel: "Text-to-speech model", ttsVoice: "Voice" };
 

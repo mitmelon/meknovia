@@ -143,3 +143,21 @@ describe("projects", () => {
     expect(read.statusCode).toBe(404);
   });
 });
+
+describe("declared hazards", () => {
+  const send = (method: "POST" | "PATCH", url: string, payload: unknown, cookie = owner.cookie) =>
+    app.inject({ method, url: `/api/v1${url}`, headers: { cookie }, payload: payload as object });
+  it("can be declared when creating a project, once each", async () => {
+    const res = await send("POST", "/projects", { title: "Mains lamp", description: "A lamp on wall power.", type: "invention", safetyHazards: ["mains_electricity", "high_temperature", "mains_electricity"] });
+    expect(res.statusCode, res.body).toBe(201);
+    expect(res.json().data.safetyHazards).toEqual(["mains_electricity", "high_temperature"]);
+  });
+  it("can be changed later by the owner only, and only to known hazards", async () => {
+    const id = (await send("POST", "/projects", { title: "Plain", description: "Nothing risky.", type: "experiment" })).json().data.id;
+    expect((await send("PATCH", `/projects/${id}`, { safetyHazards: ["laser"] })).json().data.safetyHazards).toEqual(["laser"]);
+    expect((await send("PATCH", `/projects/${id}`, { safetyHazards: [] })).json().data.safetyHazards).toEqual([]);
+    expect((await send("PATCH", `/projects/${id}`, { safetyHazards: ["radioactive"] })).statusCode).toBe(400);
+    expect((await send("PATCH", `/projects/${id}`, { safetyHazards: ["none"] })).statusCode).toBe(400);
+    expect((await send("PATCH", `/projects/${id}`, { safetyHazards: ["laser"] }, stranger.cookie)).statusCode).toBe(403);
+  });
+});

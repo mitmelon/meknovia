@@ -4,6 +4,8 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, FolderOpen, GitFork, LayoutDashboard, Loader2, Pencil, Search, ShieldAlert, Usb } from "lucide-react";
 import {
   BUILDABILITY_LABELS,
+  SAFETY_HAZARD_LABELS,
+  type SafetyHazard,
   PROJECT_STATUSES,
   PROJECT_STATUS_LABELS,
   PROJECT_TYPE_LABELS,
@@ -18,6 +20,7 @@ import { Badge, Button, PanelHeader } from "../../../components/ui.js";
 import { Tooltip } from "../../../components/Tooltip.js";
 import { useAssets, useDevices, useResearch } from "../useProjectData.js";
 import { LevelBadge } from "../../community/bits.js";
+import { HazardPicker } from "../../safety/HazardPicker.js";
 
 /** Editable project overview. Saves only what changed, with a visible save state. */
 export function OverviewPanel({ project }: { project: Project }) {
@@ -161,15 +164,7 @@ export function OverviewPanel({ project }: { project: Project }) {
         <Jump icon={Usb} label="Hardware" value={devices.data ? `${devices.data.length} device${devices.data.length === 1 ? "" : "s"}` : "…"} onClick={() => open(project.id, "hardware")} />
       </div>
 
-      {project.safetyHazards.length > 0 && (
-        <div className="mt-6 flex gap-3 rounded-lg border border-warning/30 bg-warning/5 p-4 text-sm">
-          <ShieldAlert size={18} className="shrink-0 text-warning" />
-          <div>
-            <div className="font-medium text-warning">Safety review required</div>
-            <div className="mt-1 flex flex-wrap gap-1">{project.safetyHazards.map((h) => <Badge key={h} tone="warning">{h.replace(/_/g, " ")}</Badge>)}</div>
-          </div>
-        </div>
-      )}
+      <Hazards project={project} />
     </div>
   );
 }
@@ -208,5 +203,54 @@ export function SaveState({ state }: { state: "idle" | "dirty" | "saving" | "sav
     <span role="status" className={`anim-fade flex items-center gap-1.5 text-xs ${map.cls}`}>
       <Icon size={12} /> {map.text}
     </span>
+  );
+}
+
+/** Declared hazards: shown as a warning, and editable. They drive acknowledgements and what a published copy warns about. */
+function Hazards({ project }: { project: Project }) {
+  const qc = useQueryClient();
+  const declared = project.safetyHazards.filter((h): h is Exclude<SafetyHazard, "none"> => h !== "none");
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(declared);
+  useEffect(() => {
+    if (!editing) setDraft(declared);
+  }, [project.safetyHazards.join(","), editing]); // eslint-disable-line react-hooks/exhaustive-deps
+  const save = useMutation({
+    mutationFn: () => api.patch<Project>(`/projects/${project.id}`, { safetyHazards: draft }),
+    onSuccess: (p) => {
+      qc.setQueryData(["project", project.id], p);
+      setEditing(false);
+    },
+  });
+  return (
+    <section aria-labelledby="hz-h" className={`mt-6 rounded-lg border p-4 text-sm ${declared.length ? "border-warning/30 bg-warning/5" : "border-border-subtle bg-bg-panel"}`}>
+      <div className="flex items-start gap-3">
+        <ShieldAlert size={18} className={`mt-0.5 shrink-0 ${declared.length ? "text-warning" : "text-text-muted"}`} />
+        <div className="min-w-0 flex-1">
+          <h3 id="hz-h" className={`font-medium ${declared.length ? "text-warning" : ""}`}>{declared.length ? "Safety review required" : "Hazards"}</h3>
+          {!editing && (
+            declared.length ? (
+              <>
+                <div className="mt-1 flex flex-wrap gap-1">{declared.map((h) => <Badge key={h} tone="warning">{SAFETY_HAZARD_LABELS[h].label}</Badge>)}</div>
+                <p className="mt-2 text-xs text-text-secondary">Build steps for these hazards need your acknowledgement, and the warnings stay attached if you share this project.</p>
+              </>
+            ) : (
+              <p className="mt-1 text-xs text-text-secondary">None declared. If anything here involves mains power, high voltage, batteries, heat, lasers, moving parts or chemicals, say so: it switches on warnings.</p>
+            )
+          )}
+          {editing && (
+            <div className="mt-2 space-y-3">
+              <HazardPicker value={draft} onChange={setDraft} />
+              <div className="flex gap-2">
+                <Button size="xs" onClick={() => save.mutate()} disabled={save.isPending}>Save</Button>
+                <Button size="xs" variant="ghost" onClick={() => setEditing(false)}>Cancel</Button>
+              </div>
+              {save.isError && <p role="alert" className="text-xs text-error">{(save.error as ApiError).message}</p>}
+            </div>
+          )}
+        </div>
+        {!editing && <Button size="xs" variant="ghost" onClick={() => setEditing(true)}><Pencil size={12} /> {declared.length ? "Edit" : "Declare"}</Button>}
+      </div>
+    </section>
   );
 }

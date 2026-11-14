@@ -193,6 +193,13 @@ await page.request.patch(`${base}/api/v1/projects/${pid}/build/steps/tools`, { d
 await page.request.patch(`${base}/api/v1/projects/${pid}/build/steps/led`, { data: { status: "doing" } });
 await call("post", `/projects/${pid}/tests`, { testName: "LED lights when the probe is dry", procedure: "Hold the probe in air for 5 s.", expectedResult: "LED on after 3 s", actualResult: "LED came on after about 3 s.", outcome: "pass", measurements: [{ name: "A0 in air", value: "812", unit: "" }], source: "manual" });
 
+// Evidence and sharing: a recorded simulation run supports "simulated"; then publish a snapshot.
+await call("post", `/projects/${pid}/tests`, { testName: "Firmware simulation run", procedure: "Ran the build in the emulator for 5 s.", actualResult: "Serial printed ready; D13 stayed low while the probe was wet.", outcome: "inconclusive", source: "simulation" });
+await call("put", `/projects/${pid}/verification`, { level: "simulated" });
+await call("post", `/projects/${pid}/publish`, { title: "Soil moisture alarm", summary: "A battery-powered alarm that beeps and lights an LED when a plant's soil is too dry. Uses a resistive probe, an Arduino Uno and a printed case.", category: "education", license: "CC-BY-4.0", tags: ["plants", "sensor", "arduino"], rightsToShare: true });
+const me = await (await page.request.get(`${base}/api/v1/auth/me`)).json();
+void me;
+await call("post", `/community/publications/${(await (await page.request.get(`${base}/api/v1/community/mine`)).json()).data[0].slug}/comments`, { body: "Which soil probe did you use? Mine corroded after a week." });
 // ---------------------------------------------------------------------------
 // Capture
 // ---------------------------------------------------------------------------
@@ -287,6 +294,16 @@ for (const theme of ["dark", "light"] as const) {
   }
   await shot(theme, "35-simulation");
 
+  // Verify, share and discover
+  await go(`${ws}?tab=share`);
+  await shot(theme, "50-verify-share");
+  await go("/app/discover");
+  await shot(theme, "51-discover");
+  const slug = (await (await page.request.get(`${base}/api/v1/community/mine`)).json()).data[0].slug as string;
+  await go(`/app/discover/${slug}`);
+  await shot(theme, "52-publication");
+  await go("/app/community");
+  await shot(theme, "53-community");
   // Settings, one screen per section
   for (const tab of ["account", "appearance", "security", "providers", "voice", "system", "shortcuts", "about"]) {
     await go(`/app/settings/${tab}`);

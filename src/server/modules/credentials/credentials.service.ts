@@ -11,6 +11,7 @@ import { HttpError, badRequest, notFound } from "../../utils/index.js";
 import { AiRegistry, buildAdapters, getAiRegistry, type UserProviderConfigs } from "../../ai/registry.js";
 import { AiProviderError } from "../../ai/types.js";
 import { searchMouser } from "../procurement/mouser.js";
+import { searchParallel } from "../search/parallel.js";
 import { UnsafeUrlError, assertSafeProviderUrl } from "../../utils/safe-url.js";
 
 interface CredentialDoc {
@@ -102,11 +103,12 @@ export class CredentialsService {
   }
 
   /** Decrypted settings for the user's saved providers (server-side use only). */
-  async configsFor(userId: string | null | undefined): Promise<{ ai: UserProviderConfigs; mouserKey: string | null }> {
-    if (!userId || !ObjectId.isValid(userId)) return { ai: {}, mouserKey: env.MOUSER_API_KEY ?? null };
+  async configsFor(userId: string | null | undefined): Promise<{ ai: UserProviderConfigs; mouserKey: string | null; parallelKey: string | null }> {
+    if (!userId || !ObjectId.isValid(userId)) return { ai: {}, mouserKey: env.MOUSER_API_KEY ?? null, parallelKey: env.PARALLEL_API_KEY ?? null };
     const docs = await this.col().find({ userId: new ObjectId(userId) }).toArray();
     const ai: UserProviderConfigs = {};
     let mouserKey = env.MOUSER_API_KEY ?? null;
+    let parallelKey = env.PARALLEL_API_KEY ?? null;
     for (const d of docs) {
       let apiKey: string;
       try {
@@ -117,6 +119,10 @@ export class CredentialsService {
       }
       if (d.provider === "mouser") {
         mouserKey = apiKey;
+        continue;
+      }
+      if (d.provider === "parallel") {
+        parallelKey = apiKey;
         continue;
       }
       // Re-check on every use: DNS can change after the URL was saved.
@@ -139,7 +145,7 @@ export class CredentialsService {
         ttsVoice: d.ttsVoice ?? undefined,
       };
     }
-    return { ai, mouserKey };
+    return { ai, mouserKey, parallelKey };
   }
 
   /** The AI registry for this user: their keys first, server defaults otherwise. */
@@ -155,7 +161,13 @@ export class CredentialsService {
 
   /** Make one minimal real call with the user's saved key. */
   async test(userId: string, provider: CredentialProvider): Promise<{ ok: true; detail: string }> {
-    const { ai, mouserKey } = await this.configsFor(userId);
+    const { ai, mouserKey, parallelKey } = await this.configsFor(userId);
+    if (provider === "parallel") {
+      const saved = await this.col().findOne({ userId: new ObjectId(userId), provider: "parallel" });
+      if (!saved || !parallelKey) throw notFound("No saved Parallel key");
+      const r = await searchParallel(parallelKey, { objective: "Find where to buy a soldering iron", queries: ["soldering iron buy"], maxResults: 1 });
+      return { ok: true, detail: `Parallel responded (${r.length} result${r.length === 1 ? "" : "s"} for a sample search)` };
+    }
     if (provider === "mouser") {
       const saved = await this.col().findOne({ userId: new ObjectId(userId), provider: "mouser" });
       if (!saved || !mouserKey) throw notFound("No saved Mouser key");

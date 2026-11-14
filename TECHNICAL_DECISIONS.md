@@ -496,3 +496,22 @@ the level never moves by itself. At publish time the level is clamped to what th
 records support then. "Reproduced" is impossible for the author: it needs a
 report from a different member who forked that publication; any "failed" reports
 stay visible beside it. This is a transparency feature, not certification.
+
+## TD-41 · Web search results are evidence of what a page says, nothing more
+Tools and equipment finds shops with a web search provider (Parallel, behind a
+`SearchProvider` function type so it can become a plugin). The result is stored
+as an offer with provenance `search_result`, the page URL, the excerpt and the
+time. A price is recorded only when the excerpt contains exactly one amount with
+a currency sign or code beside it; a page that mentions several gives no price
+(it lists many products and picking one would be inventing). The offer is never
+selected automatically: the person presses "Use this price", and the total
+labels the source. Searching again replaces earlier search results and keeps
+anything the person or a supplier supplied. The key is a per-user credential
+like Mouser's (encrypted, never shown again), with an optional server default.
+## TD-42 · The plugin system is designed before it is built
+`docs/developers/plugins.md` records the extension points, the three tiers
+(data-only, sandboxed browser, restricted server process), the permission
+model and the rule that plugin output is validated, labelled and never changes
+a project unconfirmed. Today's Mouser client, search function, AI adapters,
+flash tables, emulators and toolchain recipes are shaped to be loaded through
+those interfaces first, so third parties are not second-class later.
