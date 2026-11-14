@@ -34,8 +34,8 @@ Details and evidence: `PROJECT_STATUS.md`.
 - [x] 1.11 Command palette and keyboard shortcuts.
 - [x] 1.12 Per-project assistant with compact context.
 - [~] 1.13 Responsive/mobile layout (not browser-tested at phone sizes).
-- [ ] 1.14 Password recovery + email verification.
-- [~] 1.15 Security baseline: login/2FA rate limiting done; secure headers, CSRF, other rate limits not started.
+- [x] 1.14 Password recovery + email verification (needs SMTP to send; console transport in dev).
+- [x] 1.15 Security baseline: rate limits (sign-in, 2FA, AI, builds, uploads, voice), secure headers and CSP, cross-site request checks.
 - [x] 1.16 Browser E2E test (now 11 steps).
 - [~] 1.17 AI providers: Gemini, Meta Muse (real-key smoke test pending).
 - [x] 1.18 Hardware connections via Web Serial.
@@ -77,11 +77,11 @@ Details and evidence: `PROJECT_STATUS.md`.
 
 ## Phase 4 — Advanced engineering
 
-- [x] 4.1 Circuit view (React Flow over the circuit schema). Editing is via JSON for now.
+- [x] 4.1 Circuit view (React Flow over the circuit schema). Visual editing added in 6.6.
 - [x] 4.2 3D assembly viewer + parametric component library + printable enclosure STL.
 - [x] 4.3 Simulation: illustrative flow animation + real AVR firmware emulation (avr8js).
 - [~] 4.4 Procurement integrations: Mouser only; manual entry always available.
-- [ ] 4.6 Emulators for chips beyond the ATmega328P family (8051, Z80, 6502, ARM).
+- [~] 4.6 Emulators beyond the ATmega328P family: RP2040 (ARM Cortex-M0+) and 8051 done; Z80 and 6502 not started.
 - [ ] 4.5 Hardware bridge / local USB access beyond Web Serial.
 
 ## Phase 5 — Knowledge network
