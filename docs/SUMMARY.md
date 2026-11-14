@@ -62,6 +62,7 @@
 * [Deploying](developers/deployment.md)
 * [Contributing](developers/contributing.md)
 * [Plugins](developers/plugins.md)
+* [MCP server and Kiro power](developers/mcp.md)
 
 ## Reference
 

@@ -121,3 +121,5 @@ Details and evidence: `PROJECT_STATUS.md`.
 - [ ] 6.13 Real-board verification of browser upload and the emulators.
 - [ ] 6.14 S3 storage, account deletion and export.
 - [x] 6.15 Import projects from ZIP; review and feedback; attach returned feedback (R-IMPORT).
+- [x] 6.16 MCP server exposing the shared engineering checks (read-only); Kiro
+  custom agents and a Kiro power that use it.

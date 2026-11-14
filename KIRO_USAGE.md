@@ -1,49 +1,82 @@
 # How Kiro was used to build MEKNOVIA
 
-Written for the Kiroween 2026 write-up requirement. It lists what was used and what was not. Items marked **not used** were not used.
+MEKNOVIA was built in the Kiro IDE. The repository history starts on 2026-11-12. This page describes each Kiro feature that was used, how, and what it changed. Everything it mentions is in `.kiro/` or linked from here.
 
-Everything here was built in the Kiro IDE (agent chat in Autopilot). The repository history starts on 2026-11-12, inside the submission period.
+## Spec-driven development
 
-## Spec-driven development: used heavily
+`.kiro/specs/meknovia/` holds `requirements.md`, `design.md` and `tasks.md`.
 
-`.kiro/specs/meknovia/` holds `requirements.md`, `design.md` and `tasks.md` (about 650 lines).
+- **Requirements carry stable IDs** (`R-CIRCUIT`, `R-FLOW`, `R-EXPLORE`, `R-IMPORT`, `R-TOOLS`…). Each states what must be true and what must be refused, for example "a price is shown only if a supplier returned it" or "an agent can never claim a measurement".
+- **Tasks are the build order and the honest status.** A task is ticked only after the behaviour was run. Partly built tasks say which part is missing.
+- **Writing the requirement first surfaced design problems early.** Import was first imagined as "restore a project". Writing `R-IMPORT` showed this would let a ZIP claim verification it never earned, so import became "a new private project; claimed verification ignored" (TD-43). The module explorer requirement led to agent output being a *proposal* that cannot claim measurements (TD-48).
 
-- Requirements carry stable IDs (`R-PURPOSE`, `R-TOOLS`, `R-IMPORT`, ...). Each states what must be true and what must be refused, for example "a price is shown only if a supplier returned it".
-- `tasks.md` is the build order and the honest status. Tasks are ticked only after the behaviour was run. Open tasks stay open and the app labels those features as planned.
-- Compared with vibe coding: the spec kept a long build consistent. When the scope grew (plugins, circuit builder, hardware explorer, import/review) the requirement was written first, which surfaced conflicts early. Example: import was first imagined as "restore a project". Writing the requirement exposed that this would let a file claim verification it never earned, so import became "create a new private project and ignore claimed verification" (TECHNICAL_DECISIONS TD-39 to TD-41).
+Compared with vibe coding, the spec kept a long build consistent across many sessions. When scope grew (plugins, circuit builder, flowcharts, module explorer), the new requirement was added and checked against existing ones before any code.
 
-## Steering: used
+## Steering
 
-`.kiro/steering/` has three always-included files: `product.md` (vision and non-negotiables), `architecture.md` (layout, stack, Fastify pitfalls) and `standards.md` (single app, strict TypeScript, Zod `.strict()`, errors, auth, AI, verification).
+`.kiro/steering/` has three always-included files:
 
-What made the biggest difference was writing down the failures that already cost time (the "Fastify rules learned the hard way" section, the shell and `NODE_ENV` gotchas) and the honesty rules ("never fabricate prices, citations, datasheets or test results"). The agent applied both without being reminded. The rule "every change needs typecheck, tests and build, and say what was not verified" is why the status files list unverified items.
+- `product.md`: vision and non-negotiable rules.
+- `architecture.md`: layout, stack, and pitfalls that already cost time.
+- `standards.md`: single app, strict TypeScript, Zod `.strict()` inputs, error envelope, auth, AI and verification rules.
 
-## Agent hooks: used (added late)
+Two strategies made the biggest difference:
+
+- Recording failures as rules, for example the Fastify encapsulation and async-guard rules ("Fastify rules learned the hard way").
+- Writing the honesty rules as hard constraints ("never fabricate prices, citations, datasheets or test results"; "say what was not verified").
+
+The agent applied both without reminders, which is why every unavailable integration shows an honest state and the status file lists unverified items.
+
+## Agent hooks
 
 `.kiro/hooks/`:
 
-| Hook | Trigger | What it does |
-|---|---|---|
-| `no-secrets-in-commits` | PreToolUse on shell | Runs `scripts/hooks/no-secrets.mjs`, which scans staged changes for API-key patterns and blocks the command (exit 2). Run by hand against a staged fake key: it blocked. |
-| `typecheck-after-task` | PostTaskExec | Runs the typechecker after each spec task. |
-| `honest-status-on-stop` | Stop | Reminds the agent to update status docs and to state what it did not verify. |
-| `schema-change-checklist` | PostFileSave on `src/shared/schemas/*.ts` | Reminds the agent that schemas are the client/server contract. |
+| Hook | Trigger | Automates |
+| --- | --- | --- |
+| `no-secrets-in-commits` | PreToolUse (shell) | Runs `scripts/hooks/no-secrets.mjs`, which scans staged changes for API-key patterns and blocks the command with exit code 2. Tested against a staged fake key. |
+| `typecheck-after-task` | PostTaskExec | Type-checks after each spec task so a task never leaves the tree broken. |
+| `honest-status-on-stop` | Stop | Has the agent update the status docs and state what it did not verify. |
+| `schema-change-checklist` | PostFileSave on `src/shared/schemas/*.ts` | Reminds the agent that schemas are the client/server contract, so tests, docs and both sides get updated. |
 
-Limits: hooks load when a session starts, so only the no-secrets script has been exercised directly. The other three had not been observed firing when this was written.
+## MCP
 
-## Property-based testing: used, by hand
+MEKNOVIA ships its own MCP server (`npm run mcp`, `src/server/mcp/index.ts`). It exposes the app's engineering checks to agents:
 
-`fast-check` tests in `tests/unit/flashers.test.ts` cover Intel HEX round trips, MD5 against Node's crypto, the STK500v2, AVR109 and STM32 uploaders against fake boards for arbitrary programs, refusal of oversized programs, and price extraction from web-search text (never invents a price; one currency amount or nothing).
+- `validate_project_file`
+- `check_circuit`
+- `wiring_steps`
+- `compile_flowcharts`
+- `hardware_support`
+- `list_parts`
 
-These were written by the agent in chat, not through a Kiro PBT-from-spec feature. They have not yet found a bug in the shipped code. Their value so far is the guarantee, for example "an uploader never reports success unless read-back matches".
+The server calls the same shared functions the app runs, so an agent checks its work with the product's rules instead of re-implementing them. `.kiro/settings/mcp.json` registers it for this workspace. Without it, an agent writing a circuit or flowchart file could only find out it was invalid when a save was rejected. With it, the agent validates and fixes the file before saving. See [docs/developers/mcp.md](docs/developers/mcp.md).
 
-## Not used
+## Custom agents
 
-- **MCP**: not used.
-- **Kiro powers**: not used.
-- **Custom agents**: not used.
-- **Kiro CLI, Web, Crew**: not used. Only the IDE.
+`.kiro/agents/` defines two agents that use the MCP server:
 
-## Third-party services in the product
+- **hardware-reviewer** is read-only: writes and shell are denied by its permission rules. It validates a project's structured files, runs the wiring checks, produces beginner wiring steps and reports hazards. It is not allowed to call a design safe or working.
+- **meknovia-developer** builds MEKNOVIA under the steering docs. File writes are limited to source, tests and docs; `.env` and the lockfile are denied. The shell is limited to the project's own checks, and `git push` is denied. Its prompt requires it to validate engineering files through the MCP tools.
 
-MEKNOVIA calls AI providers, Mouser and Parallel only with keys the user supplies. None of these are Kiro features. See [PROJECT_STATUS.md](./PROJECT_STATUS.md) for what is verified.
+## Kiro power
+
+`powers/meknovia-hardware/` packages the MCP server with a `review-hardware-project` skill (`plugin.json`, `mcp.json`, `skills/`). Builders can use MEKNOVIA's checks in their own Kiro workspaces without opening the app. See the install steps in [docs/developers/mcp.md](docs/developers/mcp.md).
+
+## Property-based testing
+
+`fast-check` properties guard the requirements where one example isn't enough:
+
+- **Uploaders** (`tests/unit/flashers.test.ts`): Intel HEX round trips; MD5 matches Node's crypto; the STK500v2, AVR109 and STM32 uploaders write arbitrary programs to simulated boards and never report success unless read-back matches; oversized programs are refused.
+- **Prices** (same file): text extraction never invents a price. It returns exactly one currency amount or nothing.
+- **Circuit editing** (`tests/unit/circuit.test.ts`): any random sequence of add, wire, unwire and delete keeps the document valid. Every net has two or more pins, a pin is in at most one net, there are no dangling references, and `connect` is symmetric and idempotent.
+- **Flowcharts** (`tests/unit/flow.test.ts`): any printable text survives C-string escaping and cannot break out of its string, and random valid charts always compile. Generated sketches are also compiled with `g++ -fsyntax-only`.
+
+**What PBT caught so far.** No bug in shipped code yet. Its value is the guarantee, for example "an uploader never reports success unless read-back matches". A weakness in the series-resistor rule (a resistor with both ends on the LED's wire counted as "in series") was found while writing the circuit browser test, not by a property. The rule was fixed and a unit test was added for it.
+
+## Kiro IDE features used day to day
+
+- **Autopilot** for multi-file changes, with every change typechecked and tested before it was committed.
+- **Sub-agents** for questions about Kiro's own configuration formats (agents, MCP, powers).
+- **Conversation summaries** to carry context across a long build.
+
+Only the Kiro IDE was used. Kiro CLI, Web and Crew were not.

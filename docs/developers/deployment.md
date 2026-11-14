@@ -22,6 +22,22 @@ MEKNOVIA is two long-running processes (the web/API process and the worker) plus
 `npm start` runs through `tsx`, not plain `node`, because the `@meknovia/shared` import alias can't be resolved by plain `node`. This is intentional (see `TECHNICAL_DECISIONS.md`).
 {% endhint %}
 
+## With Docker Compose
+
+`docker-compose.deploy.yml` runs the web process, the worker, MongoDB and Redis from one image (`Dockerfile`):
+
+```bash
+export SESSION_SECRET=$(openssl rand -hex 24) ENCRYPTION_KEY=$(openssl rand -base64 32)
+export APP_URL=https://meknovia.example.org TRUST_PROXY=true
+docker compose -f docker-compose.deploy.yml up -d --build
+```
+
+AI, supplier and search keys are passed through from the environment if set. Uploads and builds live in the `app-storage` volume, data in `mongo-data`. Back up both.
+
+{% hint style="warning" %}
+The worker mounts the host's Docker socket so it can run the sandboxed firmware compilers. That gives it control of the host's Docker. Run it on a machine dedicated to MEKNOVIA, or remove the mount and the worker can't build firmware.
+{% endhint %}
+
 ## A minimal systemd layout
 
 ```ini

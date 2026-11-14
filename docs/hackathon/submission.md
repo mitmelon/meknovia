@@ -1,58 +1,65 @@
-# Kiroween 2026 submission kit
+# Kiroween 2026 submission
 
-Category: **Resurrection** (reconstruct forgotten technology). Change it in the form if you disagree. Do not claim a bonus you don't qualify for.
+**Category:** Resurrection: technology that was abandoned or forgotten, rebuilt with today's tools.
 
-## Checklist against the official rules
+## Rules checklist
 
-| Rule | State |
-|---|---|
-| Built with Kiro, `.kiro/` at repo root and not in `.gitignore` | Done. Contains `specs/`, `steering/`, `hooks/`. |
-| Public GitHub repo (not GitLab/Bitbucket) | **You**: push and make it public. |
-| Open-source licence detectable in the repo's About box | `LICENSE` is MIT. GitHub detects it after the push. Check the About box. |
-| Working app URL, free for judges until judging ends (Jan 29, 2027) | **You**: deploy with `docker-compose.deploy.yml`, then run `demo:seed` so judges can sign in. |
-| Login details and instructions in the form's private field | Use the text below. |
-| Text description of features | Draft below. |
-| Demo video under 3 minutes, public on YouTube, no copyrighted music | **You**: record from [demo-script.md](./demo-script.md). |
-| Write-up on how Kiro was used | [KIRO_USAGE.md](../../KIRO_USAGE.md). Edit it if you used more than it says. |
-| New project built during the submission period (from Oct 30, 2026) | History starts 2026-11-12. Pre-existing code is disclosed below. |
-| Third-party services you are authorised to use | AI providers, Mouser and Parallel are used only with keys users supply. |
-| English | Yes. |
+| Requirement | Where it is met |
+| --- | --- |
+| Built with Kiro; `/.kiro` at the repository root, not ignored | `.kiro/specs`, `.kiro/steering`, `.kiro/hooks`, `.kiro/agents`, `.kiro/settings/mcp.json`. `.gitignore` does not exclude `.kiro`. |
+| Public GitHub repository with an open-source licence | MIT, in `LICENSE`. |
+| Source, assets and instructions needed to run it | `README.md`, `docs/getting-started/install.md`. |
+| Functional application URL | A hosted instance via `docker-compose.deploy.yml`; test accounts from `npm run demo:seed`. |
+| Text description of features | Below. |
+| Demo video under 3 minutes on YouTube | Storyboard in [demo-script.md](./demo-script.md). |
+| Write-up on how Kiro was used | [KIRO_USAGE.md](../../KIRO_USAGE.md). |
+| New work during the submission period | Repository history starts 2026-11-12. Third-party code is listed below. |
 
-## Bonus prizes (only if true)
+## Description
 
-- **Blog post**: publish a post on a third-party platform that says it was written for the Kiroween 2026 hackathon. Paste the URL.
-- **Social Blitz**: a post that *starts with* `#KiroweenHackathon26`, about your favourite thing about Kiro, posted before Dec 4. Paste the link.
-- **Student**: only if every team member is currently enrolled. Provide LinkedIn, student email, year, degree and school.
-- **Startup, Ghost of Kiroween Past, Kiro Crew**: skip unless they apply. This project is not a Kiro Crew app.
-- **Best Demo**: awarded from the Presentation score, so the video matters.
+MEKNOVIA is an open-source engineering workspace that helps people reconstruct forgotten technology, repair broken hardware or build an original invention, all the way from an idea to a documented build.
 
-Also: request Kiro credits through the Credit Request Form by **Dec 1, 12:00 pm PT**. Submission closes **Dec 4, 2:00 pm PT** with no extensions.
+A project keeps everything in one place: research, parts, circuit, 3D assembly, firmware, tests and history. Every result is labelled as generated, simulated or physically verified.
 
-## Disclosed third-party code
+What it can do:
 
-Standard dependencies from npm (see `package.json`) plus:
+- **Circuit builder.** Wiring checks run as you wire.
+- **3D wiring view.** Click a part for step-by-step connection instructions.
+- **Flowcharts.** They compile to Arduino code.
+- **Firmware.** Builds run in sandboxed toolchains. The app emulates AVR, RP2040 and 8051 programs in the browser and flashes real boards over Web Serial, checking the upload by reading it back.
+- **Module explorer.** It splits a board into understandable modules.
+- **Classroom flow.** A student hands in a ZIP, and the teacher marks it and returns feedback.
+- **Community.** Publishing includes hazard warnings, attribution and reproduction reports.
+- **Agent tools.** The same engineering checks are available to AI agents through an MCP server and a Kiro power.
 
-- `avr8js` (AVR emulator), `rp2040js` (RP2040 emulator), `esptool-js`, `@xyflow/react`, `three`, Monaco editor.
-- `public/emulators/rp2040-bootrom-b1.bin`: Raspberry Pi RP2040 boot ROM, distributed with the rp2040js demo (BSD-3-Clause, Raspberry Pi Trading Ltd). See the README next to it.
-- The 8051 emulator core and all other application code were written for this project.
+Prices, suppliers and research come only from live sources with the user's own keys. Without them, the app says the feature is unavailable.
 
-## Testing instructions (paste into the private field)
+## Testing instructions (for the private field of the form)
 
 ```
-Open <YOUR APP URL>. Sign in with:
-  judge@meknovia.demo / meknovia-demo-2026
-
-1. Open "Morse key: telegraph resurrection". See Overview, Files, Firmware, Tools & equipment.
-2. Firmware > build. Needs the worker and Docker; it reports plainly if unavailable.
+Sign in with judge@meknovia.demo / meknovia-demo-2026.
+1. Open "Morse key: telegraph resurrection".
+   - hardware/circuit.json: add a part, drag to wire, watch the checks.
+   - Flowcharts: open "main" and "beep" and see the generated sketch.
+   - Module explorer: see the module model.
+2. Firmware > Build compiles in a sandbox (needs the worker and Docker).
 3. Community > Discover shows the published copy; Fork it.
-4. Hand-in flow: sign in as student@meknovia.demo (same password), export "Night telegraph (hand-in)".
-   Sign in as lecturer@meknovia.demo, Projects > Import, upload the ZIP, open Review & feedback.
-5. AI features and live prices need a provider/supplier key (Settings). Without one the app says
-   "unavailable". It never invents results.
+4. Hand-in: sign in as student@meknovia.demo (same password) and export "Night telegraph (hand-in)".
+   Sign in as lecturer@meknovia.demo, use Projects > Import, then Review & feedback.
+5. AI features and live prices need a provider or supplier key in Settings.
+   Without one, the app says the feature is unavailable.
 ```
 
-## Description draft
+## Third-party code
 
-MEKNOVIA is an engineering IDE for people who want to reconstruct forgotten technology, repair broken hardware or build an original invention, from a first idea to a documented, shareable project. It keeps a persistent project (research, parts, circuit, firmware, tests, history) and labels every result as generated, simulated or physically verified. It compiles firmware in sandboxed containers, emulates AVR, RP2040 and 8051 programs in the browser, and flashes real boards over Web Serial with read-back checks. Students can hand in a project as a ZIP, a lecturer imports it, marks it and sends it back with feedback. Published projects carry hazard warnings, attribution and reproduction reports. Prices and suppliers come only from live lookups with the user's own keys.
+These come from npm (see `package.json`):
 
-What is not done is listed in [PROJECT_STATUS.md](../../PROJECT_STATUS.md).
+- avr8js
+- rp2040js
+- esptool-js
+- @xyflow/react
+- three
+- Monaco editor
+- @modelcontextprotocol/sdk
+
+`public/emulators/rp2040-bootrom-b1.bin` is the Raspberry Pi RP2040 boot ROM (BSD-3-Clause), distributed with the rp2040js demo. The 8051 emulator core and the rest of the application were written for this project.

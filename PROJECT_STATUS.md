@@ -126,5 +126,6 @@ Built and checked by tests, including real-browser tests for each:
 - Module explorer: module model, manual editing, photo regions, agent proposals. The agent path is tested with a fake provider; it has not been run against a real AI provider.
 
 Not built: device diagnostics (reading a connected device, finding a failing part), code plugins, a flowchart stepper.
-Hackathon extras: `npm run demo:seed`, `Dockerfile` and `docker-compose.deploy.yml` (not deployed anywhere), `KIRO_USAGE.md`, `docs/hackathon/`.
+Agent tooling: MCP server (`npm run mcp`, six read-only tools over the shared checks), tested in memory and as a stdio process; `.kiro/settings/mcp.json`; custom agents `hardware-reviewer` and `meknovia-developer` in `.kiro/agents/`; Kiro power `powers/meknovia-hardware`. The agents and the power have not been loaded inside a Kiro session yet; their JSON parses and the exact server commands they use were started and listed all six tools.
+Deployment: `npm run demo:seed`, `Dockerfile` (image builds), `docker-compose.deploy.yml` (config validates). Not deployed to a public host.
 

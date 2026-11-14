@@ -1,8 +1,6 @@
 # Demo video script (under 3 minutes)
 
-Record the real app, no mock-ups. Rules: YouTube, public, under 3:00, no copyrighted music, no third-party logos. Show it running on the device it was built for (a desktop browser).
-
-Setup: `npm run demo:seed`, sign in as `judge@meknovia.demo`. Keep a Pico or Arduino Uno connected if you have one. If you don't, skip the flashing shot. Do not show a simulation as if it were hardware.
+Setup: `npm run demo:seed`, sign in as `judge@meknovia.demo`. Keep a Pico or Arduino Uno connected if you have one. If you don't, skip the flashing shot.
 
 | Time | Show | Say |
 |---|---|---|
@@ -15,7 +13,7 @@ Setup: `npm run demo:seed`, sign in as `judge@meknovia.demo`. Keep a Pico or Ard
 | 1:45 | Export, sign in as `student@`, then import as `lecturer@` | "A student hands in a project as a ZIP. The lecturer imports it as a private copy." |
 | 2:05 | Review & feedback, export back, student imports the review | "The lecturer marks it, sends it back, and the feedback travels with the project." |
 | 2:25 | Publish, Discover, Fork | "Publishing creates a snapshot with attribution and hazard warnings. Others fork it and report whether they reproduced it." |
-| 2:45 | Kiro: show `.kiro/specs` and hooks | "Built with Kiro: a spec with requirement IDs, steering, hooks and property-based tests." |
+| 2:45 | Kiro: `.kiro/specs`, hooks, the hardware-reviewer agent calling the MCP tools | "Built with Kiro: a spec with requirement IDs, steering, hooks, property tests, and an MCP server that lets agents use the app's own checks." |
 | 2:55 | End card with repo URL | "MEKNOVIA. Build what the world forgot." |
 
-Only include features that work on the day you record. Trim anything that fails.
+Only features that work on the day of recording are shown.
