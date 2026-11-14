@@ -31,6 +31,7 @@ export interface ProjectDoc {
     blockers: string[];
     assessedAt: Date;
   } | null;
+  importedFrom?: { exportedBy: string | null; exportedAt: string; sourceTitle: string; importedAt: string } | null;
   forkedFrom?: { publicationId: string; slug: string; version: number; title: string; authorName: string; license: string } | null;
   verification: { level: VerificationLevel };
   safetyHazards: SafetyHazard[];
@@ -72,6 +73,7 @@ export class ProjectRepository {
     tags?: string[];
     safetyHazards?: SafetyHazard[];
     forkedFrom?: ProjectDoc["forkedFrom"];
+    importedFrom?: ProjectDoc["importedFrom"];
   }): Promise<ProjectDoc> {
     const now = new Date();
     const existingSlugs = new Set(
@@ -100,6 +102,7 @@ export class ProjectRepository {
       verification: { level: "proposed" },
       safetyHazards: input.safetyHazards ?? [],
       forkedFrom: input.forkedFrom ?? null,
+      importedFrom: input.importedFrom ?? null,
       coverImage: null,
       tags: input.tags ?? [],
       createdAt: now,

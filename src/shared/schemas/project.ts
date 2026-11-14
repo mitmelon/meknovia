@@ -11,6 +11,7 @@ import {
   FILE_KINDS,
 } from "../constants.js";
 import { isoDateSchema } from "./common.js";
+import { importedFromSchema } from "./exchange.js";
 
 /** Buildability assessment breakdown. */
 export const buildabilitySchema = z.object({
@@ -51,6 +52,7 @@ export const projectSchema = z.object({
   currentRevision: z.number().int().min(1),
   buildability: buildabilitySchema.nullable(),
   forkedFrom: forkLineageSchema.nullable(),
+  importedFrom: importedFromSchema.nullable().default(null),
   verification: z.object({
     level: z.enum(VERIFICATION_LEVELS),
   }),

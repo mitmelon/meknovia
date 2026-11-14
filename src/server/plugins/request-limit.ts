@@ -43,6 +43,7 @@ const rules: [RegExp, Bucket][] = [
   [/^\/api\/v1\/projects\/[^/]+\/voice\/(transcribe|speak)$/, "voice"],
   [/^\/api\/v1\/projects\/[^/]+\/firmware\/(build|verify)$/, "build"],
   [/^\/api\/v1\/projects\/[^/]+\/assets$/, "upload"],
+  [/^\/api\/v1\/projects\/(import|[^/]+\/review\/import)$/, "upload"],
   [
     /^\/api\/v1\/(projects\/[^/]+\/(assistant\/messages|generate-files|research|firmware\/plan|build\/plan|bom\/(source|[^/]+\/(alternatives|swap))|tools\/[^/]+\/find|assets\/generate|troubleshooting\/[^/]+\/diagnose)|account\/credentials\/[^/]+\/test)$/,
     "ai",

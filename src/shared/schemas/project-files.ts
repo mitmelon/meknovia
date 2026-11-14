@@ -3,6 +3,7 @@ import { FLASH_PROTOCOLS } from "../flash-targets.js";
 import { PROCUREMENT_PROVENANCE } from "../constants.js";
 import { isoDateSchema } from "./common.js";
 import { buildPlanSchema } from "./build.js";
+import { reviewSchema } from "./exchange.js";
 
 /**
  * Project files: the editable "source tree" of a project (spec, price list,
@@ -14,7 +15,7 @@ export const PROJECT_FILE_KINDS = ["spec", "doc", "bom", "circuit", "assembly", 
 export type ProjectFileKind = (typeof PROJECT_FILE_KINDS)[number];
 
 /** Who wrote the current revision. */
-export const FILE_ORIGINS = ["user", "agent", "template", "forked"] as const;
+export const FILE_ORIGINS = ["user", "agent", "template", "forked", "imported"] as const;
 export type FileOrigin = (typeof FILE_ORIGINS)[number];
 
 /** Honest status ladder: generated ≠ compiled ≠ simulated ≠ verified on hardware. */
@@ -377,6 +378,7 @@ export const STRUCTURED_FILES: { match: (path: string) => boolean; schema: z.Zod
   { match: (p) => p === "cad/assembly.json", schema: assemblySchema, kind: "assembly" },
   { match: (p) => p === "firmware/build.json", schema: firmwareBuildConfigSchema, kind: "config" },
   { match: (p) => p === "build/plan.json", schema: buildPlanSchema, kind: "config" },
+  { match: (p) => p === "review/feedback.json", schema: reviewSchema, kind: "config" },
 ];
 
 export function kindForPath(path: string): ProjectFileKind {

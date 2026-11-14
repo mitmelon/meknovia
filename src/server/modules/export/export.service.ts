@@ -1,12 +1,14 @@
+import { createHash } from "node:crypto";
 import { Zip, ZipDeflate, ZipPassThrough } from "fflate";
 import { PassThrough, type Readable } from "node:stream";
 import type { Db } from "mongodb";
-import { priceListSchema, effectivePrice, priceListTotals, type ProjectFile } from "@meknovia/shared";
+import { EXPORT_FORMAT, priceListSchema, effectivePrice, priceListTotals, type ExportManifest, type ProjectFile } from "@meknovia/shared";
 import { getStorage } from "../../storage/index.js";
 import { ProjectService, toProject } from "../projects/project.service.js";
 import { FilesService } from "../files/files.service.js";
 import { UploadRepository } from "../uploads/upload.repository.js";
 import { ResearchService } from "../research/research.service.js";
+import { AuthService } from "../auth/auth.service.js";
 import { BuildService } from "../build/build.service.js";
 
 const csvCell = (v: unknown) => {
@@ -89,6 +91,22 @@ export class ExportService {
     ];
     addText(`${root}/DOSSIER.md`, lines.join("\n"));
     addText(`${root}/project.json`, JSON.stringify(project, null, 2));
+    // The manifest is what makes this ZIP importable: what it contains, with checksums to notice changes.
+    const sha = (b: string | Buffer) => createHash("sha256").update(b).digest("hex");
+    const exporter = (await new AuthService(this.db).publicNames([userId])).get(userId) ?? null;
+    const safeName = (n: string) => n.replace(/[\\/]/g, "_");
+    const manifest: ExportManifest = {
+      format: EXPORT_FORMAT,
+      exportedAt: new Date().toISOString(),
+      exportedBy: exporter === "A MEKNOVIA member" ? null : exporter,
+      project: {
+        id: project.id, title: project.title, description: project.description, type: project.type, tags: project.tags,
+        safetyHazards: project.safetyHazards.filter((h): h is Exclude<typeof h, "none"> => h !== "none"), verificationLevel: project.verification.level,
+      },
+      files: files.map((f) => ({ path: f.path, sha256: sha(f.content), size: Buffer.byteLength(f.content) })),
+      uploads: assets.map((a) => ({ zipPath: `uploads/${a._id.toString()}-${safeName(a.name)}`, name: a.name, sha256: a.sha256, size: a.size, category: a.category, description: a.description })),
+    };
+    addText(`${root}/meknovia-export.json`, JSON.stringify(manifest, null, 2));
     for (const f of files) {
       addText(`${root}/files/${f.path}`, f.content);
       if (f.path === "bom/price-list.json") {
@@ -102,7 +120,7 @@ export class ExportService {
     void (async () => {
       try {
         for (const a of assets) {
-          const entry = new ZipPassThrough(`${root}/uploads/${a._id.toString()}-${a.name.replace(/[\\/]/g, "_")}`);
+          const entry = new ZipPassThrough(`${root}/uploads/${a._id.toString()}-${safeName(a.name)}`);
           zip.add(entry);
           for await (const chunk of getStorage().read(a.storageKey)) entry.push(chunk as Uint8Array);
           entry.push(new Uint8Array(0), true);

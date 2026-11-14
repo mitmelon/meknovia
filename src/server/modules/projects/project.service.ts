@@ -11,6 +11,8 @@ import {
   updateProjectSchema,
   type Project,
   type ProjectEvent,
+  type ProjectType,
+  type SafetyHazard,
 } from "@meknovia/shared";
 
 export function toProject(doc: ProjectDoc): Project {
@@ -38,6 +40,7 @@ export function toProject(doc: ProjectDoc): Project {
       }
       : null,
     forkedFrom: doc.forkedFrom ?? null,
+    importedFrom: doc.importedFrom ?? null,
     verification: doc.verification,
     safetyHazards: doc.safetyHazards,
     coverImage: doc.coverImage,
@@ -98,6 +101,14 @@ export class ProjectService {
       ...parsed,
     });
     return toProject(doc);
+  }
+
+  /** A new private project owned by `userId`, made from material that arrived from elsewhere (an import). */
+  async createFrom(
+    userId: string,
+    input: { title: string; description: string; type: ProjectType; tags: string[]; safetyHazards: SafetyHazard[]; importedFrom: NonNullable<ProjectDoc["importedFrom"]> },
+  ): Promise<Project> {
+    return toProject(await this.repo.create({ ...input, ownerId: new ObjectId(userId) }));
   }
 
   async getById(projectId: string, userId: string): Promise<Project> {
