@@ -7,6 +7,7 @@ import { api } from "../lib/api.js";
 import { timeAgo } from "../lib/format.js";
 import { Badge, Button, EmptyState, Skeleton } from "../components/ui.js";
 import { TypeIcon } from "./Dashboard.js";
+import { ImportButton } from "../features/review/ImportButton.js";
 
 type Sort = "updated" | "title" | "status";
 
@@ -35,7 +36,10 @@ export function ProjectList() {
             <h1 className="text-xl font-semibold tracking-tight">Projects</h1>
             <p className="text-sm text-text-secondary">{data?.total ?? 0} total · private unless you publish them</p>
           </div>
-          <Link to="/app/projects/new"><Button size="sm"><Plus size={14} /> New project</Button></Link>
+          <div className="flex items-center gap-2">
+            <ImportButton />
+            <Link to="/app/projects/new"><Button size="sm"><Plus size={14} /> New project</Button></Link>
+          </div>
         </div>
 
         <div className="mb-4 flex gap-2">

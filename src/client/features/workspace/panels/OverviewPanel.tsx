@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, FolderOpen, GitFork, LayoutDashboard, Loader2, Pencil, Search, ShieldAlert, Usb } from "lucide-react";
+import { Check, ClipboardCheck, FileUp, FolderOpen, GitFork, LayoutDashboard, Loader2, Pencil, Search, ShieldAlert, Usb } from "lucide-react";
 import {
   BUILDABILITY_LABELS,
   SAFETY_HAZARD_LABELS,
@@ -20,6 +20,8 @@ import { Badge, Button, PanelHeader } from "../../../components/ui.js";
 import { Tooltip } from "../../../components/Tooltip.js";
 import { useAssets, useDevices, useResearch } from "../useProjectData.js";
 import { LevelBadge } from "../../community/bits.js";
+import { REVIEW_PATH, reviewSchema } from "@meknovia/shared";
+import { useFileByPath } from "../../files/useFiles.js";
 import { HazardPicker } from "../../safety/HazardPicker.js";
 
 /** Editable project overview. Saves only what changed, with a visible save state. */
@@ -91,6 +93,16 @@ export function OverviewPanel({ project }: { project: Project }) {
         </Stat>
       </div>
 
+      {project.importedFrom && (
+        <div className="mb-6 flex items-start gap-3 rounded-lg border border-border-subtle bg-bg-panel p-4 text-sm">
+          <FileUp size={16} className="mt-0.5 shrink-0 text-accent-text" />
+          <div>
+            Imported from a ZIP{project.importedFrom.exportedBy ? <> exported by <b>{project.importedFrom.exportedBy}</b></> : null} on {new Date(project.importedFrom.exportedAt).toLocaleDateString()}.
+            <div className="mt-1 text-xs text-text-muted">This is your own copy. Nothing is shown as tested or verified until you've done it here. The sender's evidence level isn't carried over.</div>
+          </div>
+        </div>
+      )}
+      <ReviewBanner projectId={project.id} />
       {project.forkedFrom && (
         <div className="mb-6 flex items-start gap-3 rounded-lg border border-border-subtle bg-bg-panel p-4 text-sm">
           <GitFork size={16} className="mt-0.5 shrink-0 text-accent-text" />
@@ -252,5 +264,32 @@ function Hazards({ project }: { project: Project }) {
         {!editing && <Button size="xs" variant="ghost" onClick={() => setEditing(true)}><Pencil size={12} /> {declared.length ? "Edit" : "Declare"}</Button>}
       </div>
     </section>
+  );
+}
+
+/** A line at the top of the Overview when this project has marks or feedback on it. */
+function ReviewBanner({ projectId }: { projectId: string }) {
+  const open = useWorkspace((s) => s.open);
+  const { file } = useFileByPath(projectId, REVIEW_PATH);
+  if (!file.data) return null;
+  let review;
+  try {
+    const p = reviewSchema.safeParse(JSON.parse(file.data.content));
+    review = p.success ? p.data : null;
+  } catch {
+    review = null;
+  }
+  if (!review) return null;
+  const unresolved = review.comments.filter((c) => !c.resolved).length;
+  return (
+    <div className="mb-6 flex flex-wrap items-center gap-3 rounded-lg border border-accent-primary/30 bg-accent-primary/5 p-4 text-sm">
+      <ClipboardCheck size={16} className="shrink-0 text-accent-text" />
+      <div className="min-w-0 flex-1">
+        <b>{review.status === "returned" ? "Feedback" : "Review in progress"}</b> from {review.reviewer.name || "a reviewer"}
+        {review.mark ? <>: <b>{review.mark.score}/{review.mark.outOf}</b>{review.mark.grade ? ` (${review.mark.grade})` : ""}</> : null}
+        <span className="text-text-muted"> · {unresolved} open comment{unresolved === 1 ? "" : "s"}</span>
+      </div>
+      <Button size="xs" variant="secondary" onClick={() => open(projectId, "review")}>Open review</Button>
+    </div>
   );
 }

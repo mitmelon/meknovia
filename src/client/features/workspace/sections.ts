@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  ClipboardCheck,
   CircuitBoard,
   Code2,
   FileText,
@@ -53,6 +54,7 @@ export const SECTIONS: SectionDef[] = [
   { id: "troubleshooting", label: "Troubleshooting", icon: Stethoscope },
   { id: "documentation", label: "Export", icon: BookOpen },
   { id: "share", label: "Verify & share", icon: Share2 },
+  { id: "review", label: "Review & feedback", icon: ClipboardCheck },
   { id: "history", label: "Project history", icon: History },
 ];
 
