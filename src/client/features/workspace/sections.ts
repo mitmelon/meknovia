@@ -17,6 +17,7 @@ import {
   Wrench,
   type LucideIcon,
   Workflow,
+  Microscope,
 } from "lucide-react";
 import type { SectionId } from "../../state/workspace.js";
 
@@ -51,6 +52,7 @@ export const SECTIONS: SectionDef[] = [
   { id: "hardware", label: "Hardware", icon: Usb, children: [{ label: "Devices" }, { label: "Serial monitor", filter: "serial" }] },
   { id: "software", label: "Firmware", icon: Code2 },
   { id: "flow", label: "Flowcharts", icon: Workflow },
+  { id: "explorer", label: "Module explorer", icon: Microscope },
   { id: "simulation", label: "Simulation", icon: FlaskConical },
   { id: "testing", label: "Testing", icon: ShieldCheck },
   { id: "troubleshooting", label: "Troubleshooting", icon: Stethoscope },

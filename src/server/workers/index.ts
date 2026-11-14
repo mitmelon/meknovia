@@ -8,6 +8,7 @@ import { UploadService } from "../modules/uploads/upload.service.js";
 import { KitService } from "../modules/engineering/kit.service.js";
 import { SourcingService } from "../modules/procurement/sourcing.service.js";
 import { FirmwareService } from "../modules/firmware/firmware.service.js";
+import { ExplorerService } from "../modules/explorer/explorer.service.js";
 import { BuildService } from "../modules/build/build.service.js";
 import { HttpError } from "../utils/index.js";
 import { AiUnavailableError } from "../ai/registry.js";
@@ -80,6 +81,13 @@ const handlers: Record<string, (job: Job) => Promise<void>> = {
   "build-planning": async (job) => {
     try {
       await new BuildService(await getDb()).runPlan(job.data as BaseJob & { instruction?: string });
+    } catch (err) {
+      asUnrecoverable(err);
+    }
+  },
+  "module-analysis": async (job) => {
+    try {
+      await new ExplorerService(await getDb()).runAnalyze(job.data as BaseJob & { assetIds: string[]; instruction?: string });
     } catch (err) {
       asUnrecoverable(err);
     }

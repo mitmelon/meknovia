@@ -5,6 +5,7 @@ import { isoDateSchema } from "./common.js";
 import { buildPlanSchema } from "./build.js";
 import { reviewSchema } from "./exchange.js";
 import { flowChartSchema, isFlowPath } from "./flow.js";
+import { MODULES_PATH, MODULES_PROPOSAL_PATH, moduleModelSchema } from "./modules.js";
 
 /**
  * Project files: the editable "source tree" of a project (spec, price list,
@@ -381,6 +382,7 @@ export const STRUCTURED_FILES: { match: (path: string) => boolean; schema: z.Zod
   { match: (p) => p === "build/plan.json", schema: buildPlanSchema, kind: "config" },
   { match: (p) => p === "review/feedback.json", schema: reviewSchema, kind: "config" },
   { match: isFlowPath, schema: flowChartSchema, kind: "config" },
+  { match: (p) => p === MODULES_PATH || p === MODULES_PROPOSAL_PATH, schema: moduleModelSchema, kind: "config" },
 ];
 
 export function kindForPath(path: string): ProjectFileKind {

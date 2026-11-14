@@ -34,6 +34,7 @@ const DocumentationPanel = lazy(() => import("../engineering/EngineeringPanel.js
 const BuildPanel = lazy(() => import("../build/BuildPanel.js").then((m) => ({ default: m.BuildPanel })));
 const FirmwarePanel = lazy(() => import("../firmware/FirmwarePanel.js").then((m) => ({ default: m.FirmwarePanel })));
 const FlowPanel = lazy(() => import("../flow/FlowPanel.js").then((m) => ({ default: m.FlowPanel })));
+const ExplorerPanel = lazy(() => import("../explorer/ExplorerPanel.js").then((m) => ({ default: m.ExplorerPanel })));
 const ReviewPanel = lazy(() => import("../review/ReviewPanel.js").then((m) => ({ default: m.ReviewPanel })));
 const ToolsPanel = lazy(() => import("../tools/ToolsPanel.js").then((m) => ({ default: m.ToolsPanel })));
 const VerifyAndShare = lazy(() => import("../community/VerifyAndShare.js").then((m) => ({ default: m.VerifyAndShare })));
@@ -189,6 +190,8 @@ function Workspace({ project }: { project: Project }) {
               <TroubleshootingPanel projectId={project.id} />
             ) : active === "tools" ? (
               <ToolsPanel projectId={project.id} />
+            ) : active === "explorer" ? (
+              <ExplorerPanel projectId={project.id} />
             ) : active === "flow" ? (
               <FlowPanel projectId={project.id} />
             ) : active === "review" ? (
