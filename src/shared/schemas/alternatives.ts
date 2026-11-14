@@ -26,3 +26,20 @@ export const swapResultSchema = z.object({
   warning: z.string(),
 });
 export type SwapResult = z.infer<typeof swapResultSchema>;
+
+/** Search a supplier for a part (Components page). */
+export const partSearchSchema = z.object({ q: z.string().trim().min(2).max(120) }).strict();
+export const partListingSchema = z.object({
+  supplier: z.literal("Mouser"),
+  sku: z.string(),
+  manufacturer: z.string().nullable(),
+  mpn: z.string().nullable(),
+  description: z.string().nullable(),
+  url: z.string().nullable(),
+  datasheetUrl: z.string().nullable(),
+  stock: z.number().nullable(),
+  /** Price for one unit, only if the supplier returned one. */
+  unitPrice: z.object({ amount: z.number(), currency: z.string() }).nullable(),
+  retrievedAt: z.string(),
+});
+export type PartListing = z.infer<typeof partListingSchema>;

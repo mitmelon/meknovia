@@ -1,5 +1,5 @@
 import type { Db } from "mongodb";
-import { priceListSchema, type Offer, type PriceList } from "@meknovia/shared";
+import { partSearchSchema, priceListSchema, type Offer, type PartListing, type PriceList } from "@meknovia/shared";
 import { ProjectRepository } from "../projects/project.repository.js";
 import { ProjectService } from "../projects/project.service.js";
 import { FilesService } from "../files/files.service.js";
@@ -26,6 +26,22 @@ export class SourcingService {
     this.projectRepo = new ProjectRepository(db);
     this.files = new FilesService(db);
     this.credentials = new CredentialsService(db);
+  }
+
+  /** Live supplier search, not tied to a project. Prices are the supplier's own, with the time they were read. */
+  async searchParts(userId: string, input: unknown): Promise<{ total: number; listings: PartListing[] }> {
+    const { q } = partSearchSchema.parse(input);
+    const { mouserKey } = await this.credentials.configsFor(userId);
+    if (!mouserKey) throw new HttpError(503, "SUPPLIER_UNAVAILABLE", "No parts supplier is configured. Add a Mouser API key in Settings → API keys (or MOUSER_API_KEY on the server).");
+    const { total, listings } = await searchMouser(mouserKey, q, 20);
+    const retrievedAt = new Date().toISOString();
+    return {
+      total,
+      listings: listings.map((l) => {
+        const one = unitPriceAt(l, 1);
+        return { supplier: "Mouser" as const, sku: l.sku, manufacturer: l.manufacturer, mpn: l.mpn, description: l.description, url: l.url, datasheetUrl: l.datasheetUrl, stock: l.stock, unitPrice: one ? { amount: one.unitPrice, currency: one.currency } : null, retrievedAt };
+      }),
+    };
   }
 
   async queue(projectId: string, userId: string): Promise<string> {

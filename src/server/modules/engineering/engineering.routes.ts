@@ -75,6 +75,7 @@ export async function engineeringRoutes(app: FastifyInstance, db: Db): Promise<v
     return reply.status(202).send({ ok: true, data: { taskId: await sourcing.queue(p.id, u) } });
   });
 
+  app.post("/parts/search", opts, async (req) => ({ ok: true, data: await sourcing.searchParts(requireAuth(req).userId, req.body) }));
   // No board list: which real toolchains this server can run, and the installed native tools.
   app.get("/firmware/toolchains", opts, async () => ({ ok: true, data: await firmware.status() }));
 

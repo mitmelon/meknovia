@@ -152,3 +152,22 @@ describe("component alternatives", () => {
     expect(res.json().error.code).toBe("LISTING_UNAVAILABLE");
   });
 });
+
+describe("parts search (Components page)", () => {
+  it("says the supplier is unavailable without a key, and returns live listings with a key", async () => {
+    const saved = env.MOUSER_API_KEY;
+    env.MOUSER_API_KEY = undefined;
+    const none = await api("POST", "/parts/search", { q: "5V regulator" });
+    expect(none.statusCode).toBe(503);
+    expect(none.json().error.code).toBe("SUPPLIER_UNAVAILABLE");
+    env.MOUSER_API_KEY = "test-mouser-key";
+    const r = await api("POST", "/parts/search", { q: "5V regulator" });
+    expect(r.statusCode, r.body).toBe(200);
+    const d = r.json().data;
+    expect(d.listings[0]).toMatchObject({ supplier: "Mouser", sku: "OLD-1", mpn: "LM7805", unitPrice: { amount: 1, currency: "USD" } });
+    expect(d.listings.find((l: { sku: string }) => l.sku === "ALT-3").stock).toBe(0);
+    expect(typeof d.listings[0].retrievedAt).toBe("string");
+    expect((await api("POST", "/parts/search", { q: "x" })).statusCode).toBe(400);
+    env.MOUSER_API_KEY = saved;
+  });
+});

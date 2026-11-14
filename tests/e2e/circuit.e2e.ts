@@ -94,4 +94,23 @@ describe("circuit builder", () => {
     expect(await page().getByLabel("Part to add").locator("option", { hasText: "Soil moisture" }).count()).toBe(0);
     expect(e.pageErrors).toEqual([]);
   });
+
+  it("the Components page checks chips, lists parts and is honest without a supplier key; Library goes to Discover", async () => {
+    await page().goto(`${e.base}/app/components`);
+    await page().getByLabel("Chip name").fill("ATmega328P");
+    const support = page().getByLabel("Chip support");
+    await support.getByText(/using stk500v1/).waitFor();
+    await support.getByText(/avr8js|ATmega328P-family emulation/i).waitFor();
+    await page().getByLabel("Chip name").fill("Z80");
+    await support.getByText("Not for this chip.", { exact: false }).waitFor();
+    await page().getByText("Light sensor (LDR)").waitFor();
+    await page().getByPlaceholder(/Part number or description/).fill("LM7805");
+    await page().getByRole("button", { name: "Search Mouser" }).click();
+    await page().getByRole("alert").getByText(/No parts supplier is set up/).waitFor();
+    await e.shot(page(), "components");
+    await page().goto(`${e.base}/app/library`);
+    await page().waitForURL(/\/app\/discover$/);
+    expect(e.pageErrors).toEqual([]);
+  });
 });
+

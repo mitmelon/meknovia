@@ -67,3 +67,13 @@ The **Overview** shows a score out of 100 for how close the project is to being 
 | Build plan | 20 | a plan exists and nothing is blocked |
 
 Firmware only counts if the project has firmware a toolchain can build. The score says nothing about whether the design is **correct**. Only tests on real hardware show that.
+
+## The Components page
+
+**Components** in the left rail, outside any project, has three tools:
+
+- **Find a part** searches Mouser live with your key. It shows each part's stock, its price for one piece, and links to the listing and the datasheet. "Out of stock" and "unknown stock" are shown differently. Without a key, the page says no supplier is set up; it never shows estimated prices.
+- **Check a chip** says whether MEKNOVIA can upload to that chip from the browser and whether a built-in emulator can run it. Chip profiles from your plugins are shown too.
+- **Circuit builder parts** lists every part you can add to a circuit, with its pins, including parts from plugins.
+
+The "library" of published projects is **Discover**.

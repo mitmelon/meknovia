@@ -125,5 +125,7 @@ Details and evidence: `PROJECT_STATUS.md`.
 - [x] 6.14 S3-compatible storage (contract-tested on local disk and a real S3 HTTP
   server), account export (ZIP of every project) and account deletion (re-auth).
 - [x] 6.15 Import projects from ZIP; review and feedback; attach returned feedback (R-IMPORT).
+- [x] 6.17 Components page (live supplier search, chip check, parts catalogue);
+  Library folded into Discover.
 - [x] 6.16 MCP server exposing the shared engineering checks (read-only); Kiro
   custom agents and a Kiro power that use it.

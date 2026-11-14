@@ -78,7 +78,8 @@ export async function searchMouser(apiKey: string, keyword: string, records = 10
       description: p.Description ?? null,
       url: p.ProductDetailUrl ?? null,
       datasheetUrl: p.DataSheetUrl || null,
-      stock: p.AvailabilityInStock ? Number(p.AvailabilityInStock) || null : null,
+      // "0" means out of stock, which is different from unknown.
+      stock: p.AvailabilityInStock != null && /^\d+$/.test(p.AvailabilityInStock.trim()) ? Number(p.AvailabilityInStock.trim()) : null,
       moq: p.Min ? Number(p.Min) || null : null,
       priceBreaks: (p.PriceBreaks ?? [])
         .map((b) => ({ quantity: b.Quantity, unitPrice: parseMouserPrice(b.Price), currency: b.Currency }))

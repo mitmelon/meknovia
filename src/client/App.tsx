@@ -1,5 +1,5 @@
 import { lazy, Suspense } from "react";
-import { Routes, Route } from "react-router-dom";
+import { Navigate, Routes, Route } from "react-router-dom";
 import { Spinner } from "./components/ui.js";
 import { AppLayout } from "./layouts/AppLayout.js";
 import { useApplyTheme } from "./state/theme.js";
@@ -21,7 +21,6 @@ const NewProject = named(() => import("./pages/NewProject.js"), "NewProject");
 const ProjectWorkspace = named(() => import("./features/workspace/ProjectWorkspace.js"), "ProjectWorkspace");
 const Discover = named(() => import("./pages/Discover.js"), "Discover");
 const Publication = named(() => import("./pages/Publication.js"), "Publication");
-const Library = named(() => import("./pages/Library.js"), "Library");
 const ComponentsPage = named(() => import("./pages/Components.js"), "ComponentsPage");
 const Community = named(() => import("./pages/Community.js"), "Community");
 const Moderation = named(() => import("./pages/Moderation.js"), "Moderation");
@@ -54,7 +53,8 @@ export default function App() {
           <Route path="projects/:projectId" element={<ProjectWorkspace />} />
           <Route path="discover" element={<Discover />} />
           <Route path="discover/:slug" element={<Publication />} />
-          <Route path="library" element={<Library />} />
+          {/* The library of published projects is Discover. */}
+          <Route path="library" element={<Navigate to="/app/discover" replace />} />
           <Route path="components" element={<ComponentsPage />} />
           <Route path="community" element={<Community />} />
           <Route path="classes" element={<Classes />} />

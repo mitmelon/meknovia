@@ -71,7 +71,6 @@ real-browser steps in Chrome, including camera, voice and the build studio) or a
 - **Knowledge network (Phase 5):** publish a snapshot (licence, category, hazards acknowledged, versions), Discover catalogue with search/filters, fork with attribution and lineage (nothing inherits verified status), comments, independent "I built it" reports, and evidence-based verification levels (proposed, simulated, built, tested; "reproduced" only from someone else's report). Live projects are now owner-only: the old per-project `visibility` setting (which would have exposed every resource of a "public" project) is gone.
 
 ## Not implemented
-- Library and Components pages (still planned placeholders).
 
 - Browser upload for boards that need a debug probe (ST-Link/SWD/JTAG), STM32 USB-DFU, ESP8266, RP2350, nRF and retro hardware. These keep the written steps.
 - Emulating other chips: ESP32 (no usable in-browser emulator), STM32, ATmega2560/32U4 and other AVRs beyond the 328P family, Z80, 6502, PIC. These get the flow view, not a firmware run.
@@ -141,4 +140,7 @@ Built and tested: account export and deletion (integration test checks every col
 
 ## Community: moderation, following, notifications, open reading
 Built and tested: integration tests (following filter, notifications never sent to yourself, flags one per person, moderator-only queue, hide/restore/remove-comment and the author's view of hidden work) and a four-session browser test (signed-out reader, member, author, moderator). Email notifications are not sent; notifications are in-app only.
+
+## Components page
+Built and tested: live supplier search (integration test against a stubbed Mouser API; 503 without a key), chip check and parts list (e2e). The Library page was folded into Discover (`/app/library` redirects). Fixed: a Mouser stock of "0" was read as "unknown" instead of "out of stock".
 
