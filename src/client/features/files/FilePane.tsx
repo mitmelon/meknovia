@@ -4,7 +4,7 @@ import { assemblySchema, circuitSchema, type ProjectFile } from "@meknovia/share
 import { Badge, Button, EmptyState, Spinner } from "../../components/ui.js";
 import { CodeEditor } from "./CodeEditor.js";
 import { PriceListEditor } from "./PriceListEditor.js";
-import { useFile } from "./useFiles.js";
+import { useFile, useFileByPath } from "./useFiles.js";
 import { ModelViewer } from "../cad/ModelViewer.js";
 import { CircuitEditor } from "../circuit/CircuitEditor.js";
 
@@ -22,6 +22,17 @@ export function FilePane({ projectId, fileId }: { projectId: string; fileId: str
 
 function Structured({ projectId, file, kind }: { projectId: string; file: ProjectFile; kind: "circuit" | "assembly" }) {
   const [raw, setRaw] = useState(false);
+  // The 3D view draws the circuit's wires when the project has one.
+  const circuitFile = useFileByPath(projectId, "hardware/circuit.json").file.data;
+  const circuit = useMemo(() => {
+    if (kind !== "assembly" || !circuitFile) return null;
+    try {
+      const r = circuitSchema.safeParse(JSON.parse(circuitFile.content));
+      return r.success ? r.data : null;
+    } catch {
+      return null;
+    }
+  }, [kind, circuitFile]);
   const parsed = useMemo(() => {
     try {
       return (kind === "circuit" ? circuitSchema : assemblySchema).safeParse(JSON.parse(file.content));
@@ -54,7 +65,7 @@ function Structured({ projectId, file, kind }: { projectId: string; file: Projec
         {kind === "circuit" ? (
           <CircuitEditor projectId={projectId} file={file} circuit={parsed.data as Parameters<typeof CircuitEditor>[0]["circuit"]} />
         ) : (
-          <ModelViewer assembly={parsed.data as Parameters<typeof ModelViewer>[0]["assembly"]} />
+          <ModelViewer assembly={parsed.data as Parameters<typeof ModelViewer>[0]["assembly"]} circuit={circuit} />
         )}
       </div>
     </div>

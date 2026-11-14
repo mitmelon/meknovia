@@ -239,6 +239,14 @@ describe("user journey (real browser)", () => {
     await page.getByRole("complementary", { name: "Parts" }).getByText("Status LED").waitFor();
     await page.waitForTimeout(800);
     await shot("09-assembly-3d");
+    // Wiring view: picking a part zooms to it and lists how to wire it (from the circuit's nets).
+    await page.getByText("Wire ends are approximate").waitFor();
+    await page.getByRole("complementary", { name: "Parts" }).getByRole("button", { name: /Status LED/ }).click();
+    await page.getByText("How to connect it").waitFor();
+    await page.getByText("Connect cathode to Arduino Uno pin GND.").waitFor();
+    await page.getByText("Connect anode to 220 Ω pin 2 (board pin D13).").waitFor().catch(() => page.getByText(/Connect anode to 220/).waitFor());
+    await page.waitForTimeout(700);
+    await shot("09b-assembly-wiring");
 
     await tree.getByRole("button", { name: "main.ino" }).click();
     await page.locator(".monaco-editor").waitFor();

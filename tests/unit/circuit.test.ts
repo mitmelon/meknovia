@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { addComponent, checkCircuit, circuitSchema, connect, disconnect, partCatalog, PART_CATALOG, removeComponent, type Circuit, type Ref } from "../../src/shared/index.js";
+import { addComponent, checkCircuit, connectionSteps, circuitSchema, connect, disconnect, partCatalog, PART_CATALOG, removeComponent, type Circuit, type Ref } from "../../src/shared/index.js";
 
 const uno = (): Circuit => ({
   format: "meknovia.circuit/1",
@@ -146,5 +146,20 @@ describe("series resistor rule", () => {
     const ids = checkCircuit(c).map((i) => i.id);
     expect(ids).toContain(`led-r:${led.id}`);
     expect(ids).toContain(`r-shorted:${r.id}`);
+  });
+});
+
+describe("connection steps", () => {
+  it("lists ground first, then power, then signals, in plain words", () => {
+    let c = uno();
+    const dht = add(c, "dht22"); c = dht.circuit;
+    c = connect(c, { component: dht.id, pin: "DATA" }, { component: "uno", pin: "D2" });
+    c = connect(c, { component: dht.id, pin: "VCC" }, { component: "uno", pin: "5V" });
+    c = connect(c, { component: dht.id, pin: "GND" }, { component: "uno", pin: "GND" });
+    const steps = connectionSteps(c, dht.id);
+    expect(steps.map((s) => s.pin.id)).toEqual(["GND", "VCC", "DATA"]);
+    expect(steps[0]!.text).toBe("Connect GND to Arduino Uno pin GND.");
+    expect(connectionSteps(c, "ghost")).toEqual([]);
+    expect(connectionSteps(c, "uno").length).toBe(3);
   });
 });

@@ -246,3 +246,39 @@ export function checkCircuit(c: Circuit): CircuitIssue[] {
   }
   return out;
 }
+
+export type ConnectionStep = {
+  /** This part's pin. */
+  pin: { id: string; name: string };
+  /** What it connects to, as readable text, e.g. 'Arduino Uno pin D13'. */
+  to: string[];
+  netKind: "power" | "ground" | "signal" | "data";
+  netName: string;
+  text: string;
+};
+
+/**
+ * Plain-language wiring steps for one part, from the circuit's nets.
+ * Ground first, then power, then signals: the order a beginner should wire in.
+ */
+export function connectionSteps(c: Circuit, componentId: string): ConnectionStep[] {
+  const comp = c.components.find((x) => x.id === componentId);
+  if (!comp) return [];
+  const name = (r: Ref) => {
+    const k = c.components.find((x) => x.id === r.component);
+    return `${k?.label || r.component} pin ${k?.pins.find((p) => p.id === r.pin)?.name || r.pin}`;
+  };
+  const order = { ground: 0, power: 1, signal: 2, data: 3 } as const;
+  const steps: ConnectionStep[] = [];
+  for (const pin of comp.pins) {
+    const net = netOf(c, { component: comp.id, pin: pin.id });
+    if (!net) continue;
+    const others = net.connections.filter((r) => !(r.component === comp.id && r.pin === pin.id));
+    if (others.length === 0) continue;
+    const to = others.map(name);
+    const label = pin.name || pin.id;
+    const kind = netKind(c, net.connections);
+    steps.push({ pin, to, netKind: kind, netName: net.name, text: `Connect ${label} to ${to.join(" and ")}${net.mcuPin && !to.some((t) => t.includes(net.mcuPin!)) ? ` (board pin ${net.mcuPin})` : ""}.` });
+  }
+  return steps.sort((a, b) => order[a.netKind] - order[b.netKind]);
+}

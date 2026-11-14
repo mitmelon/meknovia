@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { STLExporter } from "three/addons/exporters/STLExporter.js";
-import { Box, Download, Eye, EyeOff, Focus, Info, Maximize2, RotateCw, Scan } from "lucide-react";
-import type { Assembly } from "@meknovia/shared";
+import { Box, Cable, Download, Eye, EyeOff, Focus, Info, Maximize2, RotateCw, Scan, Tag } from "lucide-react";
+import { connectionSteps, type Assembly, type Circuit } from "@meknovia/shared";
 import { cn } from "../../lib/cn.js";
 import { Badge, Button, IconButton } from "../../components/ui.js";
 import { Tooltip } from "../../components/Tooltip.js";
@@ -12,6 +12,32 @@ import { useResolvedTheme } from "../../state/theme.js";
 import { buildEnclosure } from "./enclosure.js";
 
 const DEG = Math.PI / 180;
+const NET_HEX: Record<string, number> = { power: 0xef4444, ground: 0x9a9a9a, signal: 0xf5b301, data: 0x3b82f6 };
+
+/** A text sprite that always faces the camera. */
+function labelSprite(text: string, color = "#f5f5f5"): THREE.Sprite {
+  const c = document.createElement("canvas");
+  const ctx = c.getContext("2d")!;
+  ctx.font = "600 28px sans-serif";
+  const w = Math.ceil(ctx.measureText(text).width) + 20;
+  c.width = w;
+  c.height = 44;
+  ctx.font = "600 28px sans-serif";
+  ctx.fillStyle = "rgba(10,10,10,0.78)";
+  ctx.beginPath();
+  ctx.roundRect(0, 0, w, 44, 10);
+  ctx.fill();
+  ctx.fillStyle = color;
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, 10, 23);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
+  const h = 7;
+  sp.scale.set((w / 44) * h, h, 1);
+  sp.renderOrder = 10;
+  return sp;
+}
 
 export interface ViewerHandle {
   /** Part ids that should glow (e.g. LEDs driven HIGH in the simulator). */
@@ -26,6 +52,7 @@ export function ModelViewer({
   assembly,
   single,
   litParts,
+  circuit,
   className,
   title = "assembly",
 }: {
@@ -33,13 +60,15 @@ export function ModelViewer({
   /** Show one part on its own (component inspector), with whatever geometry it has. */
   single?: Assembly["parts"][number];
   litParts?: Set<string>;
+  /** Draws the circuit's nets as wires between parts, with labels and wiring steps for the selected part. */
+  circuit?: Circuit | null;
   className?: string;
   title?: string;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const three = useRef<{
     renderer: THREE.WebGLRenderer; scene: THREE.Scene; camera: THREE.PerspectiveCamera; controls: OrbitControls;
-    parts: Map<string, THREE.Group>; base?: THREE.Group; lid?: THREE.Group; home: () => void; frame: (o: THREE.Object3D) => void;
+    parts: Map<string, THREE.Group>; base?: THREE.Group; lid?: THREE.Group; home: () => void; frame: (o: THREE.Object3D, animate?: boolean) => void; overlay: THREE.Group;
   } | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [hidden, setHidden] = useState<Set<string>>(new Set());
@@ -47,6 +76,9 @@ export function ModelViewer({
   const [showCase, setShowCase] = useState(true);
   const [spin, setSpin] = useState(false);
   const [webgl, setWebgl] = useState(true);
+  const [showWires, setShowWires] = useState(true);
+  const [showLabels, setShowLabels] = useState(true);
+  const [undrawn, setUndrawn] = useState(0);
   const theme = useResolvedTheme();
 
   const parts = useMemo(
@@ -100,6 +132,9 @@ export function ModelViewer({
     ground.receiveShadow = true;
     scene.add(ground);
 
+    const overlay = new THREE.Group();
+    overlay.name = "overlay";
+    scene.add(overlay);
     const partMap = new Map<string, THREE.Group>();
     for (const p of parts) {
       const { group, source } = buildPart(p);
@@ -124,13 +159,20 @@ export function ModelViewer({
       edges(lid);
     }
 
-    const frame = (obj: THREE.Object3D) => {
+    let fly: { pos: THREE.Vector3; target: THREE.Vector3 } | null = null;
+    const frame = (obj: THREE.Object3D, animate = false) => {
       const b = new THREE.Box3().setFromObject(obj);
       if (b.isEmpty()) b.set(new THREE.Vector3(-50, 0, -50), new THREE.Vector3(50, 40, 50));
       const size = b.getSize(new THREE.Vector3()).length();
       const center = b.getCenter(new THREE.Vector3());
+      const pos = center.clone().add(new THREE.Vector3(0.9, 0.75, 1.1).normalize().multiplyScalar(Math.max(size * 1.35 + 20, animate ? 75 : 0)));
+      if (animate) {
+        fly = { pos, target: center };
+        return;
+      }
+      fly = null;
       controls.target.copy(center);
-      camera.position.copy(center).add(new THREE.Vector3(0.9, 0.75, 1.1).normalize().multiplyScalar(size * 1.35 + 20));
+      camera.position.copy(pos);
       camera.near = Math.max(0.1, size / 200);
       camera.updateProjectionMatrix();
     };
@@ -171,13 +213,18 @@ export function ModelViewer({
 
     let raf = 0;
     const loop = () => {
+      if (fly) {
+        camera.position.lerp(fly.pos, 0.14);
+        controls.target.lerp(fly.target, 0.14);
+        if (camera.position.distanceTo(fly.pos) < 0.5) fly = null;
+      }
       controls.update();
       renderer.render(scene, camera);
       raf = requestAnimationFrame(loop);
     };
     loop();
 
-    three.current = { renderer, scene, camera, controls, parts: partMap, base, lid, home, frame };
+    three.current = { renderer, scene, camera, controls, parts: partMap, base, lid, home, frame, overlay };
     return () => {
       cancelAnimationFrame(raf);
       ro.disconnect();
@@ -185,6 +232,10 @@ export function ModelViewer({
       renderer.domElement.removeEventListener("pointerdown", onDown);
       renderer.domElement.removeEventListener("pointerup", onUp);
       scene.traverse((o) => {
+        if (o instanceof THREE.Sprite) {
+          o.material.map?.dispose();
+          o.material.dispose();
+        }
         if (o instanceof THREE.Mesh) {
           o.geometry.dispose();
           (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => m.dispose());
@@ -236,6 +287,82 @@ export function ModelViewer({
     }
   }, [hidden, selected, explode, showCase, spin, litParts, enclosure]);
 
+  // Zoom to a part when it is picked (only in the wiring view).
+  useEffect(() => {
+    const g = selected ? three.current?.parts.get(selected) : null;
+    if (circuit && g) three.current?.frame(g, true);
+  }, [selected, circuit]);
+
+  // Wires and labels. Rebuilt whenever parts move (explode) or the selection changes.
+  // Pin positions on the 3D models are not known: ends are spread along the top edge of each part, in pin order.
+  useEffect(() => {
+    const t = three.current;
+    if (!t) return;
+    const { overlay } = t;
+    for (const ch of [...overlay.children]) {
+      overlay.remove(ch);
+      ch.traverse((o) => {
+        if (o instanceof THREE.Mesh) {
+          o.geometry.dispose();
+          (o.material as THREE.Material).dispose();
+        }
+        if (o instanceof THREE.Sprite) {
+          o.material.map?.dispose();
+          o.material.dispose();
+        }
+      });
+    }
+    if (!circuit) return;
+    t.scene.updateMatrixWorld(true);
+    const anchor = (comp: string, pin: string): THREE.Vector3 | null => {
+      const g = t.parts.get(comp);
+      const def = circuit.components.find((c) => c.id === comp);
+      if (!g || !g.visible || !def) return null;
+      const b = new THREE.Box3().setFromObject(g);
+      if (b.isEmpty()) return null;
+      const i = Math.max(0, def.pins.findIndex((p) => p.id === pin));
+      const f = (i + 0.5) / Math.max(1, def.pins.length);
+      return new THREE.Vector3(b.min.x + (b.max.x - b.min.x) * f, b.max.y + 0.4, b.max.z);
+    };
+    if (showWires) {
+      let missed = 0;
+      for (const net of circuit.nets) {
+        const [first, ...rest] = net.connections;
+        if (!first) continue;
+        for (const c of rest) {
+          const a = anchor(first.component, first.pin);
+          const b = anchor(c.component, c.pin);
+          if (!a || !b) { missed++; continue; }
+          const touches = !selected || [first.component, c.component].includes(selected);
+          const mid = a.clone().add(b).multiplyScalar(0.5);
+          mid.y += 8 + a.distanceTo(b) * 0.25;
+          const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+          const m = new THREE.Mesh(
+            new THREE.TubeGeometry(curve, 24, touches ? 0.7 : 0.4, 6),
+            new THREE.MeshBasicMaterial({ color: NET_HEX[net.kind] ?? 0xffffff, transparent: true, opacity: touches ? 1 : 0.2, depthWrite: false }),
+          );
+          overlay.add(m);
+          if (showLabels && touches && c === rest[0]) {
+            const sp = labelSprite(net.name);
+            sp.position.copy(curve.getPoint(0.5)).add(new THREE.Vector3(0, 4, 0));
+            overlay.add(sp);
+          }
+        }
+      }
+      setUndrawn(missed);
+    }
+    if (showLabels) {
+      for (const [id, g] of t.parts) {
+        if (!g.visible) continue;
+        const b = new THREE.Box3().setFromObject(g);
+        if (b.isEmpty()) continue;
+        const sp = labelSprite(circuit.components.find((c) => c.id === id)?.label ?? id, id === selected ? "#f5b301" : "#f5f5f5");
+        sp.position.set((b.min.x + b.max.x) / 2, b.max.y + 12, (b.min.z + b.max.z) / 2);
+        overlay.add(sp);
+      }
+    }
+  }, [circuit, selected, showWires, showLabels, explode, hidden, parts, enclosure, theme]);
+
   function exportStl(which: "base" | "lid") {
     const t = three.current;
     const obj = which === "base" ? t?.base : t?.lid;
@@ -276,6 +403,8 @@ export function ModelViewer({
         <IconButton icon={Maximize2} label="Reset camera" onClick={() => three.current?.home()} className="h-7 w-7" size={14} />
         <IconButton icon={Focus} label="Focus selected part" disabled={!selected} onClick={() => selected && three.current?.frame(three.current.parts.get(selected)!)} className="h-7 w-7" size={14} />
         <IconButton icon={RotateCw} label={spin ? "Stop rotating" : "Auto-rotate"} active={spin} onClick={() => setSpin((v) => !v)} className="h-7 w-7" size={14} />
+        {circuit && <IconButton icon={Cable} label={showWires ? "Hide wires" : "Show wires"} active={showWires} onClick={() => setShowWires((v) => !v)} className="h-7 w-7" size={14} />}
+        {circuit && <IconButton icon={Tag} label={showLabels ? "Hide labels" : "Show labels"} active={showLabels} onClick={() => setShowLabels((v) => !v)} className="h-7 w-7" size={14} />}
         {enclosure && <IconButton icon={Box} label={showCase ? "Hide enclosure" : "Show enclosure"} active={showCase} onClick={() => setShowCase((v) => !v)} className="h-7 w-7" size={14} />}
         {!single && (
           <Tooltip label="Exploded view">
@@ -286,6 +415,11 @@ export function ModelViewer({
           </Tooltip>
         )}
       </div>
+      {circuit && (
+        <p className="pointer-events-none absolute left-3 top-14 max-w-[16rem] rounded bg-bg-panel/80 px-2 py-1 text-[10px] text-text-muted">
+          Wire ends are approximate: pin positions are not on the 3D models. {undrawn > 0 && `${undrawn} wire(s) not drawn: a part has no 3D model.`}
+        </p>
+      )}
       <p className="pointer-events-none absolute bottom-2 left-3 text-[10px] text-text-muted">Drag to rotate · right-drag or Shift-drag to pan · scroll to zoom · click a part to inspect</p>
 
       {/* Side panel: parts, selection, export */}
@@ -332,7 +466,7 @@ export function ModelViewer({
       )}
 
       {sel && (
-        <div className="anim-rise absolute bottom-8 left-3 max-w-xs rounded-lg border border-border-subtle bg-bg-panel/95 p-3 text-xs shadow-xl backdrop-blur-sm">
+        <div className="anim-rise absolute bottom-8 left-3 max-h-[60%] max-w-xs overflow-y-auto rounded-lg border border-border-subtle bg-bg-panel/95 p-3 text-xs shadow-xl backdrop-blur-sm">
           <div className="flex items-center gap-2 font-medium"><Info size={13} className="text-accent-text" /> {sel.label}</div>
           <div className="mt-1 font-mono text-[11px] text-text-muted">id {sel.id}{sel.model ? ` · ${sel.model}` : ""}</div>
           {selSource === "library" && selLib && <div className="mt-1 text-text-secondary">{selLib.name} · {selLib.size}</div>}
@@ -342,9 +476,25 @@ export function ModelViewer({
             <Badge tone={selSource === "unknown" ? "warning" : "neutral"}>{PART_SOURCE_LABELS[selSource!]}</Badge>
             {selSource !== "library" && selSource !== "unknown" && <Badge tone={sel.dimensionsSource === "estimated" ? "warning" : "success"}>dimensions: {sel.dimensionsSource}</Badge>}
           </div>
+          {circuit && <WiringSteps circuit={circuit} partId={sel.id} />}
           <p className="mt-2 text-[10px] text-text-muted">Model for layout and fit, not manufacturer CAD.</p>
         </div>
       )}
+    </div>
+  );
+}
+
+function WiringSteps({ circuit, partId }: { circuit: Circuit; partId: string }) {
+  const inCircuit = circuit.components.some((c) => c.id === partId);
+  const steps = useMemo(() => connectionSteps(circuit, partId), [circuit, partId]);
+  if (!inCircuit) return <p className="mt-2 text-text-muted">This part is not in the circuit.</p>;
+  if (steps.length === 0) return <p className="mt-2 text-text-muted">Nothing is wired to this part yet.</p>;
+  return (
+    <div className="mt-2 border-t border-border-subtle pt-2">
+      <div className="mb-1 font-medium">How to connect it</div>
+      <ol className="list-decimal space-y-1 pl-4 text-text-secondary">
+        {steps.map((st) => <li key={st.pin.id}>{st.text}</li>)}
+      </ol>
     </div>
   );
 }
