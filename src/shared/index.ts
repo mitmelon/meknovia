@@ -4,3 +4,4 @@ export * from "./buildability.js";
 export * from "./flash-targets.js";
 export * from "./circuit.js";
 export * from "./flow.js";
+export * from "./diagnostics.js";

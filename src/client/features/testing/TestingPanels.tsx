@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { AlertTriangle, Bot, Check, CircleDashed, Plus, ShieldCheck, Stethoscope, X } from "lucide-react";
-import type { TestResult, TroubleshootingIssue } from "@meknovia/shared";
+import { AlertTriangle, Bot, Check, CircleDashed, Microscope, Plus, RotateCcw, ShieldCheck, Stethoscope, Usb, X } from "lucide-react";
+import { MODULES_PATH, moduleModelSchema, type ModuleModel, type TestResult, type TroubleshootingIssue } from "@meknovia/shared";
+import { useSerial } from "../../state/serial.js";
+import { useFileByPath, useSaveFile } from "../files/useFiles.js";
 import { api, ApiError } from "../../lib/api.js";
 import { cn } from "../../lib/cn.js";
 import { timeAgo } from "../../lib/format.js";
@@ -90,8 +92,31 @@ export function TroubleshootingPanel({ projectId }: { projectId: string }) {
   const issues = useQuery({ queryKey: ["issues", projectId], queryFn: () => api.get<TroubleshootingIssue[]>(`/projects/${projectId}/troubleshooting`) });
   const [desc, setDesc] = useState("");
   const [stage, setStage] = useState("build");
+  const serial = useSerial();
+  const live = serial.status === "connected" && serial.projectId === projectId;
+  const [attachLog, setAttachLog] = useState(true);
+  const [capturing, setCapturing] = useState(false);
   const refresh = () => qc.invalidateQueries({ queryKey: ["issues", projectId] });
-  const report = useMutation({ mutationFn: () => api.post(`/projects/${projectId}/troubleshooting`, { stage, description: desc }), onSuccess: () => (setDesc(""), refresh()) });
+  const report = useMutation({
+    mutationFn: () => {
+      const deviceLog = live && attachLog ? useSerial.getState().tail(20_000) : "";
+      return api.post(`/projects/${projectId}/troubleshooting`, { stage, description: desc, ...(deviceLog.trim() ? { deviceLog } : {}) });
+    },
+    onSuccess: () => (setDesc(""), refresh()),
+  });
+  /** Reset the board and keep reading for 10 s so start-up messages (reset reasons, crashes) are in the log. Nothing else is sent. */
+  const captureBoot = async () => {
+    setCapturing(true);
+    try {
+      serial.clear();
+      await serial.reset();
+      await new Promise((r) => setTimeout(r, 10_000));
+    } catch (e) {
+      console.error("capture failed", e);
+    } finally {
+      setCapturing(false);
+    }
+  };
 
   return (
     <div className="anim-rise mx-auto max-w-4xl">
@@ -101,7 +126,19 @@ export function TroubleshootingPanel({ projectId }: { projectId: string }) {
           {["research", "design", "parts", "build", "firmware", "testing"].map((s) => <option key={s} value={s}>{s}</option>)}
         </select>
         <input value={desc} onChange={(e) => setDesc(e.target.value)} placeholder="What's wrong? e.g. 'The LED never turns on and the regulator gets warm'" aria-label="Describe the problem" className="input h-9 min-w-[16rem] flex-1 text-xs" />
-        <Button size="sm" type="submit" disabled={!desc.trim() || report.isPending}><Plus size={14} /> Report problem</Button>
+        <Button size="sm" type="submit" disabled={!desc.trim() || report.isPending || capturing}><Plus size={14} /> Report problem</Button>
+        <div className="flex w-full flex-wrap items-center gap-3 text-[11px] text-text-muted">
+          <Usb size={12} />
+          {live ? (
+            <>
+              <label className="flex items-center gap-1.5"><input type="checkbox" checked={attachLog} onChange={(e) => setAttachLog(e.target.checked)} /> Attach what the device printed ({serial.lines.filter((l) => l.dir === "rx").length} lines)</label>
+              <Button size="xs" variant="ghost" type="button" disabled={capturing} onClick={() => void captureBoot()}><RotateCcw size={12} /> {capturing ? "Capturing start-up (10 s)…" : "Reset board and capture start-up"}</Button>
+              <span>Read-only: nothing is sent to the board except the reset you press.</span>
+            </>
+          ) : (
+            <span>Connect the board in Hardware to attach its serial output. Known failure messages (brownouts, crashes, watchdog resets, sensor errors) are found automatically.</span>
+          )}
+        </div>
       </form>
       {issues.isLoading ? <Skeleton className="h-20" /> : !issues.data?.length ? (
         <EmptyState icon={Stethoscope} title="No problems reported">When something doesn't work, describe it here and work through the checks.</EmptyState>
@@ -117,6 +154,7 @@ export function TroubleshootingPanel({ projectId }: { projectId: string }) {
 function Issue({ projectId, issue, onChange, onAsk }: { projectId: string; issue: TroubleshootingIssue; onChange: () => void; onAsk: () => void }) {
   const diagnose = useMutation({ mutationFn: () => api.post(`/projects/${projectId}/troubleshooting/${issue.id}/diagnose`), onSuccess: onChange });
   const resolve = useMutation({ mutationFn: (status: string) => api.patch(`/projects/${projectId}/troubleshooting/${issue.id}`, { status }), onSuccess: onChange });
+  const [showLog, setShowLog] = useState(false);
   return (
     <li className="rounded-lg border border-border-subtle bg-bg-panel p-4 text-xs">
       <div className="flex flex-wrap items-center gap-2">
@@ -125,6 +163,27 @@ function Issue({ projectId, issue, onChange, onAsk }: { projectId: string; issue
         <span className="text-sm font-medium">{issue.description}</span>
         <span className="ml-auto text-text-muted">{timeAgo(issue.reportedAt)}</span>
       </div>
+      {issue.logFindings.length > 0 && (
+        <div className="mt-3" aria-label="Found in the device log">
+          <div className="mb-1 text-[11px] font-medium text-text-muted">Found in the device log</div>
+          <ul className="space-y-1.5">
+            {issue.logFindings.map((f) => (
+              <li key={f.id} className="rounded-md border border-border-subtle bg-bg-main/50 p-2">
+                <div className="font-medium text-text-primary">{f.title}</div>
+                <p className="text-text-secondary">{f.meaning} {f.check}</p>
+                {f.evidence.map((e, n) => <code key={n} className="mt-1 block truncate font-mono text-[10px] text-text-muted">{e}</code>)}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+      <SuspectModules projectId={projectId} ids={[...new Set([...issue.suspectModules, ...issue.logFindings.flatMap((f) => f.modules)])]} />
+      {issue.deviceLog && (
+        <div className="mt-2">
+          <button type="button" className="text-[11px] text-text-muted underline" onClick={() => setShowLog((v) => !v)}>{showLog ? "Hide" : "Show"} device log</button>
+          {showLog && <pre className="mt-1 max-h-48 overflow-auto rounded border border-border-subtle bg-bg-main p-2 font-mono text-[10px]">{issue.deviceLog}</pre>}
+        </div>
+      )}
       {issue.possibleCauses.length > 0 && (
         <div className="mt-3"><div className="mb-1 text-[11px] font-medium text-text-muted">Possible causes</div>
           <ol className="list-inside list-decimal space-y-0.5 text-text-secondary">{issue.possibleCauses.map((c, n) => <li key={n}>{c}</li>)}</ol>
@@ -156,5 +215,42 @@ function CheckRow({ projectId, issueId, check, onSaved }: { projectId: string; i
         <Button size="xs" variant="secondary" type="submit" disabled={!result.trim() || save.isPending}>{check.result ? "Update" : "Save"}</Button>
       </form>
     </li>
+  );
+}
+
+/** Modules this problem points at. Marking one "suspect" is the user's decision and is saved to hardware/modules.json. */
+function SuspectModules({ projectId, ids }: { projectId: string; ids: string[] }) {
+  const f = useFileByPath(projectId, MODULES_PATH);
+  const save = useSaveFile(projectId);
+  if (!ids.length || !f.file.data) return null;
+  let model: ModuleModel | null = null;
+  try {
+    const r = moduleModelSchema.safeParse(JSON.parse(f.file.data.content));
+    model = r.success ? r.data : null;
+  } catch {
+    model = null;
+  }
+  const mods = (model?.modules ?? []).filter((m) => ids.includes(m.id));
+  if (!model || !mods.length) return null;
+  const mark = (id: string) =>
+    save.mutate({
+      fileId: f.file.data!.id,
+      baseRevision: f.file.data!.revision,
+      message: "Marked a module as suspect from troubleshooting",
+      content: `${JSON.stringify({ ...model!, modules: model!.modules.map((m) => (m.id === id ? { ...m, status: "suspect" } : m)) }, null, 2)}\n`,
+    });
+  return (
+    <div className="mt-3" aria-label="Where to look">
+      <div className="mb-1 flex items-center gap-1 text-[11px] font-medium text-text-muted"><Microscope size={12} /> Where to look on the board</div>
+      <ul className="flex flex-wrap gap-1.5">
+        {mods.map((m) => (
+          <li key={m.id} className="flex items-center gap-1.5 rounded border border-border-subtle px-2 py-1">
+            <span>{m.name}</span>
+            {m.status === "suspect" ? <Badge tone="warning">suspect</Badge> : <Button size="xs" variant="ghost" disabled={save.isPending} onClick={() => mark(m.id)}>Mark suspect</Button>}
+          </li>
+        ))}
+      </ul>
+      <p className="mt-1 text-[10px] text-text-muted">A pointer to where to check first, not a finding that the module has failed.</p>
+    </div>
   );
 }

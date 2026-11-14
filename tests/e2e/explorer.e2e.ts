@@ -73,4 +73,26 @@ describe("module explorer", () => {
     expect(await fileContent(me, projectId, "hardware/modules.proposal.json")).toBeNull();
     await e.shot(page(), "module-explorer");
   });
+
+  it("a problem reported with a device log shows the failure messages and points at a module the user can mark", async () => {
+    const list = (await me.call<{ id: string; path: string; revision: number }[]>("GET", `/projects/${projectId}/files`)).data;
+    const f = list.find((x) => x.path === "hardware/modules.json")!;
+    const model = { format: "meknovia.modules/1", board: "Old radio", source: "user", modules: [{ id: "psu", name: "Power supply", role: "power", evidence: "photo", status: "unknown" }] };
+    expect((await me.call("PUT", `/projects/${projectId}/files/${f.id}`, { content: JSON.stringify(model), baseRevision: f.revision })).status).toBe(200);
+    const log = "rst:0xc (SW_CPU_RESET)\nBrownout detector was triggered\nrst:0xc (SW_CPU_RESET)\n";
+    expect((await me.call("POST", `/projects/${projectId}/troubleshooting`, { stage: "testing", description: "Resets when the speaker plays", deviceLog: log })).status).toBe(201);
+    await page().goto(`${e.base}/app/projects/${projectId}`);
+    await page().getByRole("tree", { name: "Workspace sections" }).getByText("Troubleshooting", { exact: true }).click();
+    const found = page().getByLabel("Found in the device log");
+    await found.getByText("Brownout reset").waitFor();
+    await found.getByText("Brownout detector was triggered").waitFor();
+    const where = page().getByLabel("Where to look");
+    await where.getByText("Power supply").waitFor();
+    await e.shot(page(), "troubleshooting-device-log");
+    await where.getByRole("button", { name: "Mark suspect" }).click();
+    await where.getByText("suspect", { exact: true }).waitFor();
+    expect(JSON.parse((await fileContent(me, projectId, "hardware/modules.json"))!).modules[0].status).toBe("suspect");
+    expect(e.pageErrors).toEqual([]);
+  });
 });
+

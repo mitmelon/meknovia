@@ -113,8 +113,9 @@ Details and evidence: `PROJECT_STATUS.md`.
 - [x] 6.9 Hardware explorer: module breakdown agent (proposal only), module
   viewer with hints and explanations (R-EXPLORE.1, .2, .4). Agent path tested
   with a fake provider only.
-- [ ] 6.10 Device diagnostics: read-only agents over serial/USB/debug,
-  logs, fault localisation (R-DIAG, R-EXPLORE.3).
+- [x] 6.10 Device diagnostics over serial (R-DIAG, R-EXPLORE.3): read-only log capture,
+  known-failure analysis quoting lines, module localisation in the AI diagnosis,
+  user-marked suspects. USB and debug-probe reading are not built.
 - [ ] 6.11 Moderation and abuse reporting, following, notifications,
   signed-out browsing for the community.
 - [ ] 6.12 Teacher accounts, classes and assessment helpers.

@@ -78,7 +78,7 @@ real-browser steps in Chrome, including camera, voice and the build studio) or a
 - Emulating other chips: ESP32 (no usable in-browser emulator), STM32, ATmega2560/32U4 and other AVRs beyond the 328P family, Z80, 6502, PIC. These get the flow view, not a firmware run.
 - Suppliers other than Mouser.
 - S3 storage adapter (local disk is used).
-- Device diagnostics: reading a connected device, collecting logs and pointing at a failing module (spec 6.10).
+- Device diagnostics over USB or a debug probe (serial-log diagnostics are built).
 - Plugins that run code (suppliers, emulators, AI providers, panels) and their sandbox; only data plugins exist (6.4, 6.5).
 - Teacher accounts and classes (hand-in and marking work without them), account deletion and account export (6.12, 6.14).
 - A step-by-step runner for flowcharts (charts run through Firmware build and emulation).
@@ -131,4 +131,7 @@ Built and checked by tests, including real-browser tests for each:
 Not built: device diagnostics (reading a connected device, finding a failing part), code plugins, a flowchart stepper.
 Agent tooling: MCP server (`npm run mcp`, six read-only tools over the shared checks), tested in memory and as a stdio process; `.kiro/settings/mcp.json`; custom agents `hardware-reviewer` and `meknovia-developer` in `.kiro/agents/`; Kiro power `powers/meknovia-hardware`. The agents and the power have not been loaded inside a Kiro session yet; their JSON parses and the exact server commands they use were started and listed all six tools.
 Deployment: `npm run demo:seed`, `Dockerfile` (image builds), `docker-compose.deploy.yml` (config validates). Not deployed to a public host.
+
+## Device diagnostics (serial)
+Built and tested: problem reports attach the serial log; `analyzeDeviceLog` finds known failure messages (unit and property tests); findings and the AI diagnosis point at modules from `hardware/modules.json` (integration test with a fake provider; invented module ids are dropped); "Mark suspect" in the browser (e2e). The capture and reset run only with a real board and have not been tried on one.
 

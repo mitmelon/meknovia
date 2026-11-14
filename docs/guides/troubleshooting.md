@@ -33,3 +33,11 @@ Set the status to **open**, **diagnosing**, **resolved** or **unresolved**, and 
 ## Without an AI provider
 
 You can still report issues, record check results and close them. You just don't get proposed causes and checks. Use the assistant or your own knowledge and write the checks yourself.
+
+## Attach what the device printed
+
+If the board is connected in **Hardware**, the problem form can attach its serial output. **Reset board and capture start-up** resets the board and records 10 seconds of output, so start-up messages are included. This is read-only: nothing is sent to the board except the reset you press.
+
+MEKNOVIA looks for well-known failure messages in the log: brownout and watchdog resets, crashes (panics), stack overflows, running out of memory, I2C sensors not answering, SD card and Wi-Fi failures, flash or boot problems, repeated restarts, and unreadable output (a baud-rate mismatch, not a fault). Each finding quotes the lines it is based on and says what to check.
+
+If the project has a module model ([Module explorer](circuits-flowcharts-explorer.md#module-explorer)), findings and the AI diagnosis point at the modules where to look first. **Mark suspect** records that in the module model. It is your decision, and it is a pointer, not a finding that the module has failed.
