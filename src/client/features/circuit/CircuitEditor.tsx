@@ -4,6 +4,7 @@ import { addComponent, checkCircuit, partCatalog, type Circuit, type CircuitIssu
 import { Badge, Button } from "../../components/ui.js";
 import { cn } from "../../lib/cn.js";
 import { useSaveFile } from "../files/useFiles.js";
+import { usePluginParts } from "../plugins/usePlugins.js";
 import { CircuitView } from "./CircuitView.js";
 
 const ICON = { error: CircleAlert, warning: AlertTriangle, info: Info } as const;
@@ -13,7 +14,9 @@ const TONE = { error: "text-error", warning: "text-warning", info: "text-text-mu
  * Edit hardware/circuit.json: add parts, drag to wire pins, Delete removes the
  * selection. Findings are rule checks, not a simulation.
  */
-export function CircuitEditor({ projectId, file, circuit, extraParts = [] }: { projectId: string; file: ProjectFile; circuit: Circuit; extraParts?: PartDef[] }) {
+export function CircuitEditor({ projectId, file, circuit, extraParts: extra }: { projectId: string; file: ProjectFile; circuit: Circuit; extraParts?: PartDef[] }) {
+  const pluginParts = usePluginParts();
+  const extraParts = useMemo(() => extra ?? pluginParts, [extra, pluginParts]);
   const [draft, setDraft] = useState<Circuit>(circuit);
   const [dirty, setDirty] = useState(false);
   const [type, setType] = useState("led");
@@ -53,7 +56,7 @@ export function CircuitEditor({ projectId, file, circuit, extraParts = [] }: { p
           onChange={(e) => setType(e.target.value)}
           className="rounded border border-border-subtle bg-bg-workspace px-1.5 py-1 text-xs"
         >
-          {catalog.map((d) => <option key={d.type} value={d.type}>{d.label}</option>)}
+          {catalog.map((d) => <option key={d.type} value={d.type}>{d.label}{d.source ? ` (${d.source})` : ""}</option>)}
         </select>
         <Button size="xs" variant="secondary" onClick={add}><Plus size={12} /> Add part</Button>
         <span className="text-text-muted">Drag from a pin to another pin to wire. Select + Delete removes.</span>

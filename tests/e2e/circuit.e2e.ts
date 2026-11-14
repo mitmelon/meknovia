@@ -1,6 +1,6 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { chromium, type Browser, type Page } from "playwright-core";
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { mkdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { FastifyInstance } from "fastify";
@@ -116,6 +116,34 @@ describe("circuit builder", () => {
     expect(drive.connections.map((c) => `${c.component}.${c.pin}`).sort()).toEqual(["r1.A", "uno.D13"]);
     expect(saved.nets).toHaveLength(3);
     await shot("circuit-builder-saved");
+    expect(pageErrors).toEqual([]);
+  });
+
+  it("a plugin installed in Settings adds its part to the circuit builder, labelled with its source", async () => {
+    await page.goto(`${base}/app/settings/plugins`);
+    await page.getByLabel("Choose a plugin file").setInputFiles({ name: "acme.sensor-pack.json", mimeType: "application/json", buffer: readFileSync("examples/plugins/acme.sensor-pack.json") });
+    await page.getByText("Acme sensor pack").waitFor();
+    await page.getByText("Adds 2 part(s) and 1 chip profile(s).").waitFor();
+    await shot("settings-plugins");
+    // A file that is not a plugin is refused with a message.
+    await page.getByLabel("Choose a plugin file").setInputFiles({ name: "evil.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify({ format: "meknovia.plugin/1", id: "evil.code", name: "Evil", version: "1.0.0", entry: "x.js" })) });
+    await page.getByText(/not a valid MEKNOVIA plugin/).waitFor();
+
+    await page.goto(`${base}/app/projects/${projectId}`);
+    await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "circuit.json" }).click();
+    await page.locator(".react-flow").waitFor();
+    await page.getByLabel("Part to add").selectOption({ label: "Soil moisture probe (Acme sensor pack)" });
+    await page.getByRole("button", { name: "Add part" }).click();
+    await pin("soil-moisture1", "AOUT").waitFor();
+
+    // Turning the plugin off removes its parts from the list.
+    await page.goto(`${base}/app/settings/plugins`);
+    await page.getByRole("switch", { name: "Use Acme sensor pack" }).click();
+    await page.getByText("Off", { exact: true }).waitFor();
+    await page.goto(`${base}/app/projects/${projectId}`);
+    await page.getByRole("tree", { name: "Project files" }).getByRole("button", { name: "circuit.json" }).click();
+    await page.locator(".react-flow").waitFor();
+    expect(await page.getByLabel("Part to add").locator("option", { hasText: "Soil moisture" }).count()).toBe(0);
     expect(pageErrors).toEqual([]);
   });
 });

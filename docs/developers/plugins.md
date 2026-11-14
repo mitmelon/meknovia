@@ -1,8 +1,12 @@
-# Plugins (planned)
+# Plugins
 
-{% hint style="warning" %}
-**This page is a design, not a feature.** MEKNOVIA has no plugin system yet. It is written down now so that what we build in the meantime (suppliers, search providers, chips, emulators, flashing protocols, toolchains, panels) is shaped to become plugins instead of needing to be rewritten. Nothing here is available to install today.
+{% hint style="info" %}
+**What exists today.** Only the first tier, **data plugins**, is built: a JSON file that adds **circuit parts** and **chip profiles**. Install one in **Settings → Plugins**; its parts appear in the circuit builder labelled with the plugin's name. No code from a plugin is ever loaded or run. Suppliers, search providers, AI providers, emulators, flash protocols, toolchains, agent tools and panels (tiers 2 and 3) are **designed below but not built**.
 {% endhint %}
+
+### Try it
+
+An example is in the repository: `examples/plugins/acme.sensor-pack.json`. Install it in Settings → Plugins, then open a circuit and pick "Soil moisture probe (Acme sensor pack)" in the part list. The format (`meknovia.plugin/1`) is validated strictly: unknown keys, duplicate pin ids, non-HTTPS links and any `entry` or script field are refused. Each user installs their own plugins (at most 20) and can switch them off.
 
 ## Why plugins
 

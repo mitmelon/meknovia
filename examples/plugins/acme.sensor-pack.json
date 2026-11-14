@@ -1,0 +1,33 @@
+{
+  "format": "meknovia.plugin/1",
+  "id": "acme.sensor-pack",
+  "name": "Acme sensor pack",
+  "version": "1.0.0",
+  "description": "Adds a soil moisture probe and a TMP36 temperature sensor to the circuit builder, and a chip profile for the NE555 timer.",
+  "author": "Acme Labs",
+  "license": "MIT",
+  "provides": {
+    "parts": [
+      { "type": "soil-moisture", "label": "Soil moisture probe", "category": "module", "pins": [{ "id": "VCC", "name": "VCC" }, { "id": "GND", "name": "GND" }, { "id": "AOUT", "name": "AOUT" }], "note": "Analog output: connect AOUT to an analog pin." },
+      { "type": "tmp36", "label": "TMP36 temperature sensor", "category": "module", "pins": [{ "id": "VCC", "name": "VCC" }, { "id": "OUT", "name": "OUT" }, { "id": "GND", "name": "GND" }] }
+    ],
+    "chips": [
+      {
+        "id": "ne555",
+        "name": "NE555 timer",
+        "pins": [
+          { "n": 1, "name": "GND", "role": "ground" },
+          { "n": 2, "name": "TRIG", "role": "io" },
+          { "n": 3, "name": "OUT", "role": "io" },
+          { "n": 4, "name": "RESET", "role": "reset" },
+          { "n": 5, "name": "CTRL", "role": "analog" },
+          { "n": 6, "name": "THR", "role": "analog" },
+          { "n": 7, "name": "DIS", "role": "io" },
+          { "n": 8, "name": "VCC", "role": "power", "range": "4.5-16 V" }
+        ],
+        "modules": ["comparator-pair", "flip-flop", "output-stage"],
+        "docs": []
+      }
+    ]
+  }
+}

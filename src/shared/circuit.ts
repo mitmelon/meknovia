@@ -16,6 +16,8 @@ export type PartDef = {
   pins: PartPin[];
   /** Where a beginner would get one, shown in the palette. */
   note?: string;
+  /** Set for parts that come from a plugin. */
+  source?: string;
 };
 
 const p = (...names: string[]): PartPin[] => names.map((n) => ({ id: n, name: n }));

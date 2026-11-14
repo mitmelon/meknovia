@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { NavLink, Navigate, useParams } from "react-router-dom";
-import { Activity, Info, Keyboard, KeyRound, Mic, Palette, Search, ShieldCheck, UserRound, type LucideIcon } from "lucide-react";
+import { Activity, Info, Puzzle, Keyboard, KeyRound, Mic, Palette, Search, ShieldCheck, UserRound, type LucideIcon } from "lucide-react";
 import { cn } from "../lib/cn.js";
 import { AccountTab } from "./settings/AccountTab.js";
 import { AppearanceTab } from "./settings/AppearanceTab.js";
@@ -8,6 +8,7 @@ import { SecurityTab } from "./settings/SecurityTab.js";
 import { ProvidersTab } from "./settings/ProvidersTab.js";
 import { VoiceTab } from "./settings/VoiceTab.js";
 import { SystemTab } from "./settings/SystemTab.js";
+import { PluginsTab } from "./settings/PluginsTab.js";
 import { AboutTab, ShortcutsTab } from "./settings/InfoTabs.js";
 
 interface Tab {
@@ -33,6 +34,7 @@ const GROUPS: { title: string; tabs: Tab[] }[] = [
     tabs: [
       { id: "providers", label: "AI providers & keys", icon: KeyRound, keywords: "api key gemini openai anthropic meta bedrock mouser model byok", Component: ProvidersTab },
       { id: "voice", label: "Voice & camera", icon: Mic, keywords: "speech microphone speaker camera talk listen text to speech stt tts", Component: VoiceTab },
+      { id: "plugins", label: "Plugins", icon: Puzzle, keywords: "plugin extension add parts chips data json install", Component: PluginsTab },
       { id: "system", label: "System", icon: Activity, keywords: "status server docker toolchain browser webgl serial health", Component: SystemTab },
     ],
   },
