@@ -135,6 +135,7 @@ function PartsCatalog() {
             <div className="flex items-center gap-2"><span className="font-medium">{p.label}</span><Badge>{p.category}</Badge>{p.source && <Badge tone="accent">{p.source}</Badge>}</div>
             <div className="mt-1 font-mono text-[10px] text-text-muted">pins: {p.pins.map((x) => x.name || x.id).join(" · ")}</div>
             {p.note && <p className="mt-1 text-text-secondary">{p.note}</p>}
+            {p.docs?.map((d) => <a key={d.url} href={d.url} target="_blank" rel="noreferrer noopener" className="mt-1 inline-flex items-center gap-1 text-accent-text hover:underline"><FileText size={11} /> {d.title}</a>)}
           </li>
         ))}
       </ul>

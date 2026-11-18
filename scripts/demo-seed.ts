@@ -1,124 +1,79 @@
 /**
- * Seeds demo accounts and projects so a judge can try MEKNOVIA in a minute.
+ * Demo data: accounts and projects that show MEKNOVIA end to end.
  *
- *   npm run demo:seed
+ *   npm run demo:seed            (into the database in .env)
+ *   npm run demo:record          (seeds its own database, then records a video)
  *
- * It runs the real application in-process (no listening port) against the
- * database in MONGODB_URI, so everything goes through the same validation as
- * normal use. It is idempotent: existing accounts and projects are reused.
+ * Everything goes through the real API in-process, with the same validation as
+ * normal use, and it is idempotent. The firmware is compiled for real by the
+ * sandboxed toolchain (Docker) when it's available. Data that stands in for
+ * something only real hardware can produce (a device's serial log) is labelled
+ * as a sample wherever it appears.
  *
- * It writes demo/student-handin.zip (a student's export) for the import demo.
- * The demo password is public on purpose. Do not seed a database that holds
- * real users: in production this refuses to run without --yes.
+ * The demo password is public. Never seed a database that has real users: in
+ * production this refuses to run without --yes.
  */
 import { mkdir, writeFile } from "node:fs/promises";
-import { buildApp } from "../src/server/app.js";
-import { closeDb } from "../src/server/db/mongo.js";
-import { closeRedis } from "../src/server/db/redis.js";
-import { closeQueues } from "../src/server/queues/index.js";
+import { readFileSync } from "node:fs";
+import type { FastifyInstance } from "fastify";
+import { compileFlow, emptyReview, flowChartSchema, REVIEW_PATH } from "../src/shared/index.js";
 
 export const DEMO_PASSWORD = "meknovia-demo-2026";
-const USERS = {
+export const DEMO_USERS = {
   judge: { email: "judge@meknovia.demo", name: "Demo Judge" },
   student: { email: "student@meknovia.demo", name: "Sam Student" },
-  lecturer: { email: "lecturer@meknovia.demo", name: "Dr Lee (lecturer)" },
+  lecturer: { email: "lecturer@meknovia.demo", name: "Dr Lee" },
 } as const;
+export const SHOWCASE_TITLE = "Morse key: telegraph resurrection";
+export const REPAIR_TITLE = "Weather station repair (ESP32)";
+export const HANDIN_TITLE = "Night telegraph (hand-in)";
+export const CLASS_NAME = "Electronics 101";
 
-if (process.env["NODE_ENV"] === "production" && !process.argv.includes("--yes")) {
-  console.error("Refusing to seed demo data in production without --yes.");
-  process.exit(1);
-}
+type InjectResult = Awaited<ReturnType<FastifyInstance["inject"]>> extends infer R ? (R extends { statusCode: number } ? R : never) : never;
+type Inject = (cookie: string | null, method: "GET" | "POST" | "PATCH" | "PUT", url: string, payload?: unknown) => Promise<InjectResult>;
 
-const app = await buildApp({ logger: false, serveClient: false });
-
-async function call(cookie: string | null, method: "GET" | "POST" | "PATCH" | "PUT", url: string, payload?: unknown) {
-  return app.inject({
-    method,
-    url: `/api/v1${url}`,
-    headers: cookie ? { cookie } : {},
-    ...(payload !== undefined ? { payload: payload as object } : {}),
-  });
-}
-
-function cookieOf(res: Awaited<ReturnType<typeof call>>): string {
-  const raw = res.headers["set-cookie"];
-  const first = Array.isArray(raw) ? raw[0] : raw;
-  if (!first) throw new Error(`no session cookie: ${res.statusCode} ${res.body}`);
-  return first.split(";")[0] as string;
-}
-
-async function account(key: keyof typeof USERS): Promise<string> {
-  const u = USERS[key];
-  let res = await call(null, "POST", "/auth/login", { email: u.email, password: DEMO_PASSWORD });
-  if (res.statusCode !== 200) {
-    res = await call(null, "POST", "/auth/register", { email: u.email, password: DEMO_PASSWORD });
-    if (res.statusCode !== 201 && res.statusCode !== 200) throw new Error(`register ${key}: ${res.body}`);
-  }
-  const cookie = cookieOf(res);
-  const p = await call(cookie, "PATCH", "/auth/profile", { displayName: u.name });
-  if (p.statusCode !== 200) throw new Error(`profile ${key}: ${p.body}`);
-  return cookie;
-}
+const pins = (...n: string[]) => n.map((x) => ({ id: x, name: x }));
+const chart = (name: string, trigger: string, nodes: object[], chain: string[]) => ({
+  format: "meknovia.flow/1", name, title: "", trigger,
+  nodes: [{ id: "start", kind: "start", position: { x: 0, y: 0 } }, ...nodes],
+  edges: chain.slice(1).map((to, i) => ({ id: `e${i}`, from: chain[i], port: "next", to })),
+});
 
 const README = `# Morse key (telegraph resurrection)
 
-A reconstruction of the 19th-century telegraph key: press the key, hear the tone.
+The electric telegraph carried the world's messages for a century, then vanished. This project brings back its key and sounder with parts a beginner can buy today.
 
-- Press the key on pin 2: a buzzer on pin 8 sounds while it is held.
-- Hold shorter than 200 ms for a dot, longer for a dash. The serial monitor prints the pattern.
+**Stage 1, the practice beacon (this build):** the board sounds a Morse dot on a buzzer, again and again, and reports each one on the serial monitor. The program is drawn as two flowcharts (\`main\` and \`beep\`) and compiled to Arduino code.
 
-This is a student-level build. Parts are listed in the project; prices come only from a live supplier lookup.
+**Stage 2:** the telegraph key on pin 2 sends your own dots and dashes.
+
+- Key: push button between pin 2 and GND (the board's internal pull-up, so no resistor).
+- Sounder: active buzzer on pin 8.
+
+Low voltage only (USB, 5 V). Prices come only from a live supplier lookup.
 `;
 
-const FIRMWARE = `// Morse key: key on pin 2 (to GND, internal pull-up), buzzer on pin 8.
-const int KEY = 2;
-const int BUZZER = 8;
-unsigned long pressedAt = 0;
-bool wasDown = false;
+const CHARTS = {
+  beep: chart("beep", "called", [
+    { id: "on", kind: "set_pin", pin: "8", value: "HIGH", position: { x: 0, y: 90 } },
+    { id: "w1", kind: "wait", ms: 200, position: { x: 0, y: 180 } },
+    { id: "off", kind: "set_pin", pin: "8", value: "LOW", position: { x: 0, y: 270 } },
+  ], ["start", "on", "w1", "off"]),
+  main: chart("main", "loop", [
+    { id: "go", kind: "call", chart: "beep", position: { x: 0, y: 90 } },
+    { id: "say", kind: "change_var", name: "dots", by: 1, position: { x: 0, y: 180 } },
+    { id: "log", kind: "print", text: "dot", value: "dots", position: { x: 0, y: 270 } },
+    { id: "gap", kind: "wait", ms: 600, position: { x: 0, y: 360 } },
+  ], ["start", "go", "say", "log", "gap"]),
+};
 
-void setup() {
-  pinMode(KEY, INPUT_PULLUP);
-  pinMode(BUZZER, OUTPUT);
-  Serial.begin(9600);
-}
-
-void loop() {
-  bool down = digitalRead(KEY) == LOW;
-  if (down && !wasDown) {
-    pressedAt = millis();
-    tone(BUZZER, 600);
-  } else if (!down && wasDown) {
-    noTone(BUZZER);
-    Serial.print(millis() - pressedAt < 200 ? "." : "-");
-  }
-  wasDown = down;
-}
-`;
-
-async function project(cookie: string, title: string, type: string, description: string, extra: Record<string, unknown> = {}) {
-  const list = await call(cookie, "GET", "/projects");
-  const items = (list.json().data?.items ?? list.json().data ?? []) as { id: string; title: string }[];
-  const found = items.find((p) => p.title === title);
-  if (found) return found.id;
-  const r = await call(cookie, "POST", "/projects", { title, description, type });
-  if (r.statusCode !== 201) throw new Error(`project ${title}: ${r.body}`);
-  const id = r.json().data.id as string;
-  const patch = await call(cookie, "PATCH", `/projects/${id}`, extra);
-  if (patch.statusCode !== 200) throw new Error(`patch ${title}: ${patch.body}`);
-  await call(cookie, "POST", `/projects/${id}/files`, { path: "README.md", content: README });
-  await call(cookie, "POST", `/projects/${id}/files`, { path: "firmware/main/main.ino", content: FIRMWARE });
-  return id;
-}
-
-
-const pins = (...n: string[]) => n.map((x) => ({ id: x, name: x }));
 const CIRCUIT = {
   format: "meknovia.circuit/1",
   board: "arduino-uno",
   components: [
     { id: "uno", type: "arduino-uno", label: "Arduino Uno", pins: pins("D2", "D8", "5V", "GND"), props: {}, position: { x: 0, y: 0 } },
-    { id: "button1", type: "button", label: "Telegraph key", pins: pins("1", "2"), props: {}, position: { x: 320, y: 0 } },
-    { id: "buzzer1", type: "buzzer", label: "Buzzer", pins: pins("+", "-"), props: {}, position: { x: 320, y: 160 } },
+    { id: "button1", type: "button", label: "Telegraph key", pins: pins("1", "2"), props: {}, position: { x: 340, y: -40 } },
+    { id: "buzzer1", type: "buzzer", label: "Sounder (buzzer)", pins: pins("+", "-"), props: {}, position: { x: 340, y: 140 } },
   ],
   nets: [
     { id: "key", name: "D2", kind: "signal", mcuPin: "D2", connections: [{ component: "uno", pin: "D2" }, { component: "button1", pin: "1" }] },
@@ -127,80 +82,214 @@ const CIRCUIT = {
   ],
   notes: "The key uses the board's internal pull-up, so it needs no resistor.",
 };
-const chart = (name: string, trigger: string, nodes: object[], chain: string[]) => ({
-  format: "meknovia.flow/1", name, title: "", trigger,
-  nodes: [{ id: "start", kind: "start", position: { x: 0, y: 0 } }, ...nodes],
-  edges: chain.slice(1).map((to, i) => ({ id: `e${i}`, from: chain[i], port: "next", to })),
-});
-const CHARTS = {
-  beep: chart("beep", "called", [
-    { id: "on", kind: "set_pin", pin: "8", value: "HIGH", position: { x: 0, y: 90 } },
-    { id: "w1", kind: "wait", ms: 200, position: { x: 0, y: 180 } },
-    { id: "off", kind: "set_pin", pin: "8", value: "LOW", position: { x: 0, y: 270 } },
-    { id: "w2", kind: "wait", ms: 200, position: { x: 0, y: 360 } },
-  ], ["start", "on", "w1", "off", "w2"]),
-  main: chart("main", "loop", [
-    { id: "go", kind: "call", chart: "beep", position: { x: 0, y: 90 } },
-    { id: "gap", kind: "wait", ms: 800, position: { x: 0, y: 180 } },
-  ], ["start", "go", "gap"]),
-};
-const MODULES = {
-  format: "meknovia.modules/1", board: "Arduino Uno (general knowledge, not from a photo)", source: "user",
-  modules: [
-    { id: "power", name: "Power input", role: "power", explanation: "Takes USB or barrel-jack power and makes the steady 5 V the chip needs.", hint: "Look near the barrel jack for the voltage regulator.", parts: [], evidence: "assumed", status: "unknown", notes: "" },
-    { id: "mcu", name: "Main chip", role: "processing", explanation: "Runs your program and reads and drives the pins.", hint: "The large black rectangle with writing on it.", parts: [], evidence: "assumed", status: "unknown", notes: "" },
-    { id: "usb", name: "USB interface", role: "communication", explanation: "Lets the computer upload programs and talk to the board.", hint: "Next to the USB socket.", parts: [], evidence: "assumed", status: "unknown", notes: "" },
+
+const ASSEMBLY = {
+  format: "meknovia.assembly/1",
+  units: "mm",
+  enclosure: { width: 120, depth: 90, height: 40, holes: [{ face: "top", u: 30, v: 0, diameter: 12, label: "Key" }] },
+  parts: [
+    { id: "uno", model: "arduino-uno", label: "Arduino Uno", position: [-20, 3, 0] },
+    { id: "button1", model: "push-button", label: "Telegraph key", position: [38, 3, -18] },
+    { id: "buzzer1", model: "buzzer", label: "Sounder (buzzer)", position: [38, 3, 18] },
   ],
-  connections: [{ from: "power", to: "mcu", signal: "5 V supply" }, { from: "usb", to: "mcu", signal: "serial" }],
-  facts: [],
 };
-async function extras(cookie: string, id: string) {
-  const put = async (path: string, content: unknown) => {
-    const r = await call(cookie, "POST", `/projects/${id}/files`, { path, content: JSON.stringify(content, null, 2) });
-    if (r.statusCode !== 201 && r.statusCode !== 409) throw new Error(`file ${path}: ${r.statusCode} ${r.body}`);
-  };
-  await put("hardware/circuit.json", CIRCUIT);
-  await put("software/charts/beep.json", CHARTS.beep);
-  await put("software/charts/main.json", CHARTS.main);
-  await put("hardware/modules.json", MODULES);
+
+const BUILD_CONFIG = {
+  format: "meknovia.firmware/2",
+  hardware: { name: "Arduino Uno R3", mcu: "ATmega328P", architecture: "AVR 8-bit", clockHz: 16_000_000, identification: "Named in the project brief." },
+  sourceDir: "firmware/main",
+  toolchain: { kind: "arduino-cli", platform: "arduino:avr", fqbn: "arduino:avr:uno" },
+  flashing: { method: "USB bootloader (Optiboot)", protocol: "stk500v1", steps: ["Connect the Uno by USB.", "Firmware → Upload, choose the board's serial port."] },
+};
+
+const REPAIR_MODULES = {
+  format: "meknovia.modules/1", board: "ESP32 weather station (home-built)", source: "user",
+  modules: [
+    { id: "psu", name: "USB power and 3.3 V regulator", role: "power", explanation: "Turns 5 V from USB into the 3.3 V the ESP32 and sensor run on.", hint: "Find the small three-legged regulator next to the USB socket; check it isn't hot.", parts: ["AMS1117-3.3"], evidence: "read", status: "unknown", notes: "" },
+    { id: "mcu", name: "ESP32 module", role: "processing", explanation: "Runs the program and the Wi-Fi radio.", hint: "The metal-shielded module with the antenna.", parts: ["ESP32-WROOM-32"], evidence: "read", status: "unknown", notes: "" },
+    { id: "sensor", name: "BME280 sensor", role: "sensing", explanation: "Measures temperature, humidity and pressure over I2C.", hint: "The small purple breakout board on four wires.", parts: ["BME280"], evidence: "read", status: "unknown", notes: "" },
+  ],
+  connections: [{ from: "psu", to: "mcu", signal: "3.3 V" }, { from: "psu", to: "sensor", signal: "3.3 V" }, { from: "mcu", to: "sensor", signal: "I2C" }],
+  facts: [{ label: "Board", value: "ESP32-WROOM-32 module", evidence: "read" }],
+};
+
+/** What an ESP32 prints when its supply sags: used as a clearly labelled sample. */
+const SAMPLE_ESP32_LOG = `ets Jun  8 2016 00:22:57
+
+rst:0x1 (POWERON_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+load:0x3fff0030,len:1184
+entry 0x400805e4
+Weather station v2 starting
+BME280 OK, 21.4 C 48 %
+Connecting to Wi-Fi...
+Brownout detector was triggered
+
+ets Jun  8 2016 00:22:57
+
+rst:0xc (SW_CPU_RESET),boot:0x13 (SPI_FAST_FLASH_BOOT)
+Weather station v2 starting
+BME280 OK, 21.4 C 48 %
+Connecting to Wi-Fi...
+Brownout detector was triggered
+`;
+
+export interface SeedResult {
+  cookies: Record<keyof typeof DEMO_USERS, string>;
+  showcaseId: string;
+  repairId: string;
+  handinId: string;
+  classId: string;
+  publicationSlug: string | null;
+  firmware: "built" | "already-built" | "unavailable";
+  notes: string[];
 }
 
-try {
-  const judge = await account("judge");
-  const student = await account("student");
-  await account("lecturer");
+/**
+ * Seed the demo through `app` (a built MEKNOVIA app). `runBuild` compiles a
+ * queued firmware build synchronously, so the seed doesn't need a worker.
+ */
+export async function seedDemo(app: FastifyInstance, runBuild?: (job: { projectId: string; userId: string; taskId: string; buildId: string }) => Promise<void>): Promise<SeedResult> {
+  const call: Inject = (cookie, method, url, payload) =>
+    app.inject({ method, url: `/api/v1${url}`, headers: cookie ? { cookie } : {}, ...(payload !== undefined ? { payload: payload as object } : {}) }) as Promise<InjectResult>;
+  const notes: string[] = [];
+  const must = async (what: string, p: ReturnType<Inject>, ok: number[] = [200, 201]) => {
+    const r = await p;
+    if (!ok.includes(r.statusCode)) throw new Error(`${what}: ${r.statusCode} ${r.body}`);
+    return r;
+  };
 
-  const showcase = await project(
-    judge,
-    "Morse key: telegraph resurrection",
-    "reconstruction",
-    "Rebuild a 19th-century telegraph key with a button and a buzzer.",
-    { tags: ["resurrection", "arduino"] },
-  );
-  await extras(judge, showcase);
-  const handin = await project(student, "Night telegraph (hand-in)", "reconstruction", "My coursework: a telegraph key.", { tags: ["coursework"] });
+  // --- accounts (registered and onboarded, so they land in the app) ---
+  const cookies = {} as Record<keyof typeof DEMO_USERS, string>;
+  for (const key of Object.keys(DEMO_USERS) as (keyof typeof DEMO_USERS)[]) {
+    const u = DEMO_USERS[key];
+    let res = await call(null, "POST", "/auth/login", { email: u.email, password: DEMO_PASSWORD });
+    if (res.statusCode !== 200) res = await must(`register ${key}`, call(null, "POST", "/auth/register", { email: u.email, password: DEMO_PASSWORD }));
+    const raw = res.headers["set-cookie"];
+    cookies[key] = String(Array.isArray(raw) ? raw[0] : raw).split(";")[0]!;
+    await must(`onboard ${key}`, call(cookies[key], "PUT", "/auth/onboarding", { displayName: u.name, country: "GB", currency: "USD", experienceLevel: key === "lecturer" ? "engineer" : key === "student" ? "student" : "beginner", explanationLevel: "detailed", interests: ["retro computing", "electronics"] }));
+  }
 
-  const pub = await call(judge, "POST", `/projects/${showcase}/publish`, {
-    title: "Morse key: telegraph resurrection",
-    summary: "A button and a buzzer bring the telegraph key back. Generated by hand, not yet verified on hardware.",
-    category: "education",
-    license: "CC-BY-4.0",
-    tags: ["resurrection", "arduino"],
-    rightsToShare: true,
-    hazardsReviewed: true,
+  const project = async (cookie: string, title: string, type: string, description: string, extra: Record<string, unknown>) => {
+    const items = ((await call(cookie, "GET", "/projects?limit=100")).json().data?.items ?? []) as { id: string; title: string }[];
+    const found = items.find((p) => p.title === title && !("forkedFrom" in p && (p as { forkedFrom?: unknown }).forkedFrom));
+    if (found) return { id: found.id, created: false };
+    const id = (await must(`project ${title}`, call(cookie, "POST", "/projects", { title, description, type }))).json().data.id as string;
+    await must(`patch ${title}`, call(cookie, "PATCH", `/projects/${id}`, extra));
+    return { id, created: true };
+  };
+  const file = async (cookie: string, pid: string, path: string, content: unknown) => {
+    const text = typeof content === "string" ? content : `${JSON.stringify(content, null, 2)}\n`;
+    await must(`file ${path}`, call(cookie, "POST", `/projects/${pid}/files`, { path, content: text }), [201, 409]);
+  };
+
+  // --- the showcase: a reconstruction, from flowcharts to emulated firmware ---
+  const judge = cookies.judge;
+  const show = await project(judge, SHOWCASE_TITLE, "reconstruction", "Rebuild the 19th-century telegraph key and sounder with a button, a buzzer and an Arduino.", { tags: ["resurrection", "telegraph", "arduino"] });
+  const charts = [CHARTS.main, CHARTS.beep].map((c) => flowChartSchema.parse(c));
+  const sketch = compileFlow(charts);
+  if (!sketch.ok) throw new Error(`demo charts don't compile: ${sketch.errors.join("; ")}`);
+  await file(judge, show.id, "README.md", README);
+  await file(judge, show.id, "software/charts/main.json", CHARTS.main);
+  await file(judge, show.id, "software/charts/beep.json", CHARTS.beep);
+  await file(judge, show.id, "firmware/main/main.ino", sketch.code);
+  await file(judge, show.id, "firmware/build.json", BUILD_CONFIG);
+  await file(judge, show.id, "hardware/circuit.json", CIRCUIT);
+  await file(judge, show.id, "cad/assembly.json", ASSEMBLY);
+
+  // A real compile in the sandbox, so the emulator runs a real .hex.
+  let firmware: SeedResult["firmware"] = "unavailable";
+  const builds = (await call(judge, "GET", `/projects/${show.id}/firmware/builds`)).json().data as { status: string }[];
+  if (builds.some((b) => b.status === "succeeded")) firmware = "already-built";
+  else if (runBuild) {
+    const q = await call(judge, "POST", `/projects/${show.id}/firmware/build`);
+    if (q.statusCode === 202) {
+      const { taskId, buildId } = q.json().data as { taskId: string; buildId: string };
+      const { getQueue } = await import("../src/server/queues/index.js");
+      await getQueue("firmware-build").remove(taskId).catch(() => undefined); // built here, not by a worker
+      const me = (await call(judge, "GET", "/auth/me")).json().data as { id: string };
+      await runBuild({ projectId: show.id, userId: me.id, taskId, buildId });
+      const after = (await call(judge, "GET", `/projects/${show.id}/firmware/builds`)).json().data as { status: string; log?: string }[];
+      firmware = after[0]?.status === "succeeded" ? "built" : "unavailable";
+      if (firmware !== "built") notes.push(`Firmware build ${after[0]?.status ?? "missing"}: the compiler image may not be built (see the install guide).`);
+    } else notes.push(`Firmware build not queued: ${q.statusCode} ${q.body}`);
+  } else notes.push("Firmware not built: run the worker and press Build in Firmware, or use npm run demo:record.");
+
+  // --- a repair with a device log (a labelled sample) and a module model ---
+  const repair = await project(judge, REPAIR_TITLE, "restoration", "A home-built ESP32 weather station that keeps rebooting. Find out why.", { tags: ["repair", "esp32"] });
+  await file(judge, repair.id, "README.md", "# Weather station repair\n\nAn ESP32 weather station with a BME280 sensor. It restarts every time it connects to Wi-Fi.\n");
+  await file(judge, repair.id, "hardware/modules.json", REPAIR_MODULES);
+  if (repair.created) {
+    await must("issue", call(judge, "POST", `/projects/${repair.id}/troubleshooting`, {
+      stage: "testing",
+      description: "Reboots every time it connects to Wi-Fi (demo: sample serial log)",
+      deviceLog: SAMPLE_ESP32_LOG,
+    }));
+  }
+
+  // --- publish the showcase (readable without an account) ---
+  const existing = (await call(judge, "GET", `/projects/${show.id}/publication`)).json().data as { publication: { slug: string; status: string } } | null;
+  const pub = existing?.publication.status === "published" ? null : await call(judge, "POST", `/projects/${show.id}/publish`, {
+    title: SHOWCASE_TITLE,
+    summary: "A button, a buzzer and an Arduino bring the telegraph key back, programmed with flowcharts. Built in the emulator; not yet verified on hardware.",
+    category: "historical-computing", license: "CC-BY-4.0", tags: ["resurrection", "telegraph"], rightsToShare: true, hazardsReviewed: true,
   });
-  if (![200, 201, 409].includes(pub.statusCode)) console.warn(`publish: ${pub.statusCode} ${pub.body}`);
+  const publicationSlug = pub ? (pub.statusCode < 300 ? (pub.json().data.slug as string) : null) : existing!.publication.slug;
+  if (pub && !publicationSlug) notes.push(`publish: ${pub.statusCode} ${pub.body}`);
 
-  const zip = await call(student, "GET", `/projects/${handin}/export`);
-  if (zip.statusCode !== 200) throw new Error(`export: ${zip.body}`);
-  await mkdir("demo", { recursive: true });
-  await writeFile("demo/student-handin.zip", zip.rawPayload);
+  // --- a plugin, written with the plugin-author agent and checked by plugin:check ---
+  const plugin = JSON.parse(readFileSync("examples/plugins/demo.bme280-pack.json", "utf8"));
+  await must("plugin", call(judge, "POST", "/plugins", plugin));
 
-  console.log(`Seeded. Sign in with any of these (password: ${DEMO_PASSWORD}):`);
-  for (const u of Object.values(USERS)) console.log(`  ${u.email}`);
-  console.log("Wrote demo/student-handin.zip (import it as the lecturer to try the hand-in flow).");
-} finally {
-  await app.close();
-  await closeQueues();
-  await Promise.allSettled([closeDb(), closeRedis()]);
+  // --- a class: the student hands in, the lecturer has marked the copy (returning it is left for the demo) ---
+  const handin = await project(cookies.student, HANDIN_TITLE, "reconstruction", "My coursework: a telegraph key with a buzzer.", { tags: ["coursework"] });
+  await file(cookies.student, handin.id, "README.md", "# Night telegraph\n\nMy coursework: a telegraph key on pin 2 and a buzzer on pin 8. Press the key, hear the tone.\n");
+  await file(cookies.student, handin.id, "hardware/circuit.json", CIRCUIT);
+  const lecturer = cookies.lecturer;
+  const classes = (await call(lecturer, "GET", "/classes")).json().data as { id: string; name: string; role: string; joinCode: string }[];
+  let cls = classes.find((c) => c.name === CLASS_NAME && c.role === "teacher");
+  if (!cls) cls = (await must("class", call(lecturer, "POST", "/classes", { name: CLASS_NAME }))).json().data;
+  await must("join", call(cookies.student, "POST", "/classes/join", { code: cls!.joinCode }));
+  let detail = (await call(lecturer, "GET", `/classes/${cls!.id}`)).json().data as { submissions: { teacherProjectId: string }[] };
+  if (!detail.submissions.length) {
+    await must("hand in", call(cookies.student, "POST", `/classes/${cls!.id}/submissions`, { projectId: handin.id }));
+    detail = (await call(lecturer, "GET", `/classes/${cls!.id}`)).json().data;
+    const review = { ...emptyReview("Dr Lee"), status: "returned", mark: { score: 17, outOf: 20, grade: "A-" }, summary: "Clear circuit and a good write-up. Next: add a resistor guide for the buzzer's datasheet current, and record a real test." };
+    await file(lecturer, detail.submissions[0]!.teacherProjectId, REVIEW_PATH, review);
+  }
+
+  // --- a ZIP hand-in, for the import demo between installations ---
+  const zip = await call(cookies.student, "GET", `/projects/${handin.id}/export`);
+  if (zip.statusCode === 200) {
+    await mkdir("demo", { recursive: true });
+    await writeFile("demo/student-handin.zip", zip.rawPayload);
+  }
+
+  return { cookies, showcaseId: show.id, repairId: repair.id, handinId: handin.id, classId: cls!.id, publicationSlug, firmware, notes };
+}
+
+// --- CLI: npm run demo:seed ---
+if (import.meta.url === `file://${process.argv[1]}`) {
+  if (process.env["NODE_ENV"] === "production" && !process.argv.includes("--yes")) {
+    console.error("Refusing to seed demo data in production without --yes.");
+    process.exit(1);
+  }
+  const { buildApp } = await import("../src/server/app.js");
+  const { getDb, closeDb } = await import("../src/server/db/mongo.js");
+  const { closeRedis } = await import("../src/server/db/redis.js");
+  const { closeQueues } = await import("../src/server/queues/index.js");
+  const { FirmwareService } = await import("../src/server/modules/firmware/firmware.service.js");
+  const app = await buildApp({ logger: false, serveClient: false });
+  try {
+    const db = await getDb();
+    const r = await seedDemo(app, (job) => new FirmwareService(db).run(job));
+    console.log(`Seeded. Sign in with any of these (password: ${DEMO_PASSWORD}):`);
+    for (const u of Object.values(DEMO_USERS)) console.log(`  ${u.email}  (${u.name})`);
+    console.log(`Firmware: ${r.firmware}. Published: ${r.publicationSlug ? `/discover/${r.publicationSlug}` : "no"}.`);
+    for (const n of r.notes) console.log(`  note: ${n}`);
+    console.log("Wrote demo/student-handin.zip (import it as the lecturer to try ZIP hand-in).");
+  } finally {
+    await app.close();
+    await closeQueues();
+    await Promise.allSettled([closeDb(), closeRedis()]);
+  }
 }

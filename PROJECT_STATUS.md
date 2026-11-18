@@ -155,3 +155,9 @@ Screens checked by eye from browser-test screenshots: Components, Moderation, Cl
 ## Running the production build locally
 `npm start` refuses to start without `SESSION_SECRET` (by design). The error now says how to create it and `ENCRYPTION_KEY`, and the install guide gives the two commands. Checked: with both set, `npm start` serves the app and API on port 4000 (health, app page, Discover and sign-up) and `npm run worker` starts. Known limit: the secure session cookie works on `http://localhost` but not over plain HTTP from another device.
 
+## Plugin authoring with Kiro, and the demo
+- `validate_plugin` (MCP), `npm run plugin:check`, the plugin-author agent, `.kiro/steering/plugins.md` and the author-plugin skill. Tested: unit tests for the check and the MCP tool; the agent was run twice in a Kiro session and produced a plugin that passes the check. Not observed: the steering file being included on file match; the plugin-check save hook was not created because a user permission rule denies writing it.
+- Plugin parts can carry datasheet links (`docs`), shown on the Components page.
+- 3D labels keep a constant on-screen size (they used to grow huge when zoomed onto a small part).
+- `npm run demo:seed` now onboards the demo accounts (before, a judge signing in landed on the onboarding form), compiles the firmware, adds a repair project with a labelled sample device log, a class with a marked hand-in, and the BME280 plugin. Idempotent: checked by seeding twice.
+- `npm run demo:record` recorded the full tour from the real app (1:52, 1440x900); frames were checked by eye. The ESP32 log in it is a labelled sample.

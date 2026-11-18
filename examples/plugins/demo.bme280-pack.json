@@ -1,0 +1,44 @@
+{
+  "format": "meknovia.plugin/1",
+  "id": "demo.bme280-pack",
+  "name": "BME280 breakout pack",
+  "version": "1.0.0",
+  "description": "Adds the 4-pin BME280 I2C breakout (temperature, humidity, pressure) to the circuit builder.",
+  "author": "MEKNOVIA demo",
+  "license": "MIT",
+  "provides": {
+    "parts": [
+      {
+        "type": "demo-bme280-breakout",
+        "label": "BME280 breakout (I2C)",
+        "category": "module",
+        "pins": [
+          {
+            "id": "VIN",
+            "name": "VIN"
+          },
+          {
+            "id": "GND",
+            "name": "GND"
+          },
+          {
+            "id": "SCL",
+            "name": "SCL"
+          },
+          {
+            "id": "SDA",
+            "name": "SDA"
+          }
+        ],
+        "note": "4-pin I2C breakout. VIN is the supply (3.3 V on this breakout); SCL is the I2C clock, SDA the I2C data.",
+        "docs": [
+          {
+            "title": "BME280 datasheet (Bosch Sensortec)",
+            "url": "https://www.bosch-sensortec.com/media/boschsensortec/downloads/datasheets/bst-bme280-ds002.pdf"
+          }
+        ]
+      }
+    ],
+    "chips": []
+  }
+}

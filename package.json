@@ -22,7 +22,9 @@
     "test:e2e": "vitest --run --config vitest.e2e.config.ts",
     "docs:screenshots": "tsx scripts/capture.ts",
     "demo:seed": "tsx scripts/demo-seed.ts",
-    "mcp": "tsx src/server/mcp/index.ts"
+    "demo:record": "tsx scripts/demo-record.ts",
+    "mcp": "tsx src/server/mcp/index.ts",
+    "plugin:check": "tsx scripts/plugin-check.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "3.1169.0",

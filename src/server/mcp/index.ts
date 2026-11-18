@@ -15,6 +15,7 @@ import { z } from "zod";
 import {
   checkCircuit,
   checkFileContent,
+  checkPlugin,
   circuitSchema,
   compileFlow,
   connectionSteps,
@@ -128,6 +129,23 @@ export function createServer(): McpServer {
         emulator: artifactName ? emulatorFor(mcu, artifactName) : "give artifactName (e.g. firmware.hex) to check",
         ...(target ? {} : { note: "The browser uploads to ATmega328P/168/88, ATmega2560, ATmega32U4, STM32 (UART bootloader), RP2040 and ESP32 families. Other chips need a manual upload." }),
       });
+    },
+  );
+
+  server.registerTool(
+    "validate_plugin",
+    {
+      title: "Validate a MEKNOVIA plugin",
+      description: "Check a data plugin (meknovia.plugin/1 JSON: circuit parts and chip profiles) exactly as Settings → Plugins will on install, plus warnings the schema can't catch: parts that clash with built-in types, modules without supply/ground pins, chips without a datasheet link.",
+      inputSchema: { plugin: z.string().max(512 * 1024).describe("The plugin JSON text") },
+      annotations: { readOnlyHint: true, openWorldHint: false },
+    },
+    async ({ plugin }) => {
+      const j = parseJson("plugin", plugin);
+      if (!j.ok) return failure(j.error);
+      const r = checkPlugin(j.value);
+      if (!r.ok) return failure("Not a valid MEKNOVIA plugin; Settings → Plugins would refuse it", r.errors);
+      return text({ ok: true, id: r.plugin.id, version: r.plugin.version, parts: r.plugin.provides.parts.map((p) => p.type), chips: r.plugin.provides.chips.map((c) => c.id), warnings: r.warnings });
     },
   );
 

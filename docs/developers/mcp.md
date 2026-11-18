@@ -15,6 +15,7 @@ The server is `src/server/mcp/index.ts`. It calls the shared functions in `src/s
 | `wiring_steps` | circuit JSON, part id | Plain-language steps to connect one part: ground, then power, then signals. |
 | `compile_flowcharts` | chart JSON texts | The Arduino sketch, or the reasons the charts don't compile. |
 | `hardware_support` | chip name, optional artifact name | Browser upload protocols and the built-in emulator for that chip, or a plain "not supported". |
+| `validate_plugin` | plugin JSON text | The Settings → Plugins install check, plus warnings: built-in type clashes, unpowered modules, missing datasheet links, missing license. |
 | `list_parts` | | The circuit builder's built-in parts and pins. |
 
 ## In Kiro

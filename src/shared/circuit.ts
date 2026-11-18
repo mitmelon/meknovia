@@ -18,6 +18,8 @@ export type PartDef = {
   note?: string;
   /** Set for parts that come from a plugin. */
   source?: string;
+  /** Datasheets, for parts from plugins. */
+  docs?: { title: string; url: string }[];
 };
 
 const p = (...names: string[]): PartPin[] => names.map((n) => ({ id: n, name: n }));

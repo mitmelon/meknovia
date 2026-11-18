@@ -32,8 +32,9 @@ function labelSprite(text: string, color = "#f5f5f5"): THREE.Sprite {
   ctx.fillText(text, 10, 23);
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true }));
-  const h = 7;
+  // Constant size on screen at any zoom (a fixed size in mm grows huge when you zoom onto a small part).
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, transparent: true, sizeAttenuation: false }));
+  const h = 0.032; // fraction of the view height
   sp.scale.set((w / 44) * h, h, 1);
   sp.renderOrder = 10;
   return sp;

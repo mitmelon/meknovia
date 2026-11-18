@@ -9,6 +9,9 @@ export const MAX_PLUGINS_PER_USER = 20;
 
 export const pluginIdSchema = z.string().max(60).regex(/^[a-z0-9]+(\.[a-z0-9-]+)+$/, 'Use a reverse-domain style id such as "acme.sensor-pack"');
 
+/** A documentation link. Only https, so a plugin can't point readers at javascript: or plain-http pages. */
+export const docLinkSchema = z.object({ title: z.string().max(80), url: z.string().url().startsWith("https://").max(300) }).strict();
+
 export const pluginPartSchema = z
   .object({
     type: z.string().regex(/^[a-z0-9][a-z0-9-]{1,38}$/, "Lowercase letters, digits and dashes"),
@@ -16,6 +19,8 @@ export const pluginPartSchema = z
     category: z.enum(["passive", "output", "input", "module", "power"]),
     pins: z.array(z.object({ id: z.string().min(1).max(30), name: z.string().max(40) }).strict()).min(1).max(32),
     note: z.string().max(200).optional(),
+    /** Datasheets for the part (https). */
+    docs: z.array(docLinkSchema).max(10).default([]),
   })
   .strict()
   .refine((p) => new Set(p.pins.map((x) => x.id)).size === p.pins.length, { message: "Pin ids must be unique" });
@@ -30,7 +35,7 @@ export const chipProfileSchema = z
       )
       .max(1000),
     modules: z.array(z.string().max(60)).max(50).default([]),
-    docs: z.array(z.object({ title: z.string().max(80), url: z.string().url().startsWith("https://").max(300) }).strict()).max(20).default([]),
+    docs: z.array(docLinkSchema).max(20).default([]),
   })
   .strict();
 export type ChipProfile = z.infer<typeof chipProfileSchema>;

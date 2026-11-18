@@ -28,7 +28,7 @@ describe("MCP server", () => {
   it("lists its tools, all read-only", async () => {
     const c = await connected();
     const { tools } = await c.listTools();
-    expect(tools.map((t) => t.name).sort()).toEqual(["check_circuit", "compile_flowcharts", "hardware_support", "list_parts", "validate_project_file", "wiring_steps"]);
+    expect(tools.map((t) => t.name).sort()).toEqual(["check_circuit", "compile_flowcharts", "hardware_support", "list_parts", "validate_plugin", "validate_project_file", "wiring_steps"]);
     expect(tools.every((t) => t.annotations?.readOnlyHint === true)).toBe(true);
   });
 
@@ -60,6 +60,23 @@ describe("MCP server", () => {
     expect(bad.isError).toBe(true);
   });
 
+  it("validates plugins like Settings → Plugins does, with warnings the schema can't catch", async () => {
+    const c = await connected();
+    const { readFileSync } = await import("node:fs");
+    const good = body(await c.callTool({ name: "validate_plugin", arguments: { plugin: readFileSync("examples/plugins/acme.sensor-pack.json", "utf8") } }));
+    expect(good).toMatchObject({ ok: true, id: "acme.sensor-pack", parts: ["soil-moisture", "tmp36"] });
+    expect(good.warnings.every((w: string) => /datasheet/.test(w))).toBe(true); // the example's modules have no datasheet links
+    const bme = body(await c.callTool({ name: "validate_plugin", arguments: { plugin: readFileSync("examples/plugins/demo.bme280-pack.json", "utf8") } }));
+    expect(bme).toMatchObject({ ok: true, parts: ["demo-bme280-breakout"], warnings: [] });
+    const clash = body(await c.callTool({ name: "validate_plugin", arguments: { plugin: JSON.stringify({ format: "meknovia.plugin/1", id: "me.pack", name: "Pack", version: "1.0.0", provides: { parts: [{ type: "led", label: "My LED", category: "module", pins: [{ id: "S", name: "S" }] }] } }) } }));
+    expect(clash.warnings.join(" ")).toMatch(/built-in part/);
+    expect(clash.warnings.join(" ")).toMatch(/supply/);
+    expect(clash.warnings.join(" ")).toMatch(/license/);
+    const bad = await c.callTool({ name: "validate_plugin", arguments: { plugin: JSON.stringify({ format: "meknovia.plugin/1", id: "x", name: "X", version: "1", entry: "x.js" }) } });
+    expect(bad.isError).toBe(true);
+    expect(body(bad).error).toMatch(/would refuse/);
+  });
+
   it("reports hardware support without guessing", async () => {
     const c = await connected();
     const uno = body(await c.callTool({ name: "hardware_support", arguments: { mcu: "ATmega328P", artifactName: "fw.hex" } }));
@@ -74,7 +91,7 @@ describe("MCP server", () => {
     const client = new Client({ name: "stdio-test", version: "1" });
     await client.connect(transport);
     const { tools } = await client.listTools();
-    expect(tools.length).toBe(6);
+    expect(tools.length).toBe(7);
     await client.close();
   }, 30_000);
 });

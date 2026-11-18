@@ -14,7 +14,7 @@ Compared with vibe coding, the spec kept a long build consistent across many ses
 
 ## Steering
 
-`.kiro/steering/` has three always-included files:
+`.kiro/steering/` has three always-included files, plus `plugins.md`, included by file match while a plugin file is being edited:
 
 - `product.md`: vision and non-negotiable rules.
 - `architecture.md`: layout, stack, and pitfalls that already cost time.
@@ -64,11 +64,16 @@ The server calls the same shared functions the app runs, so an agent checks its 
 - **hardware-reviewer** is read-only: writes and shell are denied by its permission rules. It validates a project's structured files, runs the wiring checks, produces beginner wiring steps and reports hazards. It is not allowed to call a design safe or working.
 In a Kiro session the hardware-reviewer was given a circuit file. It validated the file, ran the wiring check, listed the wiring steps, refused to invent a resistor value without a datasheet, and edited nothing.
 
+- **plugin-author** writes MEKNOVIA plugins from a datasheet. It may only write under `plugins/`. It validates each file with `validate_plugin`, proves each new part in a test circuit with `check_circuit` and `wiring_steps`, and must ask rather than invent pins or ratings. Tested in a Kiro session:
+  - Given a BME280 breakout's pinout and datasheet link, it kept the board's exact pins, invented no ratings, and wired a test circuit that passed the checks.
+  - On a second run it saved `plugins/demo.ky012-pack.json`, which `npm run plugin:check` accepted.
+  - The first run exposed two real problems, both fixed: the agent's own permission rules blocked it from writing anywhere, and the plugin format had no place for a part's datasheet link.
+
 - **meknovia-developer** builds MEKNOVIA under the steering docs. File writes are limited to source, tests and docs; `.env` and the lockfile are denied. The shell is limited to the project's own checks, and `git push` is denied. Its prompt requires it to validate engineering files through the MCP tools.
 
 ## Kiro power
 
-`powers/meknovia-hardware/` (not yet installed through the Powers panel) packages the MCP server with a `review-hardware-project` skill (`plugin.json`, `mcp.json`, `skills/`). Builders can use MEKNOVIA's checks in their own Kiro workspaces without opening the app. See the install steps in [docs/developers/mcp.md](docs/developers/mcp.md).
+`powers/meknovia-hardware/` (not yet installed through the Powers panel) packages the MCP server with two skills, `review-hardware-project` and `author-plugin`, (`plugin.json`, `mcp.json`, `skills/`). Builders can use MEKNOVIA's checks in their own Kiro workspaces without opening the app. See the install steps in [docs/developers/mcp.md](docs/developers/mcp.md).
 
 ## Property-based testing
 

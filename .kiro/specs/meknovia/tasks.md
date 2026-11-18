@@ -128,5 +128,9 @@ Details and evidence: `PROJECT_STATUS.md`.
 - [x] 6.15 Import projects from ZIP; review and feedback; attach returned feedback (R-IMPORT).
 - [x] 6.17 Components page (live supplier search, chip check, parts catalogue);
   Library folded into Discover.
+- [x] 6.18 Plugin authoring with Kiro: `validate_plugin` MCP tool, `npm run plugin:check`,
+  plugin-author agent, plugin steering, author-plugin skill in the power; part datasheet links.
+- [x] 6.19 Reproducible demo: `npm run demo:seed` (onboarded accounts, compiled firmware, classes,
+  plugin) and `npm run demo:record` (scripted recording of the real app to MP4).
 - [x] 6.16 MCP server exposing the shared engineering checks (read-only); Kiro
   custom agents and a Kiro power that use it.

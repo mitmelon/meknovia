@@ -597,3 +597,10 @@ machine with a documented memory map: the Ben Eater 6502 breadboard computer and
 the RC2014. `emulatorFor` names that machine and lists what it doesn't model, so
 a C64 or ZX Spectrum program is never presented as working because the CPU runs.
 Undocumented opcodes halt the 6502 rather than guessing.
+
+## TD-54 · The demo is a scripted recording of the real app
+`npm run demo:record` seeds a private database through the real API (compiling the
+firmware in the sandbox) and drives Chrome through the story with captions. A
+scripted recording is repeatable and can be re-shot after any change, and it can't
+show a feature behaving differently from the shipped app. The one thing it cannot
+produce for real, a device's serial log, is a sample and is labelled as one on screen.

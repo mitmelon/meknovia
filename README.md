@@ -55,7 +55,7 @@ Build the firmware toolchain images once (see [Install](docs/getting-started/ins
 AI providers, supplier and search keys are optional. Add them in `.env` or per user in
 **Settings**.
 
-To explore with sample data, run `npm run demo:seed`. It creates three local accounts
+To explore with sample data, run `npm run demo:seed`. `npm run demo:record` records a narrated-ready demo video of the real app (see [the demo guide](docs/hackathon/demo-script.md)). It creates three local accounts
 (`judge@`, `student@` and `lecturer@meknovia.demo`, password `meknovia-demo-2026`), a sample
 project with a circuit, flowcharts and a module model, a published copy, and a hand-in ZIP in
 `demo/`. Use it only on a database without real users.
@@ -87,7 +87,8 @@ Full documentation is in [`docs/`](docs/README.md), organised for
 MEKNOVIA was built with [Kiro](https://kiro.dev). The `.kiro/` directory contains the spec
 (requirements, design, tasks), steering, agent hooks, custom agents and the MCP configuration.
 The app's engineering checks are also available to AI agents as an MCP server
-(`npm run mcp`) and as a Kiro power in `powers/meknovia-hardware`. Details are in
+(`npm run mcp`) and as a Kiro power in `powers/meknovia-hardware`, and plugins are written
+with the **plugin-author** Kiro agent (see [Plugins](docs/developers/plugins.md#write-a-plugin-with-kiro)). Details are in
 [KIRO_USAGE.md](KIRO_USAGE.md).
 
 ## Development

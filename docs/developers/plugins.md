@@ -8,6 +8,22 @@
 
 An example is in the repository: `examples/plugins/acme.sensor-pack.json`. Install it in Settings → Plugins, then open a circuit and pick "Soil moisture probe (Acme sensor pack)" in the part list. The format (`meknovia.plugin/1`) is validated strictly: unknown keys, duplicate pin ids, non-HTTPS links and any `entry` or script field are refused. Each user installs their own plugins (at most 20) and can switch them off.
 
+## Write a plugin with Kiro
+
+The quickest way to write a plugin is to let Kiro do the typing while MEKNOVIA's own rules check it:
+
+1. Open this repository in Kiro. Its MCP server, agents and steering load with the workspace.
+2. Pick the **plugin-author** agent and give it the part's datasheet (or its pin table and the datasheet link).
+3. The agent writes `plugins/<id>.json`, checks it with the `validate_plugin` tool (the same check Settings → Plugins runs on install), wires each new part to an Arduino Uno in a test circuit, and runs `check_circuit` and `wiring_steps` on it. It never invents pins or ratings: if the datasheet doesn't say, it asks.
+4. Install the file in MEKNOVIA from **Settings → Plugins**.
+
+The pieces, so you can use them without the agent:
+
+- `npm run plugin:check -- plugins/<file>.json` validates a file from the terminal. It exits with 1 if Settings → Plugins would refuse the file. Warnings cover what the schema can't catch: types that clash with built-in parts, modules with no supply or ground pin, parts and chips with no datasheet link, and a missing license.
+- The `validate_plugin` MCP tool runs the same check for any agent.
+- `.kiro/steering/plugins.md` is included automatically while you edit a plugin file in Kiro.
+- The **author-plugin** skill in the Kiro power (`powers/meknovia-hardware`) brings the same workflow to other workspaces.
+
 ## Why plugins
 
 MEKNOVIA shouldn't be a fixed set of features. Hardware is endless: new chips, new bootloaders, old machines nobody remembers, regional parts suppliers, school curricula, repair manuals. No single team can cover that. A plugin system lets anyone add what's missing and lets everyone use it.
