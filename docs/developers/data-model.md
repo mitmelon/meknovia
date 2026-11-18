@@ -128,7 +128,7 @@ Format `meknovia.modules/1`: `board`, `source` (`user` or `agent`), `modules` (i
 
 ## Plugins (`meknovia.plugin/1`)
 
-A JSON document with `id` (reverse-domain style), `name`, `version`, and `provides.parts` / `provides.chips`. Stored per user in the `user_plugins` collection. Unknown keys, duplicate pin ids and non-HTTPS links are refused. See `examples/plugins/`.
+A JSON document with `id` (reverse-domain style), `name`, `version`, and `provides.parts` / `provides.chips`. Stored per user in the `user_plugins` collection. Parts and chips can both carry datasheet links (`docs: [{ title, url }]`, https only); part links show on the Components page. Unknown keys, duplicate pin ids and non-HTTPS links are refused. Check a file with `npm run plugin:check` or the `validate_plugin` MCP tool. See `examples/plugins/`.
 
 ## Circuit file
 
