@@ -51,7 +51,7 @@ npm run dev                 # app on http://localhost:5173
 npm run dev:worker          # background jobs, in a second terminal
 ```
 
-Build the firmware toolchain images once (see [Install](docs/getting-started/install.md)).
+Build the firmware toolchain images once (see [Install](docs/getting-started/install.md)). For everyday use, run the optimised build with `npm run build && npm start`; it needs a `SESSION_SECRET` and `ENCRYPTION_KEY` in `.env` (the install guide shows the two commands).
 AI providers, supplier and search keys are optional. Add them in `.env` or per user in
 **Settings**.
 

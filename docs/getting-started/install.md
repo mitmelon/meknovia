@@ -77,13 +77,22 @@ Every option is described in [Configuration](../developers/configuration.md).
 
 ## Running it for real
 
+`npm run dev` is for trying MEKNOVIA and working on it. For everyday use, run the optimised build. It needs two secrets that development mode fills in for you, so add them to `.env` once:
+
 ```bash
-npm run build
-npm start          # serves the API and the web app together
-npm run worker     # the background worker, in its own process
+echo "SESSION_SECRET=$(openssl rand -hex 32)" >> .env
+echo "ENCRYPTION_KEY=$(openssl rand -base64 32)" >> .env
 ```
 
-Set `SESSION_SECRET` (at least 16 characters) and `ENCRYPTION_KEY` first. See [Deploying](../developers/deployment.md).
+Keep `.env` private and back it up. Changing either value signs everyone out, and changing `ENCRYPTION_KEY` makes saved API keys and two-factor enrolments unreadable.
+
+```bash
+npm run build      # once, and after every update
+npm start          # the app and API on http://localhost:4000
+npm run worker     # background jobs (research, builds, sourcing), in a second terminal
+```
+
+The sign-in cookie is marked secure in this mode. Browsers accept that on `http://localhost`, but not over plain `http://` from another computer on your network. To use it from other devices, put HTTPS in front (see [Deploying](../developers/deployment.md)).
 
 ## Check that it works
 

@@ -157,6 +157,20 @@ function parseEnv(): Env {
 
   console.error("Invalid environment configuration:");
   console.error(parsed.error.flatten().fieldErrors);
+  if (parsed.error.issues.some((i) => i.path[0] === "SESSION_SECRET")) {
+    console.error(
+      [
+        "",
+        "SESSION_SECRET is required in production (npm start) and must be at least 16 characters.",
+        "Add these two lines to .env, then start again:",
+        "  SESSION_SECRET=<output of: openssl rand -hex 32>",
+        "  ENCRYPTION_KEY=<output of: openssl rand -base64 32>",
+        "Keep both private and backed up: changing them signs everyone out and makes saved API keys and 2FA unreadable.",
+        "To try MEKNOVIA on your own computer without this, use: npm run dev",
+        "",
+      ].join("\n"),
+    );
+  }
   throw new Error("Invalid environment configuration");
 }
 
