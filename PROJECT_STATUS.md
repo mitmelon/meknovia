@@ -152,3 +152,6 @@ Built and tested: Z80 core (main, CB, ED, DD/FD and DDCB/FDCB tables, interrupt 
 ## UI review
 Screens checked by eye from browser-test screenshots: Components, Moderation, Classes (teacher and student), Plugins, notifications popover, account deletion, signed-out publication, flowchart stepper, module explorer, troubleshooting with a device log. Fixed: a clicked icon button re-showed its tooltip because focus opened it (now only keyboard focus does), which covered the notifications popover. Added a browser test for downloading data and deleting the account.
 
+## Running the production build locally
+`npm start` refuses to start without `SESSION_SECRET` (by design). The error now says how to create it and `ENCRYPTION_KEY`, and the install guide gives the two commands. Checked: with both set, `npm start` serves the app and API on port 4000 (health, app page, Discover and sign-up) and `npm run worker` starts. Known limit: the secure session cookie works on `http://localhost` but not over plain HTTP from another device.
+
