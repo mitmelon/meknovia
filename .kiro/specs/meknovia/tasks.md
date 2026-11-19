@@ -133,5 +133,8 @@ Details and evidence: `PROJECT_STATUS.md`.
 - [x] 6.19 Reproducible demo: `npm run demo:seed` (onboarded accounts, compiled firmware, classes,
   plugin) and `npm run demo:record` (scripted recording of the real app to MP4).
   v2 (live agents, time-lapses, Piper narration): story in three parts (what it is, Kiro, resurrection with a seeded 6502 ROM); latest take 2:51.
+- [x] 6.20 Self-hosting with Docker Compose (web, worker, MongoDB, Redis): firmware builds work
+  from the containerised worker (shared build path, TD-57), private port by default, HestiaCP
+  guide. Verified locally end to end; not yet on a public server.
 - [x] 6.16 MCP server exposing the shared engineering checks (read-only); Kiro
   custom agents and a Kiro power that use it.
