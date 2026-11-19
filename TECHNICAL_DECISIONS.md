@@ -623,3 +623,12 @@ your own price in the list's currency. MEKNOVIA has no exchange-rate source,
 and converting with a guessed rate would be an invented price. `priceCurrency`
 and `priceListTotals` in `src/shared/schemas/project-files.ts` are the single
 place this is decided; the editor, Engineering summary and CSV export use them.
+
+## TD-57 · Containerised worker shares build folders by identical path
+The worker starts compiler containers through the host's Docker socket and
+bind-mounts its temporary build folders into them. A bind mount is resolved on
+the host, so a folder that exists only inside the worker container mounts as
+empty. Instead of copying files with `docker cp` (more moving parts, harder to
+clean up after a crash), the Compose file mounts one host folder at the same
+path inside the worker and sets `TMPDIR` to it, so every path the worker hands
+to Docker is valid on the host too. Bare-metal installs are unaffected.

@@ -5,8 +5,13 @@
 #   docker compose -f docker-compose.deploy.yml up -d --build
 #   docker compose -f docker-compose.deploy.yml exec web npm run demo:seed -- --yes   # optional demo accounts
 #
-# Open http://localhost:4000. Put a TLS reverse proxy in front for a public URL
-# and set TRUST_PROXY=true.
+# Open http://localhost:4000. The port listens on 127.0.0.1 only (Docker's own
+# port rules bypass most firewalls); put a TLS reverse proxy in front for a public
+# URL and set APP_URL and TRUST_PROXY=true. MEKNOVIA_BIND=0.0.0.0 exposes it directly.
+#
+# Firmware builds: the worker starts compiler containers through the host's
+# Docker and shares files with them by path, so the build folder must have the
+# same path inside the worker and on the host (MEKNOVIA_BUILD_DIR).
 #
 # SECURITY: the worker mounts the Docker socket so it can run firmware
 # compilers in sandboxed containers. That grants it control of the host's
@@ -36,6 +41,8 @@ x-app: &app
     ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
     ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
     BEDROCK_API_KEY: ${BEDROCK_API_KEY:-}
+    META_API_KEY: ${META_API_KEY:-}
+    META_BASE_URL: ${META_BASE_URL:-https://api.meta.ai/v1}
     MOUSER_API_KEY: ${MOUSER_API_KEY:-}
     PARALLEL_API_KEY: ${PARALLEL_API_KEY:-}
   depends_on:
@@ -46,13 +53,18 @@ x-app: &app
 services:
   web:
     <<: *app
-    ports: ["4000:4000"]
+    ports: ["${MEKNOVIA_BIND:-127.0.0.1}:${MEKNOVIA_PORT:-4000}:4000"]
   worker:
     <<: *app
     command: ["npm", "run", "worker"]
+    environment:
+      <<: *env
+      TMPDIR: ${MEKNOVIA_BUILD_DIR:-/var/lib/meknovia-builds}
     volumes:
       - app-storage:/data/storage
       - /var/run/docker.sock:/var/run/docker.sock
+      # Same path on both sides, so the compiler containers can see the sources.
+      - ${MEKNOVIA_BUILD_DIR:-/var/lib/meknovia-builds}:${MEKNOVIA_BUILD_DIR:-/var/lib/meknovia-builds}
   mongo:
     image: mongo:8
     restart: unless-stopped

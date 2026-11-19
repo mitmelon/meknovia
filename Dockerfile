@@ -21,5 +21,6 @@ COPY src ./src
 COPY tsconfig.json tsconfig.base.json ./
 COPY public ./public
 COPY scripts ./scripts
+COPY examples ./examples
 EXPOSE 4000
 CMD ["npm", "start"]

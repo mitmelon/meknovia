@@ -55,10 +55,29 @@ Build the firmware toolchain images once (see [Install](docs/getting-started/ins
 AI providers, supplier and search keys are optional. Add them in `.env` or per user in
 **Settings**.
 
-To explore with sample data, run `npm run demo:seed`. `npm run demo:record` records a narrated-ready demo video of the real app (see [the demo guide](docs/hackathon/demo-script.md)). It creates three local accounts
-(`judge@`, `student@` and `lecturer@meknovia.demo`, password `meknovia-demo-2026`), a sample
-project with a circuit, flowcharts and a module model, a published copy, and a hand-in ZIP in
-`demo/`. Use it only on a database without real users.
+### Try it with sample data
+
+With MongoDB and Redis running (and the toolchain images built, for firmware), run:
+
+```bash
+npm run demo:seed
+```
+
+It creates three accounts, all with the password `meknovia-demo-2026`, and compiles the sample firmware in the sandbox. Use it only on a database without real users. Then sign in at <http://localhost:5173> as `judge@meknovia.demo` and try:
+
+1. **Ben Eater 6502: a 1975 CPU, running again.** Simulation, then **Run firmware**: an xa-assembled ROM runs on an emulated MOS 6502. It prints over serial and counts on the LEDs.
+2. **Morse key: telegraph resurrection.**
+   - Open `hardware/circuit.json`: add a part, drag to wire, and watch the checks.
+   - Open `cad/assembly.json`: click a part in 3D for its wiring steps.
+   - **Flowcharts**: open `main`, see the generated sketch and step through it.
+   - **Firmware**, then **Build firmware**: a real compile in the sandbox.
+3. **Weather station repair (ESP32).** Troubleshooting: a device log (labelled as a sample) is read and the brownout found.
+4. **Discover** shows the published copy; fork it.
+5. **Classes.** Sign in as `lecturer@meknovia.demo` for a class with a hand-in from `student@meknovia.demo`.
+
+AI agents (research, generating files, build plans, the module explorer), live supplier prices and web search need keys in `.env` or in **Settings**. Without them, those features say plainly that they're unavailable; everything above still works.
+
+`npm run demo:record` records a narrated demo video from the real app. Its requirements are at the top of `scripts/demo-record.ts`.
 
 ## Host it for others
 
@@ -70,7 +89,8 @@ docker compose -f docker-compose.deploy.yml up -d --build
 ```
 
 Put HTTPS in front of it: camera, microphone and Web Serial need a secure origin. See
-[Deploying](docs/developers/deployment.md) for the checklist and security notes.
+[Deploying](docs/developers/deployment.md) for the checklist, security notes and a HestiaCP
+(nginx) example.
 
 ## Documentation
 

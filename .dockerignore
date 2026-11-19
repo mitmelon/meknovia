@@ -8,3 +8,8 @@ storage
 mongo-data
 redis-data
 docs/assets
+demo
+.demo-record-storage
+.probe-storage
+text.txt
+tests/e2e/screens
