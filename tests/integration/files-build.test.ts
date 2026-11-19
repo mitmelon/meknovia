@@ -5,7 +5,7 @@ import { ObjectId } from "mongodb";
 import { FIXTURES, createProject, multipart, registerUser, setupApp, teardownApp, fakeRegistry } from "../helpers.js";
 import { getDb } from "../../src/server/db/mongo.js";
 import { env } from "../../src/server/config/env.js";
-import { KitService } from "../../src/server/modules/engineering/kit.service.js";
+import { KitService, resolveBoard } from "../../src/server/modules/engineering/kit.service.js";
 import { SourcingService } from "../../src/server/modules/procurement/sourcing.service.js";
 import { FirmwareService } from "../../src/server/modules/firmware/firmware.service.js";
 import { toolchainUnavailable } from "../../src/server/modules/firmware/compiler.js";
@@ -141,6 +141,31 @@ describe("agent file generation", () => {
     expect(paths).not.toContain("hardware/circuit.json");
     expect(paths).toContain("README.md");
   }, 900_000);
+
+  it("repoints a loosely written board at its one matching component, and only then", () => {
+    const c = (board: string, types = ["Arduino Uno R3", "resistor"]) =>
+      ({ format: "meknovia.circuit/1", board, components: types.map((type, i) => ({ id: `c${i}`, type, label: type, pins: [], props: {} })), nets: [], notes: "" }) as never;
+    expect(resolveBoard(c("arduino-uno")).board).toBe("Arduino Uno R3");
+    expect(resolveBoard(c("c0")).board).toBe("Arduino Uno R3");
+    expect(resolveBoard(c("Arduino Uno R3")).board).toBe("Arduino Uno R3");
+    expect(resolveBoard(c("esp32")).board).toBe("esp32");
+    expect(resolveBoard(c("arduino", ["Arduino Uno", "Arduino Nano"])).board).toBe("arduino");
+  });
+
+  it("gives the model one chance to fix a rejected circuit, telling it what was wrong", async () => {
+    const pid = await createProject(app, owner.cookie, "Fixable circuit");
+    const wrongBoard = { ...KIT, circuit: { ...KIT.circuit, board: "not-a-component-type" } };
+    const seen: string[][] = [];
+    let kitCalls = 0;
+    const reg = fakeRegistry((sys) => {
+      if (sys.includes("hardware engineer")) return JSON.stringify(PLAN);
+      return JSON.stringify(kitCalls++ === 0 ? wrongBoard : { circuit: KIT.circuit });
+    }, { seen });
+    await new KitService(await getDb(), reg).run({ projectId: pid, userId: owner.userId, taskId: new ObjectId().toString() });
+    const paths = (await api("GET", `/projects/${pid}/files`)).json().data.map((f: { path: string }) => f.path);
+    expect(paths).toContain("hardware/circuit.json");
+    expect(seen.some((m) => m.at(-1)!.includes('board "not-a-component-type"'))).toBe(true);
+  }, 900_000);
 });
 
 describe("parts sourcing", () => {
@@ -181,6 +206,50 @@ describe("parts sourcing", () => {
     expect(led.offers[led.selectedOffer]).toMatchObject({ supplier: "Mouser", sku: "B-1", unitPrice: 0.12, provenance: "verified_listing", url: "https://www.mouser.com/b1" });
     expect(led.offers.map((o: { sku: string }) => o.sku)).not.toContain("C-1");
     expect(pl.sourcedAt).toBeTruthy();
+  });
+
+  it("falls back to web search when Mouser rejects the key; web prices are never chosen for you", async () => {
+    env.MOUSER_API_KEY = "bad-mouser-key";
+    const savedParallel = env.PARALLEL_API_KEY;
+    env.PARALLEL_API_KEY = "test-parallel-key";
+    const realFetch = globalThis.fetch;
+    vi.stubGlobal("fetch", async (url: string, init?: RequestInit) => {
+      if (!String(url).startsWith("https://api.mouser.com/")) return realFetch(url, init);
+      return new Response(JSON.stringify({ Errors: [{ Message: "Invalid unique identifier." }], SearchResults: null }), { status: 200, headers: { "content-type": "application/json" } });
+    });
+    const searched: string[] = [];
+    const fakeSearch = async (_key: string, input: { objective: string }) => {
+      searched.push(input.objective);
+      return [
+        { url: "https://shop.example.com/led-red-5mm", title: "Red LED 5mm", publishDate: null, excerpts: ["Red LED 5 mm, diffused. Price: $0.15 each. In stock."] },
+        { url: "https://other.example.org/leds", title: "LED assortment", publishDate: null, excerpts: ["Packs from $2.99 to $9.99"] },
+      ];
+    };
+    // Start from a list with no offers, so what we see is the web results.
+    const files0 = (await api("GET", `/projects/${projectId}/files`)).json().data as { path: string; id: string }[];
+    const f0 = files0.find((f) => f.path === "bom/price-list.json")!;
+    const cur = (await api("GET", `/projects/${projectId}/files/${f0.id}`)).json().data;
+    const cleared = JSON.parse(cur.content);
+    for (const it of cleared.items) { it.offers = []; it.selectedOffer = null; }
+    expect((await api("PUT", `/projects/${projectId}/files/${f0.id}`, { content: JSON.stringify(cleared), baseRevision: cur.revision })).statusCode).toBe(200);
+
+    const q = await api("POST", `/projects/${projectId}/bom/source`);
+    expect(q.statusCode).toBe(202);
+    await new SourcingService(await getDb(), fakeSearch).run({ projectId, userId: owner.userId, taskId: q.json().data.taskId });
+    vi.unstubAllGlobals();
+    env.PARALLEL_API_KEY = savedParallel;
+    env.MOUSER_API_KEY = undefined;
+    expect(searched).toHaveLength(2); // Mouser failed on the first part, so both parts were searched on the web
+    const pl = JSON.parse((await api("GET", `/projects/${projectId}/files/${f0.id}`)).json().data.content);
+    const led = pl.items[0];
+    expect(led.offers[0]).toMatchObject({ supplier: "shop.example.com", unitPrice: 0.15, currency: "USD", provenance: "search_result" });
+    expect(led.offers[1]).toMatchObject({ unitPrice: null, provenance: "search_result" }); // several prices on the page: none taken
+    expect(led.selectedOffer).toBeNull();
+    expect(pl.sourcingNote).toMatch(/web search/);
+    expect(pl.sourcingNote).toMatch(/Switched to web search/);
+    // Put back the Mouser-sourced list the export test below relies on.
+    const now = (await api("GET", `/projects/${projectId}/files/${f0.id}`)).json().data;
+    expect((await api("PUT", `/projects/${projectId}/files/${f0.id}`, { content: cur.content, baseRevision: now.revision })).statusCode).toBe(200);
   });
 });
 
@@ -235,6 +304,11 @@ describe("firmware build in the sandbox", () => {
     const hex = await api("GET", `/projects/${projectId}/firmware/builds/${buildId}/artifact`);
     expect(hex.statusCode).toBe(200);
     expect(hex.body.startsWith(":10000000")).toBe(true);
+    // A retried job (same build) replaces its own artifact instead of failing on the write-once store.
+    const tasks = (await api("GET", `/projects/${projectId}/tasks`)).json().data as { id: string; taskType: string }[];
+    await new FirmwareService(await getDb()).run({ projectId, userId: owner.userId, taskId: tasks.find((t) => t.taskType === "firmware-build")!.id, buildId });
+    expect((await api("GET", `/projects/${projectId}/firmware/builds`)).json().data[0]).toMatchObject({ id: buildId, status: "succeeded" });
+    expect((await api("GET", `/projects/${projectId}/firmware/builds/${buildId}/artifact`)).body.startsWith(":10000000")).toBe(true);
 
     const files = (await api("GET", `/projects/${projectId}/files`)).json().data as { path: string; verification: string }[];
     expect(files.find((f) => f.path === "firmware/main/main.ino")!.verification).toBe("compiled");

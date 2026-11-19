@@ -35,6 +35,9 @@ export default defineConfig({
       RATE_LIMITS: "off",
       MAIL_TRANSPORT: "memory",
       MOUSER_API_KEY: "",
+      PARALLEL_API_KEY: "",
+      // Tests derive their own key; never use the encryption key from a real .env.
+      ENCRYPTION_KEY: "",
     },
   },
 });

@@ -8,7 +8,7 @@ import { FilesService } from "../files/files.service.js";
 import { BuildService } from "../build/build.service.js";
 import { CredentialsService } from "../credentials/credentials.service.js";
 import { searchParallel, type SearchProvider } from "../search/parallel.js";
-import { singlePrice } from "../search/prices.js";
+import { webOffers } from "../search/offers.js";
 import { HttpError, badRequest, notFound } from "../../utils/index.js";
 
 const PATH = "bom/price-list.json";
@@ -162,24 +162,7 @@ export class ToolsService {
       maxResults: 6,
     });
 
-    const retrievedAt = new Date().toISOString();
-    const found: Offer[] = [];
-    for (const h of hits) {
-      if (found.length >= 5) break;
-      const text = h.excerpts.join("\n");
-      const { price, all } = singlePrice(text);
-      const title = h.title ? `${h.title}. ` : "";
-      let description: string;
-      if (price) description = `${title}Price read from a web search excerpt, not a checked listing: "${price.snippet}". Open the page to confirm.`;
-      else if (all.length > 1) description = `${title}The page mentions several prices (${all.slice(0, 4).map((p) => `${p.currency} ${p.amount}`).join(", ")}); none was chosen for you.`;
-      else description = `${title}${trunc(h.excerpts[0] ?? "No excerpt was returned.", 300)}`;
-      found.push({
-        supplier: host(h.url), sku: null, manufacturer: null, mpn: null,
-        description: trunc(description, 400), url: h.url,
-        unitPrice: price?.amount ?? null, currency: price?.currency ?? list.currency,
-        stock: null, moq: null, provenance: "search_result", retrievedAt,
-      });
-    }
+    const found = webOffers(hits, list.currency, new Date().toISOString());
 
     // Keep what the person or a supplier gave us; replace earlier search results.
     const keptIdx = item.offers.map((o, i) => (o.provenance === "search_result" ? -1 : i)).filter((i) => i >= 0);

@@ -40,6 +40,21 @@ export function circuitProblems(c: Circuit): string[] {
   return problems;
 }
 
+/**
+ * "board" only points at the controller component. Models often write the part's id or a
+ * looser spelling of its type ("arduino-uno" for "Arduino Uno R3"). Repoint it when exactly
+ * one component matches; otherwise leave it for circuitProblems to report.
+ */
+export function resolveBoard(c: Circuit): Circuit {
+  if (!c.board || c.components.some((x) => x.type === c.board)) return c;
+  const norm = (s: string) => s.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const want = norm(c.board);
+  const byId = c.components.filter((x) => x.id === c.board);
+  const byType = want ? c.components.filter((x) => { const t = norm(x.type); return t === want || (t.length > 0 && (t.includes(want) || want.includes(t))); }) : [];
+  const types = new Set((byId.length ? byId : byType).map((x) => x.type));
+  return types.size === 1 ? { ...c, board: [...types][0]! } : c;
+}
+
 /** Starter files written when no AI provider is configured. Clearly labelled; no fabricated content. */
 function templates(title: string, currency: string) {
   return {
@@ -135,8 +150,33 @@ export class KitService {
       await write("bom/price-list.json", pretty(clean));
     } else rejected.push(`bom/price-list.json (${pl.error.issues[0]?.message})`);
 
-    const circuit = circuitSchema.safeParse(out.circuit);
-    const problems = circuit.success ? circuitProblems(circuit.data) : [];
+    const checkCircuit = (raw: unknown) => {
+      const parsed = circuitSchema.safeParse(raw);
+      return parsed.success ? { ...parsed, data: resolveBoard(parsed.data) } : parsed;
+    };
+    let circuit = checkCircuit(out.circuit);
+    let problems = circuit.success ? circuitProblems(circuit.data) : [];
+    if (!circuit.success || problems.length) {
+      // One correction round: tell the model exactly what was wrong and ask for the circuit only.
+      const why = circuit.success ? problems.slice(0, 6).join("; ") : circuit.error.issues.slice(0, 6).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
+      await updateTaskProgress(taskId, { progress: 72, message: "Fixing the circuit" });
+      try {
+        const fix = await registry.chat({
+          capability: "coding",
+          messages: [
+            { role: "system", content: kitSystemPrompt() },
+            { role: "user", content: kitUserPrompt(project, research, assets.map((a) => a.name)) },
+            { role: "assistant", content: res.content },
+            { role: "user", content: `The circuit is invalid: ${why}.${circuit.success ? ` "board" must be exactly the "type" of the controlling component; the component types are: ${circuit.data.components.map((x) => JSON.stringify(x.type)).join(", ")}.` : ""} Return only {"circuit": {...}} with the corrected circuit, same format.` },
+          ],
+          maxTokens: 8_000, json: true, timeoutMs: 180_000,
+        });
+        circuit = checkCircuit((parseJsonObject(fix.content) as { circuit?: unknown }).circuit);
+        problems = circuit.success ? circuitProblems(circuit.data) : [];
+      } catch (err) {
+        console.error("[kit] circuit correction failed:", err);
+      }
+    }
     if (circuit.success && problems.length === 0) await write("hardware/circuit.json", pretty(circuit.data));
     else rejected.push(`hardware/circuit.json (${circuit.success ? problems.slice(0, 3).join("; ") : circuit.error.issues[0]?.message})`);
 

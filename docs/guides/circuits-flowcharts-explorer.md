@@ -45,6 +45,7 @@ Open **Module explorer** to split a board into the parts that do one job each: p
 
 - **Add** a module, give it a name and say what it does and what a beginner could look at to check it. **Mark where it is** lets you drag a box on a photo of the board.
 - Each module records **how you know**: *read* on the board or in a document, *judged from the photo*, *assumed* from general knowledge, or *measured* by you. A separate **condition** (unknown, ok, suspect, failed) is your own finding.
+- The photo list shows the photos you uploaded first. AI concept renders come last, because a render is not evidence of what your board looks like.
 - **Ask the agent to split this board** sends the photo to your AI provider. The answer is saved as a **proposal**. It never becomes your module model until you press **Accept**. An agent can't claim anything was measured and can't say a module is fine or broken, because it cannot test your board. Without a provider the button reports that plainly and you can still fill everything in by hand.
 
 Not built yet: reading a connected device and finding a failing part from logs. The module model is the foundation for that.

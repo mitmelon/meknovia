@@ -604,3 +604,22 @@ firmware in the sandbox) and drives Chrome through the story with captions. A
 scripted recording is repeatable and can be re-shot after any change, and it can't
 show a feature behaving differently from the shipped app. The one thing it cannot
 produce for real, a device's serial log, is a sample and is labelled as one on screen.
+
+## TD-55 · Web search is a fallback for parts prices, never an automatic choice
+When Mouser fails or has no key, **Find cheapest parts** searches the web
+(Parallel). A web result is stored as a `search_result` offer; its price is kept
+only if the shop's excerpt states exactly one currency amount, otherwise it is
+left blank. Only Mouser listings (`verified_listing`, with stock at the needed
+quantity) are selected automatically; web offers wait for the user to pick one.
+A search excerpt is not a checked listing (stock, price breaks and currency can be
+wrong or stale), so auto-selecting it would present a guess as a price. The
+conversion from search hits to offers lives in `modules/search/offers.ts` and is
+shared with Tools and equipment.
+
+## TD-56 · Totals never mix currencies
+A line priced in a currency other than the price list's is left out of the
+totals and named in a warning ("not in the total"), with the advice to enter
+your own price in the list's currency. MEKNOVIA has no exchange-rate source,
+and converting with a guessed rate would be an invented price. `priceCurrency`
+and `priceListTotals` in `src/shared/schemas/project-files.ts` are the single
+place this is decided; the editor, Engineering summary and CSV export use them.

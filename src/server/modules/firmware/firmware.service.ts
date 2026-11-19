@@ -172,7 +172,11 @@ export class FirmwareService {
     let artifactKey: string | null = null;
     if (r.ok && r.artifact) {
       artifactKey = `projects/${oid(build.projectId)}/builds/${oid(build._id)}-${r.artifact.name}`;
-      await getStorage().put(artifactKey, Readable.from(r.artifact.data));
+      // Idempotent retries: this key belongs to this build, which always compiles the same
+      // recorded revisions, so an artifact left by an earlier attempt is replaced, not an error.
+      const storage = getStorage();
+      if ((await storage.size(artifactKey)) !== null) await storage.delete(artifactKey);
+      await storage.put(artifactKey, Readable.from(r.artifact.data));
       for (const s of build.sources) await this.files.setVerification(build.projectId, s.path, s.revision, "compiled");
     }
     const status: BuildDoc["status"] = r.unavailable ? "unavailable" : r.ok ? "succeeded" : "failed";

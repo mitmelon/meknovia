@@ -32,7 +32,7 @@ function priceListCsv(file: ProjectFile): string | null {
     ]);
   }
   const t = priceListTotals(parsed.data);
-  rows.push([], ["Total (priced lines)", "", "", "", "", "", "", "", parsed.data.currency, t.total.toFixed(2), `${t.unpriced} unpriced`, "", ""]);
+  rows.push([], ["Total (priced lines)", "", "", "", "", "", "", "", parsed.data.currency, t.total.toFixed(2), `${t.unpriced} unpriced${t.otherCurrency.length ? `; ${t.otherCurrency.length} in another currency, not included` : ""}`, "", ""]);
   return rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
 }
 

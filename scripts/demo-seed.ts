@@ -136,6 +136,8 @@ Brownout detector was triggered
 export interface SeedResult {
   cookies: Record<keyof typeof DEMO_USERS, string>;
   showcaseId: string;
+  retroId: string;
+  retroFirmware: SeedResult["firmware"];
   repairId: string;
   handinId: string;
   classId: string;
@@ -143,6 +145,35 @@ export interface SeedResult {
   firmware: "built" | "already-built" | "unavailable";
   notes: string[];
 }
+
+export const RETRO_TITLE = "Ben Eater 6502: a 1975 CPU, running again";
+/** 6502 assembly for xa. (xa reads ':' as a statement separator, so comments avoid it.) */
+const RETRO_ASM = "; MEKNOVIA demo - a 1975 MOS 6502 on a Ben Eater-style computer.\n; 6551 ACIA at $5000 (serial), 6522 VIA at $6000 (LEDs on port B).\nACIA_DATA = $5000\nACIA_STAT = $5001\nVIA_ORB   = $6000\nVIA_DDRB  = $6002\n\n        * = $8000\nreset   ldx #$ff\n        txs\n        lda #$ff\n        sta VIA_DDRB        ; port B all outputs (8 LEDs)\n        ldx #0\nbanner  lda msg,x\n        beq count\n        jsr putc\n        inx\n        bne banner\ncount   ldy #0\nloop    sty VIA_ORB         ; show the count on the LEDs\n        tya\n        jsr hex\n        lda #13\n        jsr putc\n        lda #10\n        jsr putc\n        jsr wait\n        iny\n        jmp loop\n\nputc    pha\ntxwait  lda ACIA_STAT\n        and #$10            ; transmit register empty?\n        beq txwait\n        pla\n        sta ACIA_DATA\n        rts\n\nhex     pha\n        lsr\n        lsr\n        lsr\n        lsr\n        jsr nyb\n        pla\n        and #$0f\nnyb     cmp #10\n        bcc dig\n        adc #6              ; carry is set, so 10-15 become A-F\ndig     adc #$30\n        jmp putc\n\nwait    txa                 ; about 0.2 s at 1 MHz\n        pha\n        ldx #160\nw1      lda #0\nw2      sec\n        sbc #1\n        bne w2\n        dex\n        bne w1\n        pla\n        tax\n        rts\n\nmsg     .asc \"MOS 6502 (1975) ONLINE. COUNTING ON PORT B:\", 13, 10, 0\n\n        .dsb $fffa-*, $ea\n        .word reset, reset, reset\n";
+const RETRO_BUILD = {
+  format: "meknovia.firmware/2",
+  hardware: { name: "Ben Eater 6502 computer", mcu: "MOS 6502", architecture: "6502", clockHz: 1000000, identification: "demo seed" },
+  sourceDir: "firmware/main",
+  toolchain: { kind: "native", commands: [["xa", "-o", "rom.bin", "main.s"]], artifacts: ["rom.bin"] },
+  flashing: { method: "programmer", steps: ["Write rom.bin to a 28C256 EEPROM with an EEPROM programmer (for example a TL866)", "Put the EEPROM back in the computer and reset it"] },
+};
+const RETRO_CIRCUIT = {
+  format: "meknovia.circuit/1", board: "MOS 6502",
+  components: [
+    { id: "cpu", type: "MOS 6502", label: "6502 computer (CPU, 6522 VIA port B)", pins: [...[0, 1, 2, 3].map((b) => ({ id: `PB${b}`, name: `PB${b}` })), { id: "GND", name: "GND" }] },
+    ...[0, 1, 2, 3].flatMap((b) => [
+      { id: `r${b}`, type: "resistor", label: "330 Ω", pins: [{ id: "1", name: "1" }, { id: "2", name: "2" }], props: { ohms: 330 } },
+      { id: `led${b}`, type: "led", label: `LED bit ${b}`, pins: [{ id: "A", name: "anode" }, { id: "K", name: "cathode" }] },
+    ]),
+  ],
+  nets: [
+    ...[0, 1, 2, 3].flatMap((b) => [
+      { id: `pb${b}`, name: `PB${b}`, kind: "signal", mcuPin: `PB${b}`, connections: [{ component: "cpu", pin: `PB${b}` }, { component: `r${b}`, pin: "1" }] },
+      { id: `a${b}`, name: `LED ${b} anode`, kind: "signal", connections: [{ component: `r${b}`, pin: "2" }, { component: `led${b}`, pin: "A" }] },
+    ]),
+    { id: "gnd", name: "GND", kind: "ground", connections: [{ component: "cpu", pin: "GND" }, ...[0, 1, 2, 3].map((b) => ({ component: `led${b}`, pin: "K" }))] },
+  ],
+  notes: "LEDs on the 6522's port B show the count the ROM prints over serial.",
+};
 
 /**
  * Seed the demo through `app` (a built MEKNOVIA app). `runBuild` compiles a
@@ -196,23 +227,38 @@ export async function seedDemo(app: FastifyInstance, runBuild?: (job: { projectI
   await file(judge, show.id, "hardware/circuit.json", CIRCUIT);
   await file(judge, show.id, "cad/assembly.json", ASSEMBLY);
 
-  // A real compile in the sandbox, so the emulator runs a real .hex.
-  let firmware: SeedResult["firmware"] = "unavailable";
-  const builds = (await call(judge, "GET", `/projects/${show.id}/firmware/builds`)).json().data as { status: string }[];
-  if (builds.some((b) => b.status === "succeeded")) firmware = "already-built";
-  else if (runBuild) {
-    const q = await call(judge, "POST", `/projects/${show.id}/firmware/build`);
-    if (q.statusCode === 202) {
-      const { taskId, buildId } = q.json().data as { taskId: string; buildId: string };
-      const { getQueue } = await import("../src/server/queues/index.js");
-      await getQueue("firmware-build").remove(taskId).catch(() => undefined); // built here, not by a worker
-      const me = (await call(judge, "GET", "/auth/me")).json().data as { id: string };
-      await runBuild({ projectId: show.id, userId: me.id, taskId, buildId });
-      const after = (await call(judge, "GET", `/projects/${show.id}/firmware/builds`)).json().data as { status: string; log?: string }[];
-      firmware = after[0]?.status === "succeeded" ? "built" : "unavailable";
-      if (firmware !== "built") notes.push(`Firmware build ${after[0]?.status ?? "missing"}: the compiler image may not be built (see the install guide).`);
-    } else notes.push(`Firmware build not queued: ${q.statusCode} ${q.body}`);
-  } else notes.push("Firmware not built: run the worker and press Build in Firmware, or use npm run demo:record.");
+  // A real compile in the sandbox, so the emulator runs the real output.
+  const compile = async (pid: string, label: string): Promise<SeedResult["firmware"]> => {
+    const builds = (await call(judge, "GET", `/projects/${pid}/firmware/builds`)).json().data as { status: string }[];
+    if (builds.some((b) => b.status === "succeeded")) return "already-built";
+    if (!runBuild) {
+      notes.push(`${label}: firmware not built. Run the worker and press Build in Firmware, or use npm run demo:record.`);
+      return "unavailable";
+    }
+    const q = await call(judge, "POST", `/projects/${pid}/firmware/build`);
+    if (q.statusCode !== 202) {
+      notes.push(`${label}: build not queued: ${q.statusCode} ${q.body}`);
+      return "unavailable";
+    }
+    const { taskId, buildId } = q.json().data as { taskId: string; buildId: string };
+    const { getQueue } = await import("../src/server/queues/index.js");
+    await getQueue("firmware-build").remove(taskId).catch(() => undefined); // built here, not by a worker
+    const me = (await call(judge, "GET", "/auth/me")).json().data as { id: string };
+    await runBuild({ projectId: pid, userId: me.id, taskId, buildId });
+    const after = (await call(judge, "GET", `/projects/${pid}/firmware/builds`)).json().data as { status: string }[];
+    if (after[0]?.status === "succeeded") return "built";
+    notes.push(`${label}: firmware build ${after[0]?.status ?? "missing"}. The compiler image may not be built (see the install guide).`);
+    return "unavailable";
+  };
+  const firmware = await compile(show.id, SHOWCASE_TITLE);
+
+  // --- a 1975 CPU running again: a Ben Eater-style 6502 computer, assembled with xa ---
+  const retro = await project(judge, RETRO_TITLE, "reconstruction", "The MOS 6502 from 1975, the CPU of the Apple I and the Commodore PET, on a Ben Eater-style breadboard computer. Assembly language, a 6551 serial port and LEDs on a 6522.", { tags: ["resurrection", "6502", "retro computing"] });
+  await file(judge, retro.id, "README.md", "# Ben Eater 6502\n\nA MOS 6502 breadboard computer: 16 KB RAM, 32 KB ROM, a 6551 ACIA for serial and a 6522 VIA driving LEDs on port B.\nThe ROM is assembled with xa in MEKNOVIA's sandbox and runs in the browser on an emulated 6502.\n");
+  await file(judge, retro.id, "firmware/main/main.s", RETRO_ASM);
+  await file(judge, retro.id, "firmware/build.json", RETRO_BUILD);
+  await file(judge, retro.id, "hardware/circuit.json", RETRO_CIRCUIT);
+  const retroFirmware = await compile(retro.id, RETRO_TITLE);
 
   // --- a repair with a device log (a labelled sample) and a module model ---
   const repair = await project(judge, REPAIR_TITLE, "restoration", "A home-built ESP32 weather station that keeps rebooting. Find out why.", { tags: ["repair", "esp32"] });
@@ -264,7 +310,7 @@ export async function seedDemo(app: FastifyInstance, runBuild?: (job: { projectI
     await writeFile("demo/student-handin.zip", zip.rawPayload);
   }
 
-  return { cookies, showcaseId: show.id, repairId: repair.id, handinId: handin.id, classId: cls!.id, publicationSlug, firmware, notes };
+  return { cookies, showcaseId: show.id, retroId: retro.id, retroFirmware, repairId: repair.id, handinId: handin.id, classId: cls!.id, publicationSlug, firmware, notes };
 }
 
 // --- CLI: npm run demo:seed ---

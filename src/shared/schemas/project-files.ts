@@ -136,21 +136,39 @@ export function effectivePrice(item: PriceListItem): { unit: number | null; sour
   return { unit: null, source: "unpriced" };
 }
 
+/** Currency of a line's effective price: the selected offer's, else the list's (owned and your own price). */
+export function priceCurrency(item: PriceListItem, listCurrency: string): string {
+  if (item.owned || item.userUnitPrice != null) return listCurrency;
+  const o = item.selectedOffer != null ? item.offers[item.selectedOffer] : undefined;
+  return o?.unitPrice != null ? o.currency.toUpperCase() : listCurrency;
+}
+
+/**
+ * Totals in the list's currency. Lines priced in another currency are left out and
+ * listed in `otherCurrency`: MEKNOVIA has no exchange-rate source and won't guess one.
+ */
 export function priceListTotals(list: PriceList) {
   let total = 0;
   let unpriced = 0;
+  const otherCurrency: { name: string; currency: string }[] = [];
   const byCategory: Record<string, number> = { component: 0, tool: 0, material: 0 };
+  const listCurrency = list.currency.toUpperCase();
   for (const it of list.items) {
     const { unit } = effectivePrice(it);
     if (unit == null) {
       unpriced++;
       continue;
     }
+    const cur = priceCurrency(it, listCurrency);
+    if (cur !== listCurrency) {
+      otherCurrency.push({ name: it.name, currency: cur });
+      continue;
+    }
     const line = unit * it.quantity;
     total += line;
     byCategory[it.category] = (byCategory[it.category] ?? 0) + line;
   }
-  return { total: Math.round(total * 100) / 100, unpriced, byCategory };
+  return { total: Math.round(total * 100) / 100, unpriced, otherCurrency, byCategory };
 }
 
 export const circuitPinSchema = z.object({ id: z.string().min(1).max(30), name: z.string().max(40) });

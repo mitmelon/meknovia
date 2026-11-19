@@ -38,7 +38,9 @@ Your own price always wins over an offer.
 This needs a **Mouser API key**, set on the server (`MOUSER_API_KEY`) or in **Settings → AI providers & keys**. Without one the button explains that no supplier is configured, and you can still enter prices and links by hand with the link icon on each row.
 
 {% hint style="info" %}
-Mouser is the only supplier so far. Don't assume it's the cheapest place to buy; use the links and your own knowledge too.
+Mouser is the only supplier with checked listings. If Mouser fails or there is no Mouser key, and web search (Parallel) is configured, the button searches shop pages on the web instead. Those offers are marked as search results: a price is shown only when the page excerpt states one clearly, and nothing is chosen for you. Open the link and check the price and stock before you pick one. Don't assume any of these is the cheapest place to buy.
+
+A price in another currency (say a UK shop's £ price on a USD list) is **not added to the total**. MEKNOVIA doesn't convert currencies, so the editor names those lines under the totals. Enter your own price in the list's currency to include them.
 {% endhint %}
 
 ## Alternative parts

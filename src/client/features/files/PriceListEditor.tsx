@@ -95,7 +95,7 @@ function Table({ projectId, file, initial, onRaw }: { projectId: string; file: P
         <div className="flex-1" />
         <SaveState state={save.isPending ? "saving" : save.isError ? "error" : dirty ? "dirty" : save.isSuccess ? "saved" : "idle"} />
         <IconButton icon={Code2} label="Edit raw JSON" onClick={onRaw} className="h-7 w-7" size={14} />
-        <Tooltip label="Search real supplier listings (Mouser) and pick the cheapest in-stock option for each part">
+        <Tooltip label="Search real supplier listings (Mouser), or shop pages on the web when Mouser isn't available. Web prices are never chosen for you">
           <span>
             <Button size="xs" variant="secondary" disabled={source.isPending || dirty} onClick={() => source.mutate(undefined, { onSuccess: () => set({ bottomOpen: true, bottomTab: "activity" }) })}>
               <Search size={12} /> Find cheapest parts
@@ -118,6 +118,11 @@ function Table({ projectId, file, initial, onRaw }: { projectId: string; file: P
           {list.sourcedAt ? `Last sourced ${timeAgo(list.sourcedAt)}. ` : "Not sourced yet. "}
           {list.sourcingNote ?? "Prices come only from real supplier listings or what you enter. Shipping and tax are not included."}
         </p>
+        {totals.otherCurrency.length > 0 && (
+          <p className="px-4 pt-1 text-[11px] text-warning">
+            Not in the total: {totals.otherCurrency.map((o) => `${o.name} (${o.currency})`).join(", ")}. These are priced in another currency, and MEKNOVIA doesn't convert currencies. Enter your own price in {list.currency} to include them.
+          </p>
+        )}
 
         {list.items.length === 0 ? (
           <EmptyState icon={Receipt} title="No parts yet">Add parts below, or generate project files to get a parts list.</EmptyState>

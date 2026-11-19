@@ -95,7 +95,7 @@ function PriceSummary({ projectId }: { projectId: string }) {
   return (
     <div className="mt-2 font-mono text-xs">
       <span className="text-accent-text">{t.total.toFixed(2)} {t.currency}</span>
-      <span className="text-text-muted"> · {t.n} lines{t.unpriced ? ` · ${t.unpriced} unpriced` : ""}</span>
+      <span className="text-text-muted"> · {t.n} lines{t.unpriced ? ` · ${t.unpriced} unpriced` : ""}{t.otherCurrency.length ? ` · ${t.otherCurrency.length} in another currency (not totalled)` : ""}</span>
     </div>
   );
 }

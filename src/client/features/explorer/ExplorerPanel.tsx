@@ -44,7 +44,8 @@ const slug = (s: string, taken: Set<string>) => {
 export function ExplorerPanel({ projectId }: { projectId: string }) {
   const qc = useQueryClient();
   const assets = useAssets(projectId);
-  const photos = useMemo(() => (assets.data ?? []).filter((a) => a.fileKind === "image"), [assets.data]);
+  // Your own photos first: an AI render is not evidence of what the board looks like.
+  const photos = useMemo(() => (assets.data ?? []).filter((a) => a.fileKind === "image").sort((a, b) => Number(a.kind !== "original_upload") - Number(b.kind !== "original_upload")), [assets.data]);
   const model = useFileByPath(projectId, MODULES_PATH);
   const proposal = useFileByPath(projectId, MODULES_PROPOSAL_PATH);
   const create = useCreateFile(projectId);

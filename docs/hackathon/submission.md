@@ -43,6 +43,8 @@ Sign in with judge@meknovia.demo / meknovia-demo-2026.
    - Flowcharts: open "main" and "beep" and see the generated sketch.
    - Module explorer: see the module model.
 2. Firmware > Build compiles in a sandbox (needs the worker and Docker).
+   Open "Ben Eater 6502: a 1975 CPU, running again": Simulation > Run firmware runs the
+   xa-assembled ROM on an emulated MOS 6502 (serial banner, LEDs counting on port B).
 3. Community > Discover shows the published copy; Fork it.
 4. Hand-in: sign in as student@meknovia.demo (same password) and export "Night telegraph (hand-in)".
    Sign in as lecturer@meknovia.demo, use Projects > Import, then Review & feedback.

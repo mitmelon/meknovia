@@ -48,7 +48,7 @@ Details and evidence: `PROJECT_STATUS.md`.
 - [x] 2.1 Generate files (spec, price list, circuit, assembly, firmware) as a
       validated background job; honest templates without AI.
 - [x] 2.2 Price list: editable BOM with owned/user price/supplier choice/buy links/totals.
-- [~] 2.2a Parts sourcing via Mouser Search API, cheapest in-stock offer (mocked tests; real key untested).
+- [~] 2.2a Parts sourcing via Mouser Search API, cheapest in-stock offer (mocked tests; real key untested). Parallel web-search fallback, never auto-selected (TD-55; live run verified).
 - [x] 2.3 Component alternatives + substitution impact warnings.
 - [x] 2.4 Buildability assessment.
 - [x] 2.5 Build studio: agent-planned stages and steps, progress persistence, per-step photo evidence, server-enforced safety acknowledgement (R-BUILD).
@@ -132,5 +132,6 @@ Details and evidence: `PROJECT_STATUS.md`.
   plugin-author agent, plugin steering, author-plugin skill in the power; part datasheet links.
 - [x] 6.19 Reproducible demo: `npm run demo:seed` (onboarded accounts, compiled firmware, classes,
   plugin) and `npm run demo:record` (scripted recording of the real app to MP4).
+  v2 (live agents, time-lapses, Piper narration): story in three parts (what it is, Kiro, resurrection with a seeded 6502 ROM); latest take 2:51.
 - [x] 6.16 MCP server exposing the shared engineering checks (read-only); Kiro
   custom agents and a Kiro power that use it.
