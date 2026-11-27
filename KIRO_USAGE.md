@@ -54,12 +54,13 @@ MEKNOVIA ships its own MCP server (`npm run mcp`, `src/server/mcp/index.ts`). It
 - `compile_flowcharts`
 - `hardware_support`
 - `list_parts`
+- `validate_plugin`
 
-The server calls the same shared functions the app runs, so an agent checks its work with the product's rules instead of re-implementing them. `.kiro/settings/mcp.json` registers it for this workspace. In the Kiro IDE the six tools load as `meknovia::*`, and calling `check_circuit` returned the app's own LED series-resistor warning. Without it, an agent writing a circuit or flowchart file could only find out it was invalid when a save was rejected. With it, the agent validates and fixes the file before saving. See [docs/developers/mcp.md](docs/developers/mcp.md).
+The server calls the same shared functions the app runs, so an agent checks its work with the product's rules instead of re-implementing them. `.kiro/settings/mcp.json` registers it for this workspace. In the Kiro IDE the seven tools load as `meknovia::*`, and calling `check_circuit` returned the app's own LED series-resistor warning. Without it, an agent writing a circuit or flowchart file could only find out it was invalid when a save was rejected. With it, the agent validates and fixes the file before saving. See [docs/developers/mcp.md](docs/developers/mcp.md).
 
 ## Custom agents
 
-`.kiro/agents/` defines two agents that use the MCP server:
+`.kiro/agents/` defines three agents that use the MCP server:
 
 - **hardware-reviewer** is read-only: writes and shell are denied by its permission rules. It validates a project's structured files, runs the wiring checks, produces beginner wiring steps and reports hazards. It is not allowed to call a design safe or working.
 In a Kiro session the hardware-reviewer was given a circuit file. It validated the file, ran the wiring check, listed the wiring steps, refused to invent a resistor value without a datasheet, and edited nothing.
