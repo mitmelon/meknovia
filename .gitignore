@@ -1,7 +1,9 @@
+# Local data and build output live at the repository root only; anchored so
+# source folders such as src/server/modules/uploads are never ignored.
 node_modules
-dist
-build
-coverage
+/dist/
+/build/
+/coverage/
 .turbo
 *.log
 .env
@@ -10,11 +12,11 @@ coverage
 .DS_Store
 *.tsbuildinfo
 .vite
-uploads/
-storage/
-data/
-mongo-data/
-redis-data/
+/uploads/
+/storage/
+/data/
+/mongo-data/
+/redis-data/
 *.pid
 .test-storage/
 .e2e-storage/
