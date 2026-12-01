@@ -2,6 +2,7 @@ import { Suspense, useEffect } from "react";
 import { Link, Navigate, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   ShieldAlert,
+  BookOpen,
   Compass,
   Cpu,
   FolderKanban,
@@ -115,6 +116,11 @@ export function AppLayout() {
           <ThemeToggle />
           <NotificationBell />
           <IconButton icon={HelpCircle} label={`Keyboard shortcuts: ${MOD}+K commands · ${MOD}+B explorer · ${MOD}+J bottom panel · ${MOD}+I assistant`} />
+          <Tooltip label="Documentation">
+            <a href="https://zionmatrix.gitbook.io/meknovia/" target="_blank" rel="noopener noreferrer" aria-label="Documentation" className="focus-ring flex h-8 w-8 items-center justify-center rounded text-text-muted hover:text-text-primary">
+              <BookOpen size={16} />
+            </a>
+          </Tooltip>
           <Tooltip label={`${user.displayName ?? user.email} · Settings`}>
             <Link to="/app/settings" aria-label="Account settings" className="focus-ring ml-1.5 flex h-8 w-8 items-center justify-center rounded-full bg-bg-elevated text-[11px] font-semibold text-text-primary transition-colors hover:bg-border-subtle">
               {initials}

@@ -59,6 +59,7 @@ export function Landing() {
         <Wordmark />
         <nav className="flex items-center gap-1.5">
           <ThemeToggle />
+          <a href="https://zionmatrix.gitbook.io/meknovia/" target="_blank" rel="noopener noreferrer" className="focus-ring rounded-full px-3.5 py-1.5 text-sm text-text-secondary hover:text-text-primary">Docs</a>
           <Link to="/login" className="focus-ring rounded-full px-3.5 py-1.5 text-sm text-text-secondary hover:text-text-primary">Log in</Link>
           <Link to="/register"><Button size="sm">Start building</Button></Link>
         </nav>
