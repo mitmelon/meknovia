@@ -133,6 +133,10 @@ Details and evidence: `PROJECT_STATUS.md`.
 - [x] 6.19 Reproducible demo: `npm run demo:seed` (onboarded accounts, compiled firmware, classes,
   plugin) and `npm run demo:record` (scripted recording of the real app to MP4).
   v2 (live agents, time-lapses, Piper narration): story in three parts (what it is, Kiro, resurrection with a seeded 6502 ROM); latest take 2:51.
+- [x] 6.21 Hackathon submission assets: logo PNGs (10 files, from the app's own SVG), 40
+  dashboard screenshots (WebP → PNG), Devpost story and form guide, plain-text blog post,
+  HestiaCP deploy steps. All in docs/hackathon/ (gitignored). KIRO_USAGE.md corrected
+  (seven MCP tools, three custom agents).
 - [x] 6.20 Self-hosting with Docker Compose (web, worker, MongoDB, Redis): firmware builds work
   from the containerised worker (shared build path, TD-57), private port by default, HestiaCP
   guide. Verified locally end to end; not yet on a public server.
